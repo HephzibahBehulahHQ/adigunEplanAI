@@ -2006,6 +2006,7 @@ test("both component pickers search the full real catalogue and place exact matc
   page,
 }) => {
   await page.goto("/#studio");
+  await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
   const total = await page.evaluate(
     () => Reflect.get(window, "AdigunCADEngine").catalog().length,
   );
@@ -4954,6 +4955,7 @@ test("every published component renders from a valid native project and reopens 
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.goto("/#studio");
+  await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
   const fixture = await page.evaluate(() => {
     const engine = Reflect.get(window, "AdigunCADEngine");
     const sheets: { id: string; name: string; sectionId: string }[] = [];
