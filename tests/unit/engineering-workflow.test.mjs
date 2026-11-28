@@ -2673,7 +2673,7 @@ test("project import rejects malformed attachment data and duplicate identities"
 });
 
 test("examples are independent editable projects with complete terminal attachments", () => {
-  assert.equal(engine.projectExamples().length, 8);
+  assert.equal(engine.projectExamples().length, 9);
   for (const example of engine
     .projectExamples()
     .filter((item) => ["indicator", "relay"].includes(item.id))) {
@@ -2704,6 +2704,32 @@ test("examples are independent editable projects with complete terminal attachme
       project.objects[0].id,
     );
   }
+});
+
+test("workshop example preserves floor scales, loads and riser through native save", () => {
+  const original = engine.createExample("two-floor-workshop");
+  assert.equal(original.activeSheet, null);
+  assert.equal(original.sheets.length, 2);
+  for (const sheet of original.sheets) {
+    assert.equal(sheet.paper.scale, 50);
+    assert.equal(original.sheetViews[sheet.id].w, 8000);
+  }
+  const reopened = engine.parseProject(
+    engine.serializeProject(original),
+  ).project;
+  const schedules = engine.floorPanelScheduleCsv(reopened);
+  assert.match(schedules, /"DB1","Workshop","","2","1","600","0","450","0"/);
+  assert.match(schedules, /"DB2","Design studio","","1","1","40","0","40","0"/);
+  const cables = engine.floorCableScheduleCsv(reopened);
+  assert.match(cables, /"W-FEED-01","cable"/);
+  assert.match(cables, /"3200","3200","6400"/);
+  const light = reopened.objects.find((object) => object.ref === "LUM1");
+  light.properties.activePowerW = 55;
+  assert.match(engine.floorPanelScheduleCsv(reopened), /"55","0","55","0"/);
+  assert.match(
+    engine.floorPanelScheduleCsv(engine.createExample("two-floor-workshop")),
+    /"40","0","40","0"/,
+  );
 });
 
 test("manufacturer examples preserve separate circuits and editable source-backed parts", () => {

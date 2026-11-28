@@ -3728,7 +3728,55 @@ function createPumpStarterDocumentation(name) {
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
       {id:'hardware-sensor',hardware:true,name:'PNP proximity sensor terminal wiring',description:'ifm IFS204 pin 1 supply, pin 3 return and pin 4 output with Phoenix Contact terminals. External supply/PLC boundaries.'},
-      {id:'hardware-sitop',hardware:true,name:'SITOP 24 V terminal distribution',description:'Siemens PSU100C output distribution through Phoenix Contact terminals. Input supply, bonding and protection require engineering.'}];
+      {id:'hardware-sitop',hardware:true,name:'SITOP 24 V terminal distribution',description:'Siemens PSU100C output distribution through Phoenix Contact terminals. Input supply, bonding and protection require engineering.'},
+      {id:'two-floor-workshop',name:'Two-floor workshop electrical plan',description:'Editable educational floor plans with rooms, lighting and socket circuits, a measured feeder riser and 1:50 print layouts. The feeder route records length and floor destination. Loads and demand factors are illustrative inputs.'}];
+  }
+  function createWorkshopExample(example, name) {
+    const ground='workshop-ground', upper='workshop-upper';
+    const sheets=[[ground,'Ground floor',0],[upper,'Upper floor',3200]].map(function([id,level,elevationMm],index){
+      return {id:id,name:level,number:'A2/00'+index,sectionId:'A2',showPrintFrame:true,
+        floorPlan:{building:'Two-floor workshop',level:level,elevationMm:elevationMm},
+        drafting:{units:'mm',minor:100,major:500,snap:100},
+        paper:{format:'A4',orientation:'landscape',customWidth:420,customHeight:297,margin:10,scale:50,centerX:4000,centerY:2500}};
+    });
+    const objects=[];
+    function room(sheetId,id,roomName,x,y,x2,y2){
+      objects.push({id:id,sheetId:sheetId,kind:'rect',roomName:roomName,x:x,y:y,x1:x,y1:y,x2:x2,y2:y2,stroke:'#48627a',fill:'none'});
+    }
+    function device(sheetId,id,component,ref,x,y,properties){
+      const item=Object.assign(createInstance('building-'+component,x,y,ref),{id:id,sheetId:sheetId},properties);
+      objects.push(item);
+      return item;
+    }
+    function circuit(board,id){return {boardId:board.id,circuitId:id};}
+    function wire(board,load,pin,laneY){
+      const start=worldPins(board).find(point=>point.id===pin), end=worldPins(load).find(point=>point.id===pin);
+      objects.push({id:load.id+'-'+pin,kind:'wire',sheetId:load.sheetId,x:start.x,y:start.y,x1:start.x,y1:start.y,x2:end.x,y2:end.y,rotation:0,stroke:'#164eac',
+        waypoints:[{x:start.x,y:laneY},{x:end.x,y:laneY}],
+        attachments:{start:{instanceId:board.id,pinId:pin},end:{instanceId:load.id,pinId:pin}}});
+    }
+    room(ground,'workshop-room','Workshop',200,200,7800,4800);
+    room(upper,'studio-room','Design studio',200,200,7800,4800);
+    const groundBoard=device(ground,'workshop-db','distribution-board','DB1',1500,1200,{
+      roomId:'workshop-room',floorCircuits:[{id:'sockets',name:'Workshop sockets'},{id:'upper-feeder',name:'Upper floor feeder'}]});
+    const socket=device(ground,'workshop-so','socket','SO1',4600,1200,{
+      roomId:'workshop-room',floorCircuit:circuit(groundBoard,'sockets'),properties:{activePowerW:600,demandFactor:0.75}});
+    const upperBoard=device(upper,'studio-db','distribution-board','DB2',1500,1200,{
+      roomId:'studio-room',floorCircuits:[{id:'lighting',name:'Design studio lighting'}]});
+    const light=device(upper,'studio-light','luminaire','LUM1',4600,1200,{
+      roomId:'studio-room',floorCircuit:circuit(upperBoard,'lighting'),properties:{activePowerW:40,demandFactor:1}});
+    ['L','N','PE'].forEach(function(pin,index){
+      wire(groundBoard,socket,pin,1350+index*65);
+      wire(upperBoard,light,pin,1350+index*65);
+    });
+    objects.push({id:'workshop-feeder-route',sheetId:ground,kind:'freehand',x:1500,y:1500,rotation:0,
+      points:[{x:1500,y:1500},{x:1500,y:2500},{x:3700,y:2500}],stroke:'#164eac',lineType:'dashed',
+      floorRouteKind:'cable',floorRouteTag:'W-FEED-01',floorCircuit:circuit(groundBoard,'upper-feeder'),riserTargetSheetId:upper});
+    const view={x:0,y:0,w:8000,h:5067};
+    return parseProject(serializeProject({project:name||example.name,sections:defaultProjectSections(),activeSection:'A2',activeSheet:null,openSheetIds:[],
+      sheetViews:{[ground]:view,[upper]:Object.assign({},view)},
+      sheets:sheets,objects:objects,crossSheetConnections:[],metadata:{issueStatus:'Educational example'},
+      example:{id:example.id,description:example.description}})).project;
   }
   function createHardwareExample(example, name) {
     const sheetId='example-'+example.id,objects=[],byRef={};
@@ -3779,6 +3827,7 @@ function createPumpStarterDocumentation(name) {
     if(id==='eng0601')return createPumpStarterDocumentation(name);
     const example=projectExamples().find(function(item){return item.id===id;});
     if(!example)throw new Error('Unknown project example.');
+    if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
     const sheetId='example-'+id, kinds=['terminal','fuse','contact',id==='indicator'?'lamp':'coil','terminal'], refs=['X1','F1','S1',id==='indicator'?'H1':'K1','X2'];
     const instances=kinds.map(function(kind,index){const instance=createInstance('eplan-'+kind,200+index*160,300,refs[index]);instance.sheetId=sheetId;instance.properties.comment=index===0?'Supply boundary: assign the actual supply and rating':index===4?'Return boundary: assign the actual return':example.description;return instance;});
