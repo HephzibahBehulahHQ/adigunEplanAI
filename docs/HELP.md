@@ -214,6 +214,13 @@ release gate.
 
 ## Using the Adigun BOT floating window
 
+In Studio, the existing BOT launcher opens the inspector. On an empty A2
+schematic, choose **Preview Indicator circuit** or **Preview Relay control
+circuit** to see the exact terminal pairs. **Insert reviewed circuit** adds
+editable symbols and attached wires as one undo step. Dismissing the proposal
+leaves the drawing untouched. The starter circuits are local examples with
+external supply boundaries.
+
 Open **Adigun BOT** from its launcher or AI Tools. It is a nonmodal window: the
 workspace remains usable. Drag the title bar to move it; the title remains within
 the viewport. Drag the corner to resize. The title and resize handle also accept

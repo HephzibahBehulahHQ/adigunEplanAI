@@ -3375,7 +3375,60 @@
     }
     if(name==='Properties'&&state.selected){const selected=state.objects.find(function(obj){return obj.id===state.selected;});if(selected)showObject(selected);}
   }
-  function openAssistant(){openInspector('Adigun BOT');$('#inspectorContent').innerHTML='<div class="inspector-block"><div class="inspector-title">Adigun BOT · connection status</div><div class="assistant-state"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#73e6f4" stroke-width="1.6"><use href="#i-bot"/></svg><span><b>AI service not connected</b><br>This workspace is running locally. Connect a secured product API to enable cited, project-aware engineering assistance.</span></div><p class="notice">Manual drawing, local saving and SVG export are available without an AI provider. No suggestion or edit has been generated.</p></div>';}
+  function openAssistant(){
+    openInspector('Adigun BOT');
+    const engine=window.AdigunCADEngine, host=$('#inspectorContent');
+    const block=document.createElement('div');block.className='inspector-block';host.replaceChildren(block);
+    const add=(tag,text,parent=block)=>{const element=document.createElement(tag);element.textContent=text;parent.append(element);return element;};
+    add('h3','Adigun BOT');
+    add('p','Local schematic proposals use the native component library. External supply and protection still need engineering inputs.');
+    const message=add('p','Choose a circuit to review.');message.setAttribute('role','status');
+    const preview=add('section','');preview.setAttribute('aria-label','Proposed schematic');
+    for(const [id,name] of [['indicator','Indicator circuit'],['relay','Relay control circuit']]){
+      const button=add('button','Preview '+name);button.className='command-item';
+      button.addEventListener('click',()=>{
+        preview.replaceChildren();
+        if(!editableEmptySchematic()){message.textContent='Open an empty schematic sheet before previewing a circuit.';return;}
+        const sheet=state.sheet,project=state.projectId,owner=workspaceEpoch;
+        const source=engine.createExample(id), devices=new Map();
+        const proposed=source.objects.map(object=>{
+          const copy={...object,id:crypto.randomUUID(),sheetId:sheet};
+          if(object.kind==='component-instance'){
+            const prefix=engine.component(object.componentId).referencePrefix;
+            copy.ref=engine.nextReference(collectProjectObjects().concat([...devices.values()]),prefix);
+            devices.set(object.id,copy);
+          }else if(object.kind==='wire'){
+            copy.attachments=Object.fromEntries(Object.entries(object.attachments).map(([end,pin])=>[end,{...pin,instanceId:devices.get(pin.instanceId).id}]));
+          }
+          return copy;
+        });
+        const byId=new Map([...devices.values()].map(device=>[device.id,device]));
+        add('h4',name,preview);add('p',source.example.description,preview);
+        const connections=add('ul','',preview);
+        for(const wire of proposed.filter(object=>object.kind==='wire')){
+          const ends=Object.values(wire.attachments).map(pin=>byId.get(pin.instanceId).ref+':'+pin.pinId);
+          add('li',ends.join(' → '),connections);
+        }
+        message.textContent=devices.size+' components and '+connections.children.length+' wires ready for review.';
+        const accept=add('button','Insert reviewed circuit',preview);accept.className='command-item';
+        accept.addEventListener('click',()=>{
+          if(owner!==workspaceEpoch||project!==state.projectId||sheet!==state.sheet||!editableEmptySchematic()){
+            preview.replaceChildren();message.textContent='The target sheet changed. Preview the circuit again.';return;
+          }
+          try{engine.serializeProject({...projectPayload(),objects:collectProjectObjects().concat(proposed)});}
+          catch(error){message.textContent='Circuit could not be inserted: '+error.message;return;}
+          pushUndo();state.objects.push(...proposed);renderObjects();persist();
+          preview.replaceChildren();message.textContent=name+' inserted as one undo step.';
+        });
+        const cancel=add('button','Dismiss proposal',preview);cancel.className='command-item';
+        cancel.addEventListener('click',()=>{preview.replaceChildren();message.textContent='Proposal dismissed.';});
+      });
+    }
+  }
+  function editableEmptySchematic(){
+    const sheet=activeDraftingSheet();
+    return Boolean(state.projectName&&state.sheet&&sheet&&sheet.sectionId==='A2'&&!sheet.floorPlan&&!state.importedSvg&&!state.objects.length);
+  }
   function openSymbolPicker(){
     const box=$('#symbolsDialogList');box.replaceChildren();
     const search=document.createElement('input');
