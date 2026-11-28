@@ -258,7 +258,7 @@ test("sourced feeder parts use the existing library and preserve editable settin
       (o: { componentId: string }) => o.componentId === parts[1],
     ).properties.overloadSettingA,
   ).toBe(15.2);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "feeder-parts-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -389,7 +389,7 @@ test("example copy remains a native editable project through replacement and loc
       (c: { name: string }) => c.name === "L1 checked continuation",
     ),
   ).toBe(true);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "editable-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -464,7 +464,7 @@ test("manufacturer pressure switch inserts through existing library and preserve
   await expect(page.locator("#userDrawings [data-terminal]")).toHaveCount(4);
   const saved = await saveDrawing(page, "xmlb-pressure");
   expect(saved.data.objects[0].componentId).toBe("telemecanique-xmlb004a2s11");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("#userDrawings [data-terminal]")).toHaveCount(4);
   const reopened = await saveDrawing(page, "xmlb-reopened");
@@ -507,7 +507,7 @@ test("manufacturer pressure switch inserts through existing library and preserve
   await page
     .locator('[data-component-property="fallingPressureBar"]')
     .press("Tab");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(configured.path);
   const configuredAgain = await saveDrawing(
     page,
@@ -868,7 +868,7 @@ test("ENG-0601 opens authored paper documents without overlaps and roundtrips ed
     editedIndication.data.objects.find((o: { ref: string }) => o.ref === "H1")
       .properties.legend,
   ).toBe("MY CONTROL VOLTAGE");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(editedIndication.path);
   await page.locator('[data-sheet="eng0601-a2-5"]').first().click();
   await page.locator('[data-inspector="Properties"]').click();
@@ -886,7 +886,7 @@ test("ENG-0601 opens authored paper documents without overlaps and roundtrips ed
   await page.screenshot({
     path: test.info().outputPath("eng0601-indication.png"),
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles({
     name: "eng0601.json",
     mimeType: "application/json",
@@ -963,7 +963,7 @@ test("junction and symbol transforms preserve electrical intent through save and
   await expect(page.locator("#userDrawings [data-junction]")).toHaveCount(1);
   const joined = await saveDrawing(page, "joined-crossing");
   expect(await count(joined.data.objects)).toBe(beforeCount - 1);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(joined.path);
   await expect(page.locator("#userDrawings [data-junction]")).toHaveCount(1);
 });
@@ -1165,7 +1165,7 @@ test("title block edits propagate shared fields and retain sheet overrides", asy
   const saved = await saveDrawing(page, "title-block");
   expect(saved.data.metadata.manager).toBe("Manager example");
   expect(saved.data.sheets[0].metadata.revision).toBe("02");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("#customSheetFrame")).toContainText("Revision: 02");
   await expect(page.locator("#customSheetFrame")).toContainText(
@@ -1245,7 +1245,7 @@ test("paper sheets support multiline writing, formatting and saved editing", asy
   const saved = await saveDrawing(page, "formatted-paper");
   expect(saved.data.objects[0].text).toBe(note);
   expect(saved.data.objects[0].italic).toBe(true);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(text).toHaveAttribute("text-decoration", "underline");
   await text.locator("tspan").first().dblclick();
@@ -1308,6 +1308,11 @@ async function sheetPoint(page: Page, x: number, y: number) {
     },
     { x, y },
   );
+}
+
+async function reopenStudio(page: Page) {
+  await page.reload();
+  await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
 }
 
 async function saveDrawing(page: Page, name: string) {
@@ -1497,7 +1502,7 @@ test("new project wires attach to terminals, follow edits, undo and reopen", asy
   await page.locator('[data-component-property="ref"]').fill("R7");
   await page.locator('[data-component-property="ref"]').press("Tab");
   const saved = await saveDrawing(page, "final-circuit");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(
     page.locator("#userDrawings title").filter({ hasText: "R7 · Resistor" }),
@@ -1577,7 +1582,7 @@ test("existing New Project dialog opens both connected editable examples", async
           ),
       ).attachments,
     ).toEqual(existing.attachments);
-    await page.reload();
+    await reopenStudio(page);
     await page.locator("#openFile").setInputFiles(rewired.path);
     const reopened = await saveDrawing(page, id + "-reopened");
     expect(reopened.data.objects).toEqual(rewired.data.objects);
@@ -1639,7 +1644,7 @@ test("manufacturer projects open, expose editable parts and preserve connections
     expect(
       saved.data.objects.some((o: { ref?: string }) => o.ref === "TEST1"),
     ).toBe(true);
-    await page.reload();
+    await reopenStudio(page);
     await page.locator("#openFile").setInputFiles(saved.path);
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(
       count,
@@ -1732,7 +1737,7 @@ test("existing insertion toolbar places verified PLC motor and earth terminal", 
   expect(
     saved.data.objects.map((item: { componentId: string }) => item.componentId),
   ).toEqual(parts.map((part) => part[1]));
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(3);
   expect(errors).toEqual([]);
@@ -1773,7 +1778,7 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
   const download = await downloadEvent;
   const saved = test.info().outputPath("original-symbol.adigun.json");
   await download.saveAs(saved);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved);
   await expect(placed).toHaveCount(1);
   await expect(placed.locator("title")).toContainText(
@@ -1802,7 +1807,7 @@ test("new projects own four empty sections and continuously numbered sheets surv
   expect(empty.data.sheets).toEqual([]);
   expect(empty.data.objects).toEqual([]);
   expect(empty.data.activeSheet).toBeNull();
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(empty.path);
   await expect(page.locator("[data-project-section]")).toHaveCount(4);
   await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(0);
@@ -1823,7 +1828,7 @@ test("new projects own four empty sections and continuously numbered sheets surv
       ),
     ).toBeVisible();
   }
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "sectioned-reopened");
   expect(reopened.data.sections).toEqual(saved.data.sections);
@@ -3271,7 +3276,7 @@ test("generic PLC library places six editable modules with native terminal wirin
   await signal.fill("Feedback");
   await signal.press("Tab");
   const edited = await saveDrawing(page, "generic-plc-wired");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   await expect(page.locator("#statusText")).toContainText(
     "generic-plc-wired.adigun.json opened",
@@ -3366,7 +3371,7 @@ test("sidebar creates documents without opening, renames inline, reorders and cl
   await page.locator('[data-toggle-section="A1"]').click();
   await expect(first).toBeHidden();
   const saved = await saveDrawing(page, "sidebar-state");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("[data-project-section]")).toHaveCount(6);
   await expect(first).toBeHidden();
@@ -3392,7 +3397,7 @@ test("sidebar creates documents without opening, renames inline, reorders and cl
   const deleted = await saveDrawing(page, "sidebar-deleted");
   expect(deleted.data.sheets).toHaveLength(6);
   expect(deleted.data.objects).toEqual([]);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(deleted.path);
   await expect(first).toHaveCount(0);
   await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(6);
@@ -3464,7 +3469,7 @@ test("projects above the former sheet limit preserve connections, order and addi
   expect(saved.data.crossSheetConnections).toEqual(
     seed.data.crossSheetConnections,
   );
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
   const restored = await saveDrawing(page, "large-project-restored");
@@ -3487,7 +3492,7 @@ test("projects above the former sheet limit preserve connections, order and addi
   const deleted = await saveDrawing(page, "deleted-continuation");
   expect(deleted.data.connectionIssues[0].deletedSheetId).toBe("page-0");
   expect(deleted.data.crossSheetConnections).toEqual([]);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(deleted.path);
   await page.locator('[data-inspector="Electrical checks"]').click();
   await expect(page.locator("[data-continuation-issues]")).toContainText(
@@ -3568,7 +3573,7 @@ test("LAPP cable inserts through the existing library and preserves editable rou
       lengthAssumption: "20 m educational assumption; not measured",
     },
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "lapp-cable-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -3693,7 +3698,7 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
     displayScale: 1.5,
     rotation: 90,
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   const reopened = await saveDrawing(page, "sourced-cables-reopened");
   expect(reopened.data.objects).toEqual(edited.data.objects);
@@ -3748,7 +3753,7 @@ test("Rittal enclosure inserts as editable mechanical data without electrical pi
     componentId: "rittal-1033000",
     properties: { location: "Field isolator" },
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("#statusText")).toContainText(
     "Project enclosure-edited.adigun.json opened.",
@@ -3907,7 +3912,7 @@ test("linked panel placement preserves its canonical device on local reopen", as
     deviceId: device.id,
     mountingDepthMm: 25,
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   await expect(page.locator("#statusText")).toContainText(
     "Project panel-edited.adigun.json opened.",
@@ -4290,7 +4295,7 @@ test("mounting accessory links to the canonical overload and survives rename and
     "Assembly device: F20",
   );
   const edited = await saveDrawing(page, "accessory-renamed");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   await page
     .locator('#userDrawings [data-object="' + accessory.id + '"]')
@@ -4393,7 +4398,7 @@ test("electrical support wires to relay terminals and retains bindings after edi
       .filter((o: { kind: string }) => o.kind === "wire")
       .map((w: { route: unknown }) => w.route),
   ).toEqual([335, 355, 375].map((coordinate) => ({ axis: "y", coordinate })));
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   const reopened = await saveDrawing(page, "support-reopened");
   expect(reopened.data.objects).toEqual(edited.data.objects);
@@ -4534,7 +4539,7 @@ test("ENG-0601 A4 reports open as native editable sheets and survive local reope
   );
   expect(deviceCsv.trimEnd().split("\r\n")).toHaveLength(devices.length + 1);
   expect(deviceCsv).toContain('"3LD2203-0TK51","Manufacturer catalog"');
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "a4-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -4596,7 +4601,7 @@ test("ENG-0601 A3 opens with five editable linked device placements", async ({
   await page.screenshot({
     path: test.info().outputPath("eng0601-a3-proposed-layout.png"),
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "a3-default-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -4663,7 +4668,7 @@ test("terminal bodies can be added through existing Properties and reopened", as
       page.locator('#userDrawings [data-object="' + placement.id + '"]'),
     ).toBeVisible();
   }
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "terminal-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -4749,7 +4754,7 @@ test("A3 terminal detail sheets render linked bodies and retain native edits", a
   expect(
     saved.data.objects.find((o: { id: string }) => o.id === moved.id),
   ).toMatchObject({ y: 350, deviceId: moved.deviceId });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "terminal-detail-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -4801,7 +4806,7 @@ test("terminal accessories insert through the existing library as editable mecha
     saved.data.objects.find((o: { ref?: string }) => o.ref === "ACC-END")
       .componentId,
   ).toBe("phoenix-contact-3022276");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "terminal-accessories-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -4859,7 +4864,7 @@ test("editable draw order controls topmost selection and survives undo and reope
   expect(
     saved.data.objects.find((o: { id: string }) => o.id === "upper"),
   ).toMatchObject({ zIndex: -1 });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   expect(await topAtPoint()).toBe("lower");
   const reopened = await saveDrawing(page, "draw-order-reopened");
@@ -5036,7 +5041,7 @@ test("every published component renders from a valid native project and reopens 
   }
   const saved = await saveDrawing(page, "all-catalogue-parts");
   expect(saved.data.objects).toEqual(expected.objects);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "all-catalogue-parts-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -5140,7 +5145,7 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   await page.screenshot({
     path: test.info().outputPath("terminal-wire-bends.png"),
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(after.path);
   const reopened = await saveDrawing(page, "manual-route-reopened");
   expect(reopened.data.objects).toEqual(after.data.objects);
@@ -5369,7 +5374,7 @@ for (const template of [
       y2: moved.y,
       attachments: wire.attachments,
     });
-    await page.reload();
+    await reopenStudio(page);
     await page.locator("#openFile").setInputFiles(saved.path);
     const reopened = await saveDrawing(page, "workshop-reopened");
     expect(reopened.data.objects).toEqual(saved.data.objects);
