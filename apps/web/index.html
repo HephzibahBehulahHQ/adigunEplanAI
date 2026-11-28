@@ -84,6 +84,8 @@
 <style>.component-edit{box-sizing:border-box;min-width:0;width:100%;max-width:100%;background:#fff;border:1px solid #94a3b8;border-radius:4px;padding:4px 6px;color:#0b1220;font:inherit}.component-source{display:inline-block;margin-top:7px;color:#0891b2;overflow-wrap:anywhere}.component-specs{font-size:11px}</style><style>.resize-controls{pointer-events:none}.resize-outline{fill:none;stroke:#0891b2;stroke-dasharray:3 2;pointer-events:none}.resize-handle{fill:#22d3ee;stroke:#0b1220;cursor:nwse-resize;pointer-events:all}.resize-handle:focus{stroke:#fbbf24;outline:none}@media print{.resize-controls{display:none!important}}</style>
 <style id="studio-overview-styles">
   html:not([data-studio]) #app,html:not([data-studio]) #eplan-account-root {display:none}
+  html[data-studio] #app{grid-template-columns:minmax(0,1fr);width:100vw;overflow:hidden}
+  html[data-studio] .topbar{min-width:0}
   html[data-studio] #studioOverview,html:not([data-studio]) #backToOverview{display:none}
   html:not([data-studio]),html:not([data-studio]) body{overflow:auto}
   #studioOverview{position:relative;isolation:isolate;min-height:100vh;background:#080b15;color:#edf4ff;font-family:system-ui,sans-serif}
