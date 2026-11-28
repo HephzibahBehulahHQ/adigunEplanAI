@@ -8,7 +8,7 @@ This record describes schema 17 implementation, not final production certificati
 | M8 | 26 versioned calculator methods; dimensional input conversion; independent reference cases; bounded invalid inputs; replayable records; explicit assumptions, source URLs and user evidence; CSV/JSON reports | Independent engineering review and licensed manufacturer/standards datasets where needed; estimates do not establish ratings or compliance |
 | M9 | Shared native 2D/3D enclosure geometry; plate/rail/duct/door/compartment placement; equipment provenance; six-face holes/entries; collision, clearance, mounting and access checks; explicit duct/heat estimates; SVG/OBJ | Licensed STEP/manufacturer CAD conversion and physical machining/thermal/certification validation |
 | M10 | Six generic PLC module kinds; own-terminal/channel/type/address constraints; explicit signal assignments; actual wire schedule; control/interlock/safety notes; CSV | Representative motor-control and integrated automation example acceptance; no PLC execution or safety certification claim |
-| M11 | Native SVG/PNG/DXF drawings; physical-size browser print/save PDF; devices/BOM/cables/terminals/connections/PLC/drawings/revisions/calculations CSV/JSON; replayed exact-version calculations | STEP export and final CAD/documentation/printing acceptance |
+| M11 | Native SVG/PNG/DXF drawings; physical-size browser print/save PDF; devices/BOM/cables/terminals/connections/PLC/drawings/revisions/calculations CSV/JSON; replayed exact-version calculations; offline STEP conversion with solid identifier and dimension readback | In-browser STEP export and final CAD/documentation/printing acceptance |
 | M12 | Verified nonanonymous Supabase sessions; registration/login/reset/profile/password UI; owner-scoped local workspaces; explicit cloud save/list/reopen/history/conflicts/recovery; private bounded image avatars; truthful compact header/search | Legitimate authenticated production REST/storage round trip; rollback database security fixture confirmation/execution; full production recovery acceptance |
 
 ## Evidence and limitations
@@ -199,7 +199,10 @@ all project wires with the sheet number, sheet-local net and route geometry.
 solid envelopes in millimetres. With Open CASCADE DRAW installed, run
 `python3 scripts/convert-panel-step.py panel-solids.json panel.step`. Use
 `--draw` when the DRAW executable is absent from PATH. The converter checks
-the resulting STEP in a fresh OCCT session and publishes only files with
+the resulting STEP in a fresh OCCT session and verifies each solid identifier
+against its millimetre bounds. The Panel STEP round trip workflow converts a
+real browser export and publishes the checked STEP as a CI artifact. The
+converter publishes only files with
 matching solid bounds. Cabinet and compartment wireframes and opening outlines
 remain available through OBJ and SVG.
 
