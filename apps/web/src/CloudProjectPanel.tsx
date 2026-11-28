@@ -2,19 +2,38 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CloudError,
   CloudProjects,
+  CloudProjectSnapshots,
+  type CloudProjectCodec,
   type CloudProjectSummary,
   type CloudRevision,
 } from "../../../packages/project-storage/cloud.ts";
 import { accountStorageKey } from "../../../packages/project-storage/repository.ts";
-import { serializeProject } from "../../../packages/electrical-model/project.ts";
+import {
+  serializeProject,
+  type Project,
+} from "../../../packages/electrical-model/project.ts";
 import type { MessageKey } from "../../../packages/localization";
 import { supabasePublishableKey, supabaseUrl } from "./publicBackendConfig";
 import type { Account } from "./useAccount";
 import type { NativeProjects } from "./useNativeProjects";
 
-type Props = {
+export type CloudWorkspace<T> = {
+  codec?: CloudProjectCodec<T>;
+  scope?: string;
+  getProject: () => T | null;
+  id: (project: T) => string;
+  name: (id: string) => string | undefined;
+  load: (
+    project: T,
+    confirmReplace: () => boolean,
+  ) => boolean | Promise<boolean>;
+};
+type Props<T> = {
   account: Account;
-  native: NativeProjects;
+  workspace: CloudWorkspace<T>;
+  createClient: (
+    options: ConstructorParameters<typeof CloudProjects>[0],
+  ) => CloudProjectSnapshots<T>;
   t: (key: MessageKey) => string;
 };
 const messages = {
@@ -25,18 +44,48 @@ const messages = {
   accountChanged: "cloudAccountChanged",
   invalidResponse: "cloudInvalid",
 } as const;
-export function CloudProjectPanel({ account, native, t }: Props) {
+export function CloudProjectPanel({
+  account,
+  native,
+  t,
+}: {
+  account: Account;
+  native: NativeProjects;
+  t: Props<Project>["t"];
+}) {
+  return (
+    <CloudWorkspacePanel
+      account={account}
+      t={t}
+      createClient={(options) => new CloudProjects(options)}
+      workspace={{
+        getProject: () => native.project ?? null,
+        id: (project) => project.id,
+        name: (id) =>
+          native.projects.find((project) => project.id === id)?.name,
+        load: (project, confirmReplace) =>
+          native.importText(serializeProject(project), confirmReplace),
+      }}
+    />
+  );
+}
+export function CloudWorkspacePanel<T>({
+  account,
+  workspace,
+  createClient,
+  t,
+}: Props<T>) {
   const ownerId = account.user!.id;
-  const pendingKey = `${accountStorageKey(ownerId)}.pending-cloud`;
+  const pendingKey = `${accountStorageKey(ownerId)}.pending-cloud${workspace.codec?.namespace ?? ""}`;
   const cloud = useMemo(
     () =>
-      new CloudProjects({
+      createClient({
         projectRef: new URL(supabaseUrl).hostname.split(".")[0],
         publishableKey: supabasePublishableKey,
         ownerId,
         session: account.cloudSession,
       }),
-    [ownerId, account.cloudSession],
+    [ownerId, account.cloudSession, createClient],
   );
   const active = useRef(true);
   useEffect(() => {
@@ -120,10 +169,11 @@ export function CloudProjectPanel({ account, native, t }: Props) {
         return;
       }
       if (
-        native.importText(serializeProject(snapshot.project), () =>
+        await workspace.load(snapshot.project, () =>
           window.confirm(t("cloudReplaceLocal")),
         )
       ) {
+        if (!active.current) return;
         setBases((previous) => ({ ...previous, [id]: snapshot.revision }));
         setConflict(null);
         updatePending(id, false);
@@ -134,11 +184,12 @@ export function CloudProjectPanel({ account, native, t }: Props) {
     });
   const save = (replace = false) =>
     run(async () => {
-      const project = native.project;
+      const project = workspace.getProject();
       if (!project) return;
-      let expectedRevision = bases[project.id] ?? null;
+      const id = workspace.id(project);
+      let expectedRevision = bases[id] ?? null;
       if (replace) {
-        const latest = await cloud.load(project.id);
+        const latest = await cloud.load(id);
         if (!active.current) return;
         if (!window.confirm(t("cloudReplaceRemote"))) return;
         expectedRevision = latest?.revision ?? null;
@@ -148,15 +199,15 @@ export function CloudProjectPanel({ account, native, t }: Props) {
         if (!active.current) return;
         setBases((previous) => ({
           ...previous,
-          [project.id]: result.revision,
+          [id]: result.revision,
         }));
-        updatePending(project.id, false);
+        updatePending(id, false);
         setConflict(null);
         setMessage("cloudSaved");
       } catch (error) {
         if (active.current && error instanceof CloudError) {
-          if (error.code === "conflict") setConflict(project.id);
-          if (error.code === "unavailable") updatePending(project.id, true);
+          if (error.code === "conflict") setConflict(id);
+          if (error.code === "unavailable") updatePending(id, true);
         }
         throw error;
       }
@@ -190,10 +241,12 @@ export function CloudProjectPanel({ account, native, t }: Props) {
           more: result.hasMore,
         });
     });
+  const project = workspace.getProject();
+  const projectId = project ? workspace.id(project) : null;
   return (
     <section className="account-cloud" aria-label={t("cloudProjects")}>
       <h3>{t("cloudProjects")}</h3>
-      <p>{t("cloudScope")}</p>
+      <p>{workspace.scope ?? t("cloudScope")}</p>
       {message && <p role="status">{t(message)}</p>}
       <div className="account-actions">
         <button
@@ -206,8 +259,8 @@ export function CloudProjectPanel({ account, native, t }: Props) {
           disabled={
             busy ||
             !account.verified ||
-            !native.project ||
-            pending.includes(native.project.id)
+            !projectId ||
+            pending.includes(projectId)
           }
           onClick={() => void save()}
         >
@@ -227,7 +280,7 @@ export function CloudProjectPanel({ account, native, t }: Props) {
           >
             {t("cloudLoadLatest")}
           </button>
-          {native.project?.id === conflict && (
+          {projectId === conflict && (
             <button
               disabled={busy || !account.verified}
               onClick={() => void save(true)}
@@ -244,7 +297,7 @@ export function CloudProjectPanel({ account, native, t }: Props) {
           <ul>
             {pending.map((id) => (
               <li key={id}>
-                {native.projects.find((p) => p.id === id)?.name ?? id}{" "}
+                {workspace.name(id) ?? id}{" "}
                 <button
                   disabled={busy || !account.verified}
                   onClick={() => void review(id)}

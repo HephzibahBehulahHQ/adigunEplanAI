@@ -211,6 +211,10 @@ remain available through OBJ and SVG.
 The compact editor keeps guest and verified account drafts, clipboard state and
 undo history separate while the page is open. Signing back in as the same owner
 restores that owner's in-memory draft. Refresh starts with an empty workspace.
+Verified users can save and reopen native Studio snapshots from **Account**.
+The cloud client validates the native drawing before storing it, and checks
+the project identity and revision when it reopens. Studio and the legacy editor
+list their own document formats. Studio keeps the existing local-file workflow.
 Cable duct Properties saves the entered cable outside diameters, usable internal
 cross-section and optional documented fill limit. It displays occupied area,
 fill percentage when area is available, and comparison with the entered limit.

@@ -6,6 +6,12 @@ import {
   type MessageKey,
 } from "../../../packages/localization";
 import { AccountPanel } from "./AccountPanel";
+import { CloudWorkspacePanel } from "./CloudProjectPanel";
+import { CloudProjectSnapshots } from "../../../packages/project-storage/cloud.ts";
+import {
+  studioProjectCodec,
+  type StudioProject,
+} from "../../../packages/project-storage/studio-cloud.ts";
 import "./compactPanelEstimates.ts";
 import "./compactComponentLibrary.ts";
 import { rasterizeDrawingSvg } from "./drawingPng.ts";
@@ -24,6 +30,24 @@ const workspace = document.querySelector<HTMLElement>("#app")!;
 const toolbarAccount = document.querySelector<HTMLButtonElement>(
   "#eplan-account-button",
 )!;
+const compact = window as unknown as {
+  AdigunCADEngine: Parameters<typeof studioProjectCodec>[0];
+  AdigunCompactCloud: {
+    getProject: (owner: string) => StudioProject | null;
+    loadProject: (
+      owner: string,
+      project: StudioProject,
+      confirmReplace: () => boolean,
+    ) => Promise<boolean>;
+  };
+};
+const createStudioCloud = (
+  options: ConstructorParameters<typeof CloudProjectSnapshots>[0],
+) =>
+  new CloudProjectSnapshots(
+    options,
+    studioProjectCodec(compact.AdigunCADEngine),
+  );
 
 function WorkspaceAccount() {
   const account = useAccount();
@@ -46,8 +70,10 @@ function WorkspaceAccount() {
   const dictionary = dictionaries[isLanguage(language) ? language : "en"];
   const t = (key: MessageKey) => dictionary[key];
   const allowed = account.verified || access === "guest";
+  const [, refreshCloud] = useState(0);
   useEffect(() => {
     const open = () => {
+      refreshCloud((value) => value + 1);
       if (!dialog.current?.open) dialog.current?.showModal();
     };
     toolbarAccount.addEventListener("click", open);
@@ -129,8 +155,66 @@ function WorkspaceAccount() {
           </div>
         </section>
       )}
-      <AccountPanel account={account} dialog={dialog} t={t} />
+      <AccountPanel
+        account={account}
+        dialog={dialog}
+        t={t}
+        cloud={
+          account.verified && account.user && compact.AdigunCompactCloud ? (
+            <StudioCloud
+              owner={account.user.id}
+              account={account}
+              t={t}
+              key={account.user.id}
+            />
+          ) : undefined
+        }
+      />
     </>
+  );
+}
+
+function StudioCloud({
+  owner,
+  account,
+  t,
+}: {
+  owner: string;
+  account: ReturnType<typeof useAccount>;
+  t: (key: MessageKey) => string;
+}) {
+  const codec = studioProjectCodec(compact.AdigunCADEngine);
+  const getProject = () => {
+    const project = compact.AdigunCompactCloud.getProject(owner);
+    if (!project) return null;
+    try {
+      codec.id(project);
+      return project;
+    } catch {
+      return null;
+    }
+  };
+  return (
+    <CloudWorkspacePanel
+      account={account}
+      createClient={createStudioCloud}
+      t={t}
+      workspace={{
+        codec,
+        scope:
+          "Studio keeps the current draft while this tab is open. Save a local file or explicitly save a private cloud snapshot to reopen it later.",
+        getProject,
+        id: codec.id,
+        name: (id) => {
+          const project = getProject();
+          return project && codec.id(project) === id
+            ? project.project
+            : undefined;
+        },
+        load: (project, confirm) =>
+          compact.AdigunCompactCloud.loadProject(owner, project, confirm),
+      }}
+    />
   );
 }
 

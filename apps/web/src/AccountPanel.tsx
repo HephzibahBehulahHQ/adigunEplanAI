@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import type { MessageKey } from "../../../packages/localization";
 import { profileName, type Account } from "./useAccount";
 import type { NativeProjects } from "./useNativeProjects";
@@ -8,10 +14,11 @@ import { validateAvatarFile } from "../../../packages/project-storage/avatar.ts"
 type Props = {
   account: Account;
   native?: NativeProjects;
+  cloud?: ReactNode;
   dialog: RefObject<HTMLDialogElement | null>;
   t: (key: MessageKey) => string;
 };
-export function AccountPanel({ account, native, dialog, t }: Props) {
+export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
   const [mode, setMode] = useState<"signIn" | "register" | "reset">("signIn");
   const [codePending, setCodePending] = useState(false);
   const [credentialEmail, setCredentialEmail] = useState("");
@@ -272,9 +279,10 @@ export function AccountPanel({ account, native, dialog, t }: Props) {
               {t("accountPasswordUpdate")}
             </button>
           </form>
-          {native && (
-            <CloudProjectPanel account={account} native={native} t={t} />
-          )}
+          {cloud ??
+            (native && (
+              <CloudProjectPanel account={account} native={native} t={t} />
+            ))}
           <button
             onClick={() => {
               void account.signOut().catch(() => {
