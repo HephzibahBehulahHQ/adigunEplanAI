@@ -6746,7 +6746,7 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   };
   await command("Draw room outline");
   const start = await sheetPoint(page, 460, 170);
-  const end = await sheetPoint(page, 780, 460);
+  const end = await sheetPoint(page, 1000, 460);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y);
@@ -6756,6 +6756,8 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   await name.press("Tab");
   await clickAt(580, 300);
   const assignment = page.getByRole("combobox", { name: "Assigned room" });
+  await assignment.selectOption({ label: "Workshop" });
+  await clickAt(900, 400);
   await assignment.selectOption({ label: "Workshop" });
   const withRoom = await saveDrawing(page, "floor-plan-equipment-rooms");
   const room = withRoom.data.objects.find(
@@ -6778,12 +6780,12 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   expect(schedule.suggestedFilename()).toBe("room-equipment-schedule.csv");
   const csv = fs.readFileSync((await schedule.path())!, "utf8");
   expect(csv).toContain('"Workshop","SO1","Floor-plan socket outlet"');
-  expect(csv).toContain('"Unassigned","LUM1","Floor-plan luminaire"');
+  expect(csv).toContain('"Workshop","LUM1","Floor-plan luminaire"');
   await clickAt(260, 240);
   await page.getByRole("button", { name: "Add circuit", exact: true }).click();
   const circuitName = page.getByRole("textbox", { name: "Circuit name" });
-  await circuitName.fill("Workshop sockets");
-  await circuitName.press("Tab");
+  await circuitName.first().fill("Workshop sockets");
+  await circuitName.first().press("Tab");
   await clickAt(580, 300);
   const circuit = page.getByRole("combobox", { name: "Assigned circuit" });
   await circuit.selectOption({ label: "DB1 · Workshop sockets" });
@@ -6795,6 +6797,20 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   await page
     .getByRole("spinbutton", { name: "Demand factor (0–1)" })
     .fill("0.75");
+  await clickAt(260, 240);
+  await page.getByRole("button", { name: "Add circuit", exact: true }).click();
+  await circuitName.last().fill("Workshop lighting");
+  await circuitName.last().press("Tab");
+  await clickAt(900, 400);
+  await circuit.selectOption({ label: "DB1 · Workshop lighting" });
+  const lampPower = page.getByRole("spinbutton", { name: "Active power (W)" });
+  await lampPower.fill("40");
+  await lampPower.press("Tab");
+  const lampDemand = page.getByRole("spinbutton", {
+    name: "Demand factor (0–1)",
+  });
+  await lampDemand.fill("1");
+  await lampDemand.press("Tab");
   const wiredFloor = await saveDrawing(page, "floor-plan-circuits");
   const savedBoard = wiredFloor.data.objects.find(
     (object: { id: string }) => object.id === board.id,
@@ -7009,6 +7025,9 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   expect(reopenedSchedule).toContain(
     '"DB1","Workshop sockets","SO1","300","0","0","3200","600","0","450","0"',
   );
+  expect(reopenedSchedule).toContain(
+    '"DB1","Workshop lighting","LUM1","0","0","0","0","40"',
+  );
   const cablePending = page.waitForEvent("download");
   await command("Export floor cable schedule");
   const cableReport = await cablePending;
@@ -7027,7 +7046,10 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   expect(diagramSvg).toContain("DB1 · Distribution board single-line");
   expect(diagramSvg).toContain(">Workshop sockets</text>");
   expect(diagramSvg).toContain(">SO1</text>");
-  expect(diagramSvg).toContain("Known demand 450 W");
+  expect(diagramSvg).toContain(">Workshop lighting</text>");
+  expect(diagramSvg).toContain(">LUM1</text>");
+  expect(diagramSvg).toContain("Known demand 450 W · 0 missing inputs");
+  expect(diagramSvg).toContain("Known demand 40 W · 0 missing inputs");
   const panelPending = page.waitForEvent("download");
   await command("Export floor panel schedule");
   await expect(page.locator("#statusText")).toContainText(
@@ -7036,10 +7058,10 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   const panelReport = await panelPending;
   expect(panelReport.suggestedFilename()).toBe("floor-panel-schedule.csv");
   expect(fs.readFileSync((await panelReport.path())!, "utf8")).toContain(
-    '"DB1","","","1","1","600","0","450","0"',
+    '"DB1","","","2","2","640","0","490","0"',
   );
-  await circuitName.fill("Renamed sockets");
-  await circuitName.press("Tab");
+  await circuitName.first().fill("Renamed sockets");
+  await circuitName.first().press("Tab");
   await expect(socketCircuitLabel).toHaveText("DB1 · Renamed sockets");
   await page.getByRole("button", { name: "Remove Renamed sockets" }).click();
   await expect(socketCircuitLabel).toHaveCount(0);
@@ -7081,7 +7103,7 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   await command("Export floor panel schedule");
   const zonePanelReport = await zonePanelPending;
   expect(fs.readFileSync((await zonePanelReport.path())!, "utf8")).toContain(
-    '"DB1","","Distribution zone 1","0","0","0","0","0","0"',
+    '"DB1","","Distribution zone 1","1","1","40","0","40","0"',
   );
   await expect(page.locator("#symbolsPanel")).toBeVisible();
   await page.locator("#symbolSearch").fill("building-earthing-bond-point");
