@@ -100,6 +100,7 @@ test("compact workspace keeps guest and verified account drafts isolated", async
     refresh_token: `refresh-${id}`,
   }));
   let email = "";
+  let failCloudSave = false;
   let cloudRow:
     | {
         owner_id: string;
@@ -140,6 +141,8 @@ test("compact workspace keeps guest and verified account drafts isolated", async
       return route.fulfill({ json: true });
     if (path.endsWith("/auth/v1/logout")) return route.fulfill({ status: 204 });
     if (path.endsWith("/rest/v1/projects")) {
+      if (failCloudSave && route.request().method() === "PATCH")
+        return route.fulfill({ status: 503, json: {} });
       if (route.request().method() === "POST") {
         cloudRow = {
           ...route.request().postDataJSON(),
@@ -236,6 +239,30 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await expect(dialog.getByText("Cloud project opened locally.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
+  failCloudSave = true;
+  await page.locator('[data-draw="line"]').click();
+  await page.mouse.move(start.x, start.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(end.x, end.y + 40);
+  await page.mouse.up();
+  await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(2);
+  await page.locator("#eplan-account-button").click();
+  await dialog.getByRole("button", { name: "Save project to cloud" }).click();
+  const recover = dialog.getByRole("button", {
+    name: "Reopen last failed save",
+  });
+  await expect(recover).toBeVisible();
+  await page.reload();
+  await expect(workspace).not.toHaveAttribute("inert", "");
+  await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(0);
+  await page.locator("#eplan-account-button").click();
+  await recover.click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(2);
+  await signOut();
+  await signIn("b@example.test");
+  await page.locator("#eplan-account-button").click();
+  await expect(recover).toHaveCount(0);
 });
 
 test("sourced feeder parts use the existing library and preserve editable settings", async ({

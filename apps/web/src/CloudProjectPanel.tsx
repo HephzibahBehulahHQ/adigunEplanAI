@@ -77,6 +77,17 @@ export function CloudWorkspacePanel<T>({
 }: Props<T>) {
   const ownerId = account.user!.id;
   const pendingKey = `${accountStorageKey(ownerId)}.pending-cloud${workspace.codec?.namespace ?? ""}`;
+  const recoveryKey = `${pendingKey}.recovery`;
+  const [recovery, setRecovery] = useState<T | null>(() => {
+    if (!workspace.codec) return null;
+    try {
+      const saved = localStorage.getItem(recoveryKey);
+      return saved ? workspace.codec.decode(JSON.parse(saved)) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [recoveryOnDisk, setRecoveryOnDisk] = useState(true);
   const cloud = useMemo(
     () =>
       createClient({
@@ -207,7 +218,19 @@ export function CloudWorkspacePanel<T>({
       } catch (error) {
         if (active.current && error instanceof CloudError) {
           if (error.code === "conflict") setConflict(id);
-          if (error.code === "unavailable") updatePending(id, true);
+          if (error.code === "unavailable" || error.code === "conflict") {
+            if (error.code === "unavailable") updatePending(id, true);
+            if (workspace.codec) {
+              const encoded = JSON.stringify(workspace.codec.encode(project));
+              setRecovery(workspace.codec.decode(JSON.parse(encoded)));
+              try {
+                localStorage.setItem(recoveryKey, encoded);
+                setRecoveryOnDisk(true);
+              } catch {
+                setRecoveryOnDisk(false);
+              }
+            }
+          }
         }
         throw error;
       }
@@ -308,6 +331,27 @@ export function CloudWorkspacePanel<T>({
             ))}
           </ul>
         </section>
+      )}
+      {recovery && (
+        <div>
+          <p>
+            {recoveryOnDisk
+              ? "The last failed save has a recovery copy in this browser."
+              : "Browser storage is unavailable. Reopen the recovery copy and save a local file before closing this tab."}
+          </p>
+          <button
+            disabled={busy || !account.verified}
+            onClick={() =>
+              void run(async () => {
+                await workspace.load(recovery, () =>
+                  window.confirm(t("cloudReplaceLocal")),
+                );
+              })
+            }
+          >
+            Reopen last failed save
+          </button>
+        </div>
       )}
       <ul>
         {items.map((item) => (
