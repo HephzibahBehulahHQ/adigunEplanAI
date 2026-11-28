@@ -2,6 +2,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { build } from "vite";
+import ts from "typescript";
 import "./export-eplan-symbols.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dist = `${root}apps/web/dist`;
@@ -68,10 +69,31 @@ const versionedAccountAsset = (asset) => {
     .slice(0, 16);
   return `./${asset}?v=${digest}`;
 };
-html = html.replace(
-  "./src/copiedInterfaceAccount.tsx",
-  versionedAccountAsset(accountScript),
+const overview = "assets/studio-overview.js";
+const overviewSource = fs.readFileSync(
+  root + "apps/web/src/studioOverview.ts",
+  "utf8",
 );
+const accountImport = versionedAccountAsset(accountScript).replace(
+  "./assets/",
+  "./",
+);
+const packagedOverview = ts.transpileModule(overviewSource, {
+  compilerOptions: {
+    target: ts.ScriptTarget.ES2022,
+    module: ts.ModuleKind.ESNext,
+  },
+}).outputText;
+if (!packagedOverview.includes('"./copiedInterfaceAccount"'))
+  throw new Error("Studio bundle is missing its account runtime import");
+fs.writeFileSync(
+  dist + "/" + overview,
+  packagedOverview.replace(
+    '"./copiedInterfaceAccount"',
+    JSON.stringify(accountImport),
+  ),
+);
+html = html.replace("./src/studioOverview.ts", versionedAccountAsset(overview));
 html = html.replace(
   "</head>",
   `<link rel="stylesheet" href="${versionedAccountAsset(accountStyles)}" />\n</head>`,
