@@ -20,37 +20,47 @@ def read_solids(path):
     solids = manifest["solids"]
     if not isinstance(solids, list) or not 1 <= len(solids) <= 5000:
         raise ValueError("Expected 1 to 5000 solid envelopes")
-    bounds = []
-    for solid in solids:
+    parts = []
+    for index, solid in enumerate(solids, start=1):
+        if not isinstance(solid, dict):
+            raise ValueError("Each solid must be an object")
+        name = solid.get("id", f"Part {index}")
+        if not isinstance(name, str) or not name.strip() or len(name) > 512 or not name.isprintable():
+            raise ValueError("Each solid identifier must be printable text of up to 512 characters")
         extents = tuple(solid["bounds"][edge][axis] for edge in ("min", "max") for axis in "xyz")
         if any(type(n) not in (int, float) or not math.isfinite(n) or abs(n) > 1e7 for n in extents):
             raise ValueError("Each coordinate must be finite and within 10,000,000 mm")
         if any(extents[i + 3] - extents[i] <= 1e-6 for i in range(3)):
             raise ValueError("Each solid needs three dimensions exceeding 0.000001 mm")
-        bounds.append(extents)
-    return bounds
+        parts.append((name, extents))
+    return parts
 
 
 def draw(executable, script, folder):
     result = subprocess.run(
         [executable, "-b", "-f", script.name], cwd=folder, text=True,
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180, check=True,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180,
     )
-    if "ADIGUN_DRAW_OK" not in result.stdout.splitlines():
+    if result.returncode or "ADIGUN_DRAW_OK" not in result.stdout.splitlines():
         raise RuntimeError(result.stdout[-2500:].strip() or "Open CASCADE did not complete the operation")
     return result.stdout
 
 
 def convert(source, destination, executable):
-    bounds = read_solids(source)
+    parts = read_solids(source)
     with tempfile.TemporaryDirectory(prefix="adigun-step-") as folder:
         folder = Path(folder)
         writer = folder / "write.tcl"
         commands = ["pload ALL", "XNewDoc model"]
-        for index, box in enumerate(bounds):
+        for index, (name, box) in enumerate(parts):
             dimensions = tuple(box[i + 3] - box[i] for i in range(3))
             arguments = " ".join(format(n, ".17g") for n in (*box[:3], *dimensions))
-            commands.extend([f"box part{index} {arguments}", f"XAddShape model part{index}"])
+            encoded_name = name.encode("utf-8").hex()
+            commands.extend([
+                f"box part{index} {arguments}",
+                f"set label [XAddShape model part{index}]",
+                f"SetName model $label [encoding convertfrom utf-8 [binary format H* {encoded_name}]]",
+            ])
         commands.extend([
             "param write.step.unit MM", "WriteStep model panel.step",
             "if {![file exists panel.step]} { error {STEP writer did not produce a file} }",
@@ -65,22 +75,31 @@ XGetOneShape model reopened
 if {![string match -nocase {*seems to be valid*} [checkshape model]]} { error {Invalid imported shape} }
 set parts [explode model so]
 if {[llength $parts] == 0} { set parts model }
-foreach part $parts {
-    bounding $part -optimal -save xmin ymin zmin xmax ymax zmax
-    puts "ADIGUN_BOUNDS [dval xmin] [dval ymin] [dval zmin] [dval xmax] [dval ymax] [dval zmax]"
+set labels [XGetFreeShapes reopened]
+if {[llength $labels] != [llength $parts]} { error {Expected one STEP root for each solid} }
+foreach label $labels {
+    XGetShape envelope reopened $label
+    bounding envelope -optimal -save xmin ymin zmin xmax ymax zmax
+    set name [binary encode hex [encoding convertto utf-8 [GetName reopened $label]]]
+    puts "ADIGUN_PART $name [dval xmin] [dval ymin] [dval zmin] [dval xmax] [dval ymax] [dval zmax]"
 }
 puts ADIGUN_DRAW_OK
 """, encoding="utf-8")
         report = draw(executable, reader, folder)
-        imported = [tuple(map(float, line.split()[1:])) for line in report.splitlines() if line.startswith("ADIGUN_BOUNDS ")]
-        if len(imported) != len(bounds) or any(
-            len(actual) != 6 or any(not math.isclose(a, b, abs_tol=1e-6, rel_tol=1e-10) for a, b in zip(actual, expected))
-            for actual, expected in zip(sorted(imported), sorted(bounds))
+        imported = []
+        for line in report.splitlines():
+            if line.startswith("ADIGUN_PART "):
+                _, encoded_name, *extents = line.split()
+                imported.append((bytes.fromhex(encoded_name).decode("utf-8"), tuple(map(float, extents))))
+        if len(imported) != len(parts) or any(
+            actual_name != expected_name or len(actual) != 6
+            or any(not math.isclose(a, b, abs_tol=1e-6, rel_tol=1e-10) for a, b in zip(actual, expected))
+            for (actual_name, actual), (expected_name, expected) in zip(sorted(imported), sorted(parts))
         ):
-            raise ValueError("STEP readback does not match the exported solid bounds")
+            raise ValueError("STEP readback does not match the exported solid identifiers and bounds")
         with (folder / "panel.step").open("rb") as step, destination.open("xb") as output:
             shutil.copyfileobj(step, output)
-    return len(bounds)
+    return len(parts)
 
 
 def main():

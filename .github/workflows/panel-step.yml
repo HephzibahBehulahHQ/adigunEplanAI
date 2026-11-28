@@ -1,0 +1,42 @@
+name: Panel STEP round trip
+on:
+  pull_request:
+    paths: &step_paths
+      - ".github/workflows/panel-step.yml"
+      - "scripts/convert-panel-step.py"
+      - "apps/web/index.html"
+      - "apps/web/public/cad-engine.js"
+      - "tests/e2e/copied-interface.spec.ts"
+  push:
+    branches: [main]
+    paths: *step_paths
+permissions:
+  contents: read
+jobs:
+  panel-step:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm exec playwright -- install chromium
+      - name: Export real cabinet envelopes from Studio
+        run: npm exec playwright -- test -g 'linked panel placement preserves' --workers=1
+      - name: Install Open CASCADE DRAW
+        run: |
+          sudo apt-get update -o Acquire::Retries=2
+          sudo apt-get install -y --no-install-recommends occt-draw libocct-draw-dev
+      - name: Convert and verify the exported STEP
+        run: |
+          source=$(find test-results -name panel-solids.json -print -quit)
+          test -n "$source"
+          python3 scripts/convert-panel-step.py "$source" "$RUNNER_TEMP/cabinet.step"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-cabinet-step
+          path: ${{ runner.temp }}/cabinet.step
+          if-no-files-found: error
+          retention-days: 7
