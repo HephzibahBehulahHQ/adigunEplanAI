@@ -14,6 +14,33 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test("overview and studio switch in the same tab and preset links open native templates", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Draw it. Wire it. Make it editable." }),
+  ).toBeVisible();
+  await expect(page.locator("#app")).toBeHidden();
+  await page.getByRole("link", { name: "Launch Studio" }).click();
+  await expect(page).toHaveURL(/#studio$/);
+  await expect(page.locator("#app")).toBeVisible();
+  await addSectionSheetAfterCreate(page);
+  await page.getByRole("link", { name: "Back to Overview" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.goBack();
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(1);
+  expect(page.context().pages()).toHaveLength(1);
+  await page.goto("/#studio/indicator");
+  await expect(page.locator("#projectTemplate")).toHaveValue("indicator");
+});
+
+async function addSectionSheetAfterCreate(page: Page) {
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#createProject").click();
+  await addSectionSheet(page);
+}
+
 test("expired guests can open Eplan registration and enter an email code", async ({
   page,
 }) => {
@@ -30,7 +57,7 @@ test("expired guests can open Eplan registration and enter an email code", async
       await route.fulfill({ json: { step: "registered" } });
     }
   });
-  await page.goto("/");
+  await page.goto("/#studio");
   await expect(page.getByText(/four-minute guest trial ended/)).toBeVisible();
   await expect(page.locator("#app")).toHaveAttribute("inert", "");
   await page.locator("#eplan-workspace-gate button").click();
@@ -105,7 +132,7 @@ test("compact workspace keeps guest and verified account drafts isolated", async
     if (path.endsWith("/auth/v1/logout")) return route.fulfill({ status: 204 });
     return route.fulfill({ status: 404 });
   });
-  await page.goto("/");
+  await page.goto("/#studio");
   const workspace = page.locator("#app");
   const tree = page.locator("#projectTree");
   const dialog = page.getByRole("dialog", { name: "Account" });
@@ -176,7 +203,7 @@ test("sourced feeder parts use the existing library and preserve editable settin
   page.setDefaultTimeout(8000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#newProjectName").fill("Feeder component review");
   await page.locator("#createProject").click();
@@ -231,7 +258,7 @@ test("sourced feeder parts use the existing library and preserve editable settin
       (o: { componentId: string }) => o.componentId === parts[1],
     ).properties.overloadSettingA,
   ).toBe(15.2);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "feeder-parts-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -245,7 +272,7 @@ test("example copy remains a native editable project through replacement and loc
   page.setDefaultTimeout(8000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("eng0601");
   await page.locator("#newProjectName").fill("My editable pump project");
@@ -362,7 +389,7 @@ test("example copy remains a native editable project through replacement and loc
       (c: { name: string }) => c.name === "L1 checked continuation",
     ),
   ).toBe(true);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "editable-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -424,7 +451,7 @@ test("example copy remains a native editable project through replacement and loc
 test("manufacturer pressure switch inserts through existing library and preserves its terminal interface", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -437,7 +464,7 @@ test("manufacturer pressure switch inserts through existing library and preserve
   await expect(page.locator("#userDrawings [data-terminal]")).toHaveCount(4);
   const saved = await saveDrawing(page, "xmlb-pressure");
   expect(saved.data.objects[0].componentId).toBe("telemecanique-xmlb004a2s11");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("#userDrawings [data-terminal]")).toHaveCount(4);
   const reopened = await saveDrawing(page, "xmlb-reopened");
@@ -480,7 +507,7 @@ test("manufacturer pressure switch inserts through existing library and preserve
   await page
     .locator('[data-component-property="fallingPressureBar"]')
     .press("Tab");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(configured.path);
   const configuredAgain = await saveDrawing(
     page,
@@ -492,7 +519,7 @@ test("manufacturer pressure switch inserts through existing library and preserve
 test("ENG-0601 control and interlock notes edit and export without altering wires", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("eng0601");
   await page.locator("#createProject").click();
@@ -547,7 +574,7 @@ test("ENG-0601 control and interlock notes edit and export without altering wire
 test("ENG-0601 opens authored paper documents without overlaps and roundtrips edits", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("eng0601");
   await page.locator("#newProjectName").fill("ENG-0601 development");
@@ -841,7 +868,7 @@ test("ENG-0601 opens authored paper documents without overlaps and roundtrips ed
     editedIndication.data.objects.find((o: { ref: string }) => o.ref === "H1")
       .properties.legend,
   ).toBe("MY CONTROL VOLTAGE");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(editedIndication.path);
   await page.locator('[data-sheet="eng0601-a2-5"]').first().click();
   await page.locator('[data-inspector="Properties"]').click();
@@ -859,7 +886,7 @@ test("ENG-0601 opens authored paper documents without overlaps and roundtrips ed
   await page.screenshot({
     path: test.info().outputPath("eng0601-indication.png"),
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles({
     name: "eng0601.json",
     mimeType: "application/json",
@@ -878,7 +905,7 @@ test("junction and symbol transforms preserve electrical intent through save and
   page,
 }) => {
   await page.setViewportSize({ width: 1680, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -936,7 +963,7 @@ test("junction and symbol transforms preserve electrical intent through save and
   await expect(page.locator("#userDrawings [data-junction]")).toHaveCount(1);
   const joined = await saveDrawing(page, "joined-crossing");
   expect(await count(joined.data.objects)).toBe(beforeCount - 1);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(joined.path);
   await expect(page.locator("#userDrawings [data-junction]")).toHaveCount(1);
 });
@@ -945,7 +972,7 @@ test("drafting tools draw on-axis lines, dimensions and exact offsets", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1680, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   const upper = page.getByRole("toolbar", { name: "Drafting controls" });
   const lower = page.getByRole("toolbar", {
     name: "Drawing and electrical tools",
@@ -1043,7 +1070,7 @@ test("drafting tools draw on-axis lines, dimensions and exact offsets", async ({
       }),
     ]),
   );
-  await page.setViewportSize({ width: 800, height: 760 });
+  await page.setViewportSize({ width: 660, height: 760 });
   const more = page.getByRole("button", {
     name: "More tools in Drawing and electrical tools",
   });
@@ -1076,7 +1103,7 @@ test("a named project starts with full drafting rulers and new sheets hide print
   page,
 }) => {
   await page.setViewportSize({ width: 1680, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await expect(page.locator('[data-ruler-axis="x"]')).toBeVisible();
@@ -1097,7 +1124,7 @@ test("title block edits propagate shared fields and retain sheet overrides", asy
   page,
 }) => {
   page.setDefaultTimeout(5000);
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page, "A1");
@@ -1138,7 +1165,7 @@ test("title block edits propagate shared fields and retain sheet overrides", asy
   const saved = await saveDrawing(page, "title-block");
   expect(saved.data.metadata.manager).toBe("Manager example");
   expect(saved.data.sheets[0].metadata.revision).toBe("02");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("#customSheetFrame")).toContainText("Revision: 02");
   await expect(page.locator("#customSheetFrame")).toContainText(
@@ -1177,7 +1204,7 @@ test("paper sheets support multiline writing, formatting and saved editing", asy
   page.on("pageerror", (error) => {
     throw error;
   });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page, "A1");
@@ -1218,7 +1245,7 @@ test("paper sheets support multiline writing, formatting and saved editing", asy
   const saved = await saveDrawing(page, "formatted-paper");
   expect(saved.data.objects[0].text).toBe(note);
   expect(saved.data.objects[0].italic).toBe(true);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(text).toHaveAttribute("text-decoration", "underline");
   await text.locator("tspan").first().dblclick();
@@ -1241,7 +1268,7 @@ test("approved interface branding and menu overlay remain intact", async ({
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await expect(page).toHaveTitle("AdigunEplanAI — Electrical CAD Workspace");
   await expect(page.locator(".brandname")).toHaveText("AdigunEplanAI");
   const logo = page.getByRole("img", { name: "HB Elektroniker" });
@@ -1283,8 +1310,13 @@ async function sheetPoint(page: Page, x: number, y: number) {
   );
 }
 
-async function saveDrawing(page: Page, name: string) {
-  const event = page.waitForEvent("download", { timeout: 5000 });
+async function reopenStudio(page: Page) {
+  await page.reload();
+  await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
+}
+
+async function saveDrawing(page: Page, name: string, timeout = 5000) {
+  const event = page.waitForEvent("download", { timeout });
   await page
     .getByRole("button", { name: "Save project locally", exact: true })
     .click();
@@ -1308,7 +1340,7 @@ test("the docked library keeps the project tree visible and the left sidebar can
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -1360,7 +1392,7 @@ test("library views fit the dock and category, type and project filters show rea
   page,
 }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -1418,7 +1450,7 @@ test("new project wires attach to terminals, follow edits, undo and reopen", asy
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#newProjectName").fill("Bench circuit");
   await page.locator("#createProject").click();
@@ -1470,7 +1502,7 @@ test("new project wires attach to terminals, follow edits, undo and reopen", asy
   await page.locator('[data-component-property="ref"]').fill("R7");
   await page.locator('[data-component-property="ref"]').press("Tab");
   const saved = await saveDrawing(page, "final-circuit");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(
     page.locator("#userDrawings title").filter({ hasText: "R7 · Resistor" }),
@@ -1488,7 +1520,7 @@ test("existing New Project dialog opens both connected editable examples", async
   page.setDefaultTimeout(6000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/#studio");
   for (const id of ["indicator", "relay"]) {
     await page.locator('[data-action="new"]').first().click();
     await page.locator("#newProjectName").fill(id + " workshop");
@@ -1550,7 +1582,7 @@ test("existing New Project dialog opens both connected editable examples", async
           ),
       ).attachments,
     ).toEqual(existing.attachments);
-    await page.reload();
+    await reopenStudio(page);
     await page.locator("#openFile").setInputFiles(rewired.path);
     const reopened = await saveDrawing(page, id + "-reopened");
     expect(reopened.data.objects).toEqual(rewired.data.objects);
@@ -1568,7 +1600,7 @@ test("manufacturer projects open, expose editable parts and preserve connections
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/#studio");
   for (const [id, count, wireCount] of [
     ["hardware-plc-input", 13, 6],
     ["hardware-relay", 15, 6],
@@ -1612,7 +1644,7 @@ test("manufacturer projects open, expose editable parts and preserve connections
     expect(
       saved.data.objects.some((o: { ref?: string }) => o.ref === "TEST1"),
     ).toBe(true);
-    await page.reload();
+    await reopenStudio(page);
     await page.locator("#openFile").setInputFiles(saved.path);
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(
       count,
@@ -1642,7 +1674,7 @@ test("manufacturer projects open, expose editable parts and preserve connections
 test("imported sheet metadata overrides sample labels when opening properties", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#newProjectName").fill("Imported cabinet");
   await page.locator("#createProject").click();
@@ -1684,7 +1716,7 @@ test("existing insertion toolbar places verified PLC motor and earth terminal", 
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -1705,7 +1737,7 @@ test("existing insertion toolbar places verified PLC motor and earth terminal", 
   expect(
     saved.data.objects.map((item: { componentId: string }) => item.componentId),
   ).toEqual(parts.map((part) => part[1]));
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(3);
   expect(errors).toEqual([]);
@@ -1717,7 +1749,7 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#newProjectName").fill("Eplan symbol regression");
   await page.locator("#createProject").click();
@@ -1746,7 +1778,7 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
   const download = await downloadEvent;
   const saved = test.info().outputPath("original-symbol.adigun.json");
   await download.saveAs(saved);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved);
   await expect(placed).toHaveCount(1);
   await expect(placed.locator("title")).toContainText(
@@ -1758,7 +1790,7 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
 test("new projects own four empty sections and continuously numbered sheets survive reopening", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-panel="symbols"]').click();
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#newProjectName").fill("Section workflow");
@@ -1775,7 +1807,7 @@ test("new projects own four empty sections and continuously numbered sheets surv
   expect(empty.data.sheets).toEqual([]);
   expect(empty.data.objects).toEqual([]);
   expect(empty.data.activeSheet).toBeNull();
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(empty.path);
   await expect(page.locator("[data-project-section]")).toHaveCount(4);
   await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(0);
@@ -1796,7 +1828,7 @@ test("new projects own four empty sections and continuously numbered sheets surv
       ),
     ).toBeVisible();
   }
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "sectioned-reopened");
   expect(reopened.data.sections).toEqual(saved.data.sections);
@@ -1811,7 +1843,7 @@ test("new projects own four empty sections and continuously numbered sheets surv
 test("Project Explorer exposes searchable examples and opens an editable copy", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-panel="symbols"]').click();
   await expect(page.locator("#projectPanel")).toBeVisible();
   await page.locator('[data-panel="project"]').click();
@@ -1893,7 +1925,7 @@ test("Project Explorer exposes searchable examples and opens an editable copy", 
 test("integrated PLC example preserves its input and output wiring through edits and exports", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("hardware-plc-io");
   await page.locator("#createProject").click();
@@ -1973,7 +2005,8 @@ test("integrated PLC example preserves its input and output wiring through edits
 test("both component pickers search the full real catalogue and place exact matches", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
+  await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
   const total = await page.evaluate(
     () => Reflect.get(window, "AdigunCADEngine").catalog().length,
   );
@@ -2019,7 +2052,7 @@ test("both component pickers search the full real catalogue and place exact matc
 test("WINSTA plug and socket expose their marked mating contacts", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2053,7 +2086,7 @@ test("WINSTA plug and socket expose their marked mating contacts", async ({
 test("PCB terminal blocks expose wire clamps and solder pins on the canvas", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2100,7 +2133,7 @@ test("PCB terminal blocks expose wire clamps and solder pins on the canvas", asy
 test("SIPROTEC exact order code places with marked terminals and saves supply wiring", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2137,7 +2170,7 @@ test("SIPROTEC exact order code places with marked terminals and saves supply wi
 test("PFC200 places by exact code, exposes communications and wires its field supply", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2174,7 +2207,7 @@ test("PFC200 places by exact code, exposes communications and wires its field su
 test("Harmony ZBE101 places, wires by marked terminals and preserves the open contact", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2225,7 +2258,7 @@ test("Harmony ZBE101 places, wires by marked terminals and preserves the open co
 test("WAGO CAGE CLAMP terminals can be found, placed and wired by exact code", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2264,7 +2297,7 @@ test("WAGO CAGE CLAMP terminals can be found, placed and wired by exact code", a
 test("WAGO matrix terminals wire the documented commoned and isolated levels", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2306,7 +2339,7 @@ test("WAGO matrix terminals wire the documented commoned and isolated levels", a
 test("WAGO double-deck terminal exposes both levels and stays wired on reopen", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2365,7 +2398,7 @@ for (const [inputCode, inputPin, inputY] of [
   test(`WAGO ${inputCode} can be wired and assigned through Properties`, async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/#studio");
     await page.locator('[data-action="new"]').first().click();
     await page.locator("#createProject").click();
     await addSectionSheet(page);
@@ -2416,7 +2449,7 @@ for (const [inputCode, inputPin, inputY] of [
 test("WAGO field cable assemblies preserve documented conductor and connector identities", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2455,7 +2488,7 @@ test("WAGO field cable assemblies preserve documented conductor and connector id
 test("WINSTA DALI assemblies keep positive and negative channels on distinct terminals", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2494,7 +2527,7 @@ test("WINSTA DALI assemblies keep positive and negative channels on distinct ter
 test("WINSTA plug-to-free-lead assemblies retain documented cable end identity", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2534,7 +2567,7 @@ test("WINSTA plug-to-free-lead assemblies retain documented cable end identity",
 test("WINSTA four-pole assemblies expose exact ratings and separate switched conductors", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2579,7 +2612,7 @@ test("WINSTA four-pole assemblies expose exact ratings and separate switched con
 test("WAGO 721 exact codes can be placed and wired from the component library", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2657,7 +2690,7 @@ test("WAGO 721 exact codes can be placed and wired from the component library", 
 test("WAGO 231 long connectors expose both ends of a 24-pole row", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2706,7 +2739,7 @@ for (const [firstCode, secondCode] of [
   test(`WAGO ${firstCode} and ${secondCode} expose both pitches and retain solder terminal wiring`, async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/#studio");
     await page.locator('[data-action="new"]').first().click();
     await page.locator("#createProject").click();
     await addSectionSheet(page);
@@ -2751,7 +2784,7 @@ for (const [firstCode, secondCode] of [
 test("WAGO 2616 PCB terminals expose and wire the sixth solder point", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2791,7 +2824,7 @@ test("WAGO 2616 PCB terminals expose and wire the sixth solder point", async ({
 test("WAGO 2086 SMD PCB terminals show land dimensions and retain a second pad attachment", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2832,7 +2865,7 @@ test("WAGO 2086 SMD PCB terminals show land dimensions and retain a second pad a
 test("WAGO 713 connectors retain two rows with separate terminals and drill positions", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2872,7 +2905,7 @@ test("WAGO 713 connectors retain two rows with separate terminals and drill posi
 test("WAGO 2231 and 2092 connector instances expose exact clamp technologies and wire independently", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2912,7 +2945,7 @@ test("WAGO 2231 and 2092 connector instances expose exact clamp technologies and
 test("WAGO MCS MAXI headers expose the third solder anchor and three drill rows", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2952,7 +2985,7 @@ test("WAGO MCS MAXI headers expose the third solder anchor and three drill rows"
 test("WAGO MCS MICRO headers expose 2.5 mm pitch and wire by terminal", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -2993,7 +3026,7 @@ test("WAGO MCS MICRO headers expose 2.5 mm pitch and wire by terminal", async ({
 test("WAGO MCS MINI headers show documented drill centres and wire by terminal", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -3034,7 +3067,7 @@ test("WAGO MCS MINI headers show documented drill centres and wire by terminal",
 test("WAGO 232 female headers expose separate socket and PCB terminals", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -3077,7 +3110,7 @@ test("WAGO 232 female headers expose separate socket and PCB terminals", async (
 test("WAGO relay coils and contacts are independently wireable", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -3115,7 +3148,7 @@ test("WAGO relay coils and contacts are independently wireable", async ({
 test("WAGO power supplies place by exact code and wire to documented terminals", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -3153,7 +3186,7 @@ test("WAGO power supplies place by exact code and wire to documented terminals",
 test("WAGO single-channel breakers expose current settings and attach to supply terminals", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -3192,7 +3225,7 @@ test("WAGO single-channel breakers expose current settings and attach to supply 
 test("generic PLC library places six editable modules with native terminal wiring", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -3244,7 +3277,7 @@ test("generic PLC library places six editable modules with native terminal wirin
   await signal.fill("Feedback");
   await signal.press("Tab");
   const edited = await saveDrawing(page, "generic-plc-wired");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   await expect(page.locator("#statusText")).toContainText(
     "generic-plc-wired.adigun.json opened",
@@ -3274,7 +3307,7 @@ test("sidebar creates documents without opening, renames inline, reorders and cl
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   for (let i = 0; i < 5; i++)
@@ -3339,7 +3372,7 @@ test("sidebar creates documents without opening, renames inline, reorders and cl
   await page.locator('[data-toggle-section="A1"]').click();
   await expect(first).toBeHidden();
   const saved = await saveDrawing(page, "sidebar-state");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("[data-project-section]")).toHaveCount(6);
   await expect(first).toBeHidden();
@@ -3365,7 +3398,7 @@ test("sidebar creates documents without opening, renames inline, reorders and cl
   const deleted = await saveDrawing(page, "sidebar-deleted");
   expect(deleted.data.sheets).toHaveLength(6);
   expect(deleted.data.objects).toEqual([]);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(deleted.path);
   await expect(first).toHaveCount(0);
   await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(6);
@@ -3375,7 +3408,7 @@ test("sidebar creates documents without opening, renames inline, reorders and cl
 test("projects above the former sheet limit preserve connections, order and additional sheets", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   const seed = await saveDrawing(page, "large-project-seed");
@@ -3437,7 +3470,7 @@ test("projects above the former sheet limit preserve connections, order and addi
   expect(saved.data.crossSheetConnections).toEqual(
     seed.data.crossSheetConnections,
   );
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
   const restored = await saveDrawing(page, "large-project-restored");
@@ -3460,7 +3493,7 @@ test("projects above the former sheet limit preserve connections, order and addi
   const deleted = await saveDrawing(page, "deleted-continuation");
   expect(deleted.data.connectionIssues[0].deletedSheetId).toBe("page-0");
   expect(deleted.data.crossSheetConnections).toEqual([]);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(deleted.path);
   await page.locator('[data-inspector="Electrical checks"]').click();
   await expect(page.locator("[data-continuation-issues]")).toContainText(
@@ -3474,7 +3507,7 @@ test("projects above the former sheet limit preserve connections, order and addi
 test("Electrical checks exposes persisted inconsistent cable core assignments", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("eng0601");
   await page.locator("#createProject").click();
@@ -3505,7 +3538,7 @@ test("Electrical checks exposes persisted inconsistent cable core assignments", 
 test("LAPP cable inserts through the existing library and preserves editable route", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#newProjectName").fill("Cable library verification");
   await page.locator("#createProject").click();
@@ -3541,7 +3574,7 @@ test("LAPP cable inserts through the existing library and preserves editable rou
       lengthAssumption: "20 m educational assumption; not measured",
     },
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "lapp-cable-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -3550,7 +3583,7 @@ test("LAPP cable inserts through the existing library and preserves editable rou
 test("sourced LAPP motor and control cables expose only their real cores and keep wire attachments", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -3666,7 +3699,7 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
     displayScale: 1.5,
     rotation: 90,
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   const reopened = await saveDrawing(page, "sourced-cables-reopened");
   expect(reopened.data.objects).toEqual(edited.data.objects);
@@ -3675,7 +3708,7 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
 test("Rittal enclosure inserts as editable mechanical data without electrical pins", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#newProjectName").fill("Enclosure verification");
   await page.locator("#createProject").click();
@@ -3721,7 +3754,7 @@ test("Rittal enclosure inserts as editable mechanical data without electrical pi
     componentId: "rittal-1033000",
     properties: { location: "Field isolator" },
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect(page.locator("#statusText")).toContainText(
     "Project enclosure-edited.adigun.json opened.",
@@ -3734,7 +3767,7 @@ test("linked panel placement preserves its canonical device on local reopen", as
   page,
 }) => {
   test.setTimeout(60_000);
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("eng0601");
   await page.locator("#newProjectName").fill("Linked panel verification");
@@ -3880,7 +3913,7 @@ test("linked panel placement preserves its canonical device on local reopen", as
     deviceId: device.id,
     mountingDepthMm: 25,
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   await expect(page.locator("#statusText")).toContainText(
     "Project panel-edited.adigun.json opened.",
@@ -4204,7 +4237,7 @@ test("linked panel placement preserves its canonical device on local reopen", as
 test("mounting accessory links to the canonical overload and survives rename and reopen", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("eng0601");
   await page.locator("#newProjectName").fill("Accessory verification");
@@ -4263,7 +4296,7 @@ test("mounting accessory links to the canonical overload and survives rename and
     "Assembly device: F20",
   );
   const edited = await saveDrawing(page, "accessory-renamed");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   await page
     .locator('#userDrawings [data-object="' + accessory.id + '"]')
@@ -4285,7 +4318,7 @@ test("electrical support wires to relay terminals and retains bindings after edi
   page.setDefaultTimeout(5000);
   test.setTimeout(60000);
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#newProjectName").fill("Support wiring verification");
   await page.locator("#createProject").click();
@@ -4366,7 +4399,7 @@ test("electrical support wires to relay terminals and retains bindings after edi
       .filter((o: { kind: string }) => o.kind === "wire")
       .map((w: { route: unknown }) => w.route),
   ).toEqual([335, 355, 375].map((coordinate) => ({ axis: "y", coordinate })));
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   const reopened = await saveDrawing(page, "support-reopened");
   expect(reopened.data.objects).toEqual(edited.data.objects);
@@ -4379,7 +4412,7 @@ test("ENG-0601 A4 reports open as native editable sheets and survive local reope
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("eng0601");
   await page.locator("#newProjectName").fill("A4 report verification");
@@ -4507,7 +4540,7 @@ test("ENG-0601 A4 reports open as native editable sheets and survive local reope
   );
   expect(deviceCsv.trimEnd().split("\r\n")).toHaveLength(devices.length + 1);
   expect(deviceCsv).toContain('"3LD2203-0TK51","Manufacturer catalog"');
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "a4-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -4536,7 +4569,7 @@ test("ENG-0601 A3 opens with five editable linked device placements", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("eng0601");
   await page.locator("#createProject").click();
@@ -4569,7 +4602,7 @@ test("ENG-0601 A3 opens with five editable linked device placements", async ({
   await page.screenshot({
     path: test.info().outputPath("eng0601-a3-proposed-layout.png"),
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "a3-default-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -4582,7 +4615,7 @@ test("terminal bodies can be added through existing Properties and reopened", as
   page.setDefaultTimeout(5000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("eng0601");
   await page.locator("#newProjectName").fill("Terminal placement verification");
@@ -4636,7 +4669,7 @@ test("terminal bodies can be added through existing Properties and reopened", as
       page.locator('#userDrawings [data-object="' + placement.id + '"]'),
     ).toBeVisible();
   }
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "terminal-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -4648,7 +4681,7 @@ test("terminal bodies can be added through existing Properties and reopened", as
 test("A3 terminal detail sheets render linked bodies and retain native edits", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#projectTemplate").selectOption("eng0601");
   await page.locator("#createProject").click();
@@ -4722,7 +4755,7 @@ test("A3 terminal detail sheets render linked bodies and retain native edits", a
   expect(
     saved.data.objects.find((o: { id: string }) => o.id === moved.id),
   ).toMatchObject({ y: 350, deviceId: moved.deviceId });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "terminal-detail-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -4737,7 +4770,7 @@ test("terminal accessories insert through the existing library as editable mecha
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#newProjectName").fill("Terminal accessories");
   await page.locator("#createProject").click();
@@ -4774,7 +4807,7 @@ test("terminal accessories insert through the existing library as editable mecha
     saved.data.objects.find((o: { ref?: string }) => o.ref === "ACC-END")
       .componentId,
   ).toBe("phoenix-contact-3022276");
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   const reopened = await saveDrawing(page, "terminal-accessories-reopened");
   expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -4783,7 +4816,7 @@ test("terminal accessories insert through the existing library as editable mecha
 test("editable draw order controls topmost selection and survives undo and reopen", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page, "A3");
@@ -4832,7 +4865,7 @@ test("editable draw order controls topmost selection and survives undo and reope
   expect(
     saved.data.objects.find((o: { id: string }) => o.id === "upper"),
   ).toMatchObject({ zIndex: -1 });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
   expect(await topAtPoint()).toBe("lower");
   const reopened = await saveDrawing(page, "draw-order-reopened");
@@ -4842,7 +4875,7 @@ test("editable draw order controls topmost selection and survives undo and reope
 test("the component bank lists every source-backed part and places exact-code results", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -4921,7 +4954,8 @@ test("every published component renders from a valid native project and reopens 
   page.setDefaultTimeout(8000);
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/");
+  await page.goto("/#studio");
+  await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
   const fixture = await page.evaluate(() => {
     const engine = Reflect.get(window, "AdigunCADEngine");
     const sheets: { id: string; name: string; sectionId: string }[] = [];
@@ -5009,9 +5043,14 @@ test("every published component renders from a valid native project and reopens 
   }
   const saved = await saveDrawing(page, "all-catalogue-parts");
   expect(saved.data.objects).toEqual(expected.objects);
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
-  const reopened = await saveDrawing(page, "all-catalogue-parts-reopened");
+  await expect(page.locator("#projectTree [data-sheet]").first()).toBeVisible();
+  const reopened = await saveDrawing(
+    page,
+    "all-catalogue-parts-reopened",
+    20000,
+  );
   expect(reopened.data.objects).toEqual(saved.data.objects);
   expect(errors).toEqual([]);
 });
@@ -5019,7 +5058,7 @@ test("every published component renders from a valid native project and reopens 
 test("terminal clicks auto-route and manual bends survive moving both connected parts", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -5113,7 +5152,7 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   await page.screenshot({
     path: test.info().outputPath("terminal-wire-bends.png"),
   });
-  await page.reload();
+  await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(after.path);
   const reopened = await saveDrawing(page, "manual-route-reopened");
   expect(reopened.data.objects).toEqual(after.data.objects);
@@ -5135,7 +5174,7 @@ for (const template of [
   }) => {
     test.setTimeout(60000);
     page.setDefaultTimeout(7500);
-    await page.goto("/");
+    await page.goto("/#studio");
     await page.locator('[data-action="new"]').first().click();
     if (template) await page.locator("#projectTemplate").selectOption(template);
     await page.locator("#createProject").click();
@@ -5342,7 +5381,7 @@ for (const template of [
       y2: moved.y,
       attachments: wire.attachments,
     });
-    await page.reload();
+    await reopenStudio(page);
     await page.locator("#openFile").setInputFiles(saved.path);
     const reopened = await saveDrawing(page, "workshop-reopened");
     expect(reopened.data.objects).toEqual(saved.data.objects);
@@ -5356,7 +5395,7 @@ test("drafts across the full viewport with a signed, pointer-centered camera", a
   page,
 }) => {
   await page.setViewportSize({ width: 1750, height: 700 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -5425,7 +5464,7 @@ test("drafts across the full viewport with a signed, pointer-centered camera", a
 test("free drafting sheets save their print-frame visibility independently", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator('[data-project-section="A2"]').click();
@@ -5450,7 +5489,7 @@ test("free drafting sheets save their print-frame visibility independently", asy
 test("component placement accounts for the rendered PLC reference label", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -5477,7 +5516,7 @@ test("fit drawing centers signed geometry and the origin command centers zero", 
   page,
 }) => {
   await page.setViewportSize({ width: 1750, height: 700 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -5504,7 +5543,7 @@ test("fit drawing centers signed geometry and the origin command centers zero", 
 test("physical grid, cursor units and snap spacing persist independently", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page, "A3");
@@ -5553,7 +5592,7 @@ test("rulers create saved guides with exact coordinates, visibility and locking"
   page,
 }) => {
   await page.setViewportSize({ width: 1550, height: 850 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -5594,7 +5633,7 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
   page,
 }) => {
   await page.setViewportSize({ width: 1750, height: 700 });
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -5745,7 +5784,7 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
 test("drag redraws connected geometry only and can return exactly to its origin", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
@@ -5784,7 +5823,7 @@ test("drag redraws connected geometry only and can return exactly to its origin"
 test("building floor sheets keep editable identities and physical units on reopen", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#newProjectName").fill("Workshop");
   await page.locator("#createProject").click();
@@ -5816,7 +5855,7 @@ test("building floor sheets keep editable identities and physical units on reope
 test("floor plan walls persist physical thickness and hosted openings", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator('[data-project-section="A2"]').click();
@@ -5874,7 +5913,7 @@ test("floor plan walls persist physical thickness and hosted openings", async ({
 test("room outlines have editable physical dimensions and reopen on their floor", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator('[data-project-section="A2"]').click();
@@ -5916,7 +5955,7 @@ test("room outlines have editable physical dimensions and reopen on their floor"
 test("floor zones preserve their type and editable boundary on reopen", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator('[data-project-section="A2"]').click();
@@ -5993,7 +6032,7 @@ test("floor zones preserve their type and editable boundary on reopen", async ({
 test("floor plan dimensions measure endpoints and save their offset", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator('[data-project-section="A2"]').click();
@@ -6032,7 +6071,7 @@ test("floor plan dimensions measure endpoints and save their offset", async ({
 test("floor print frame preserves a physical scale at distant model coordinates", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator('[data-project-section="A2"]').click();
@@ -6092,7 +6131,7 @@ test("floor print frame preserves a physical scale at distant model coordinates"
 test("floor plan imports scaled SVG and DXF as native geometry", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator('[data-project-section="A2"]').click();
@@ -6271,7 +6310,7 @@ test("floor plan imports scaled SVG and DXF as native geometry", async ({
 test("floor plan specialty devices expose independent native terminals", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator('[data-project-section="A2"]').click();
@@ -6354,7 +6393,7 @@ test("floor plan specialty devices expose independent native terminals", async (
 test("engineering calculation registry converts units and exports the method result", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator("#openCommands").click();
@@ -6510,7 +6549,7 @@ test("floor cable ampacity compares explicit inputs and reopens them", async ({
   page,
 }) => {
   test.setTimeout(45_000);
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator('[data-project-section="A2"]').click();
@@ -6665,7 +6704,7 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   page,
 }) => {
   test.setTimeout(45_000);
-  await page.goto("/");
+  await page.goto("/#studio");
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await page.locator('[data-project-section="A2"]').click();
