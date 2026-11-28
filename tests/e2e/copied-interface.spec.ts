@@ -1850,7 +1850,7 @@ test("Project Explorer exposes searchable examples and opens an editable copy", 
   await expect(page.locator("#projectPanel")).toBeVisible();
   await expect(page.locator("#symbolsPanel")).toBeVisible();
   const examples = page.locator("#projectTree [data-project-example]");
-  await expect(examples).toHaveCount(8);
+  await expect(examples).toHaveCount(9);
   await expect(examples.first()).toBeVisible();
   await page.locator("#projectSearch").fill("PLC digital input");
   const plc = page.locator('[data-project-example="hardware-plc-input"]');
@@ -5168,6 +5168,7 @@ for (const template of [
   "hardware-relay",
   "hardware-sensor",
   "hardware-sitop",
+  "two-floor-workshop",
 ]) {
   test(`pick, drop, wire, recolor, reroute and reconnect from the existing canvas [${template || "blank"}]`, async ({
     page,

@@ -94,6 +94,13 @@ included for completed checks.
 
 ### M7 live acceptance checkpoint
 
+The **Two-floor workshop electrical plan** example opens from the existing
+Studio Project Explorer. It includes editable native room outlines, wired
+lighting and socket branches, and a feeder route with 3,200 mm each of
+planar and vertical length. Each floor has an A4 print layout at 1:50.
+The feeder route identifies its destination floor. The example uses
+illustrative load and demand inputs.
+
 Twelve Playwright cases passed against deployed source
 `edab2a9fde32560ad3ded412534960beda47daa3` (PR #199). The verified surface
 was the approved compact editor.
