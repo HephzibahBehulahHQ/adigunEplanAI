@@ -1941,13 +1941,18 @@ test("integrated PLC example preserves its input and output wiring through edits
   const output = page.getByLabel("X12:3 DQ a.0 configured address", {
     exact: true,
   });
+  const input = page.getByLabel("X10:7 DI a.0 configured address", {
+    exact: true,
+  });
+  await input.fill("%I0.0");
+  await input.press("Tab");
   await output.fill("%Q0.0");
   await output.press("Tab");
   const exportPending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export PLC I/O register" }).click();
   const csv = fs.readFileSync(await (await exportPending).path(), "utf8");
   expect(csv).toMatch(
-    /"X10:7","DI a.0","Start pushbutton","","wire-hardware-plc-io-\d+","S1:14"/,
+    /"X10:7","DI a.0","Start pushbutton","%I0.0","wire-hardware-plc-io-\d+","S1:14"/,
   );
   expect(csv).toMatch(
     /"X12:3","DQ a.0","Indicator request","%Q0.0","wire-hardware-plc-io-\d+","H1:X1"/,
@@ -2000,6 +2005,50 @@ test("integrated PLC example preserves its input and output wiring through edits
       expect.objectContaining({ type: "TEXT", text: "H1" }),
     ]),
   );
+  await addSectionSheet(page, "A3");
+  const cabinetSheet = page
+    .locator('[data-section-container="A3"] [data-sheet]')
+    .last();
+  await page.locator(`#projectTree [data-sheet="${cpu.sheetId}"]`).click();
+  await page.locator(`[data-object="${cpu.id}"]`).click();
+  await page.locator('[data-inspector="Properties"]').click();
+  const addPlacement = page.getByRole("button", {
+    name: "Add linked panel placement",
+  });
+  await addPlacement.click();
+  const terminal = component("X1");
+  await page.locator(`#projectTree [data-sheet="${cpu.sheetId}"]`).click();
+  await page.locator(`[data-object="${terminal.id}"]`).click();
+  await addPlacement.click();
+  await cabinetSheet.click();
+  const cabinet = await saveDrawing(page, "plc-with-cabinet");
+  const placements = cabinet.data.objects.filter(
+    (object: { kind: string }) => object.kind === "panel-placement",
+  );
+  expect(
+    placements.map((placement: { deviceId: string }) => placement.deviceId),
+  ).toEqual([cpu.id, terminal.id]);
+  await page.locator("#openFile").setInputFiles(cabinet.path);
+  await expect(page.locator("#statusText")).toContainText(
+    "plc-with-cabinet.adigun.json opened",
+  );
+  await page.keyboard.press("Control+k");
+  await page.locator("#commandSearch").fill("Preview panel in 3D");
+  await page
+    .locator("#commandList")
+    .getByText("Preview panel in 3D", { exact: true })
+    .click();
+  await expect(
+    page.locator(`[data-panel-body="${placements[0].id}"] title`),
+  ).toHaveText("A1 · 90 × 100 × 75 mm · Z 0 mm");
+  await expect(page.locator("[data-panel-collision]")).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Bill of materials", exact: true })
+    .click();
+  const bomPending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export CSV", exact: true }).click();
+  const bom = fs.readFileSync(await (await bomPending).path(), "utf8");
+  expect(bom).toMatch(/"6ES7212-1AE40-0XB0",[^\r\n]+,"1","A1",/);
 });
 
 test("both component pickers search the full real catalogue and place exact matches", async ({
