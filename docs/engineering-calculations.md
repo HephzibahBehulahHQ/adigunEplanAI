@@ -1,7 +1,9 @@
 # Engineering calculation methods (M8)
 
 The registry in `packages/engineering-core/calculations.ts` implements the 25
-calculation categories in specification part 8. All results are **educational
+calculation categories in specification part 8 with 26 methods. Load current
+can be calculated from either real power and power factor or apparent power.
+All results are **educational
 estimates or limited checks of explicitly supplied conditions**. The application
 does not offer a verified-design or certification status. A source note is a
 user declaration, not an independently verified manufacturer dataset.
@@ -104,6 +106,9 @@ version; old results must not silently change.
 `calculationReport(record)` exports the native record and a fresh result with
 report schema `adiguneplanai-calculation-report/1`. JSON and CSV exports include
 inputs, units, formula, version, values, checks, limitations, evidence and sources.
+In Studio, JSON downloaded from a saved calculation includes its native
+record and replayed result. A new or recalculated draft exports the result
+alone until it is saved, so draft values carry no saved record identity.
 CSV user-controlled cells pass through the shared spreadsheet-formula escaping
 utility. Saving updates the native project through its existing transaction,
 undo/redo and persistence mechanisms.
