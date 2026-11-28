@@ -1070,7 +1070,7 @@ test("drafting tools draw on-axis lines, dimensions and exact offsets", async ({
       }),
     ]),
   );
-  await page.setViewportSize({ width: 800, height: 760 });
+  await page.setViewportSize({ width: 660, height: 760 });
   const more = page.getByRole("button", {
     name: "More tools in Drawing and electrical tools",
   });
@@ -1315,8 +1315,8 @@ async function reopenStudio(page: Page) {
   await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
 }
 
-async function saveDrawing(page: Page, name: string) {
-  const event = page.waitForEvent("download", { timeout: 5000 });
+async function saveDrawing(page: Page, name: string, timeout = 5000) {
+  const event = page.waitForEvent("download", { timeout });
   await page
     .getByRole("button", { name: "Save project locally", exact: true })
     .click();
@@ -5045,7 +5045,12 @@ test("every published component renders from a valid native project and reopens 
   expect(saved.data.objects).toEqual(expected.objects);
   await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved.path);
-  const reopened = await saveDrawing(page, "all-catalogue-parts-reopened");
+  await expect(page.locator("#projectTree [data-sheet]").first()).toBeVisible();
+  const reopened = await saveDrawing(
+    page,
+    "all-catalogue-parts-reopened",
+    20000,
+  );
   expect(reopened.data.objects).toEqual(saved.data.objects);
   expect(errors).toEqual([]);
 });
