@@ -170,6 +170,11 @@ register. The notes document expected behavior and review limits.
 The PLC input and output indication example pairs the pushbutton input with a
 wired indicator output, editable assignments and a linked sequence note. Its
 terminal report reflects the documented hardware connections.
+The CPU's 90 × 100 × 75 mm envelope comes from the
+[Siemens CPU 1212C V20 manual](https://docs.tia.siemens.cloud/r/simatic_s7_1200_manual_collection_eses_20/technical-specifications/cpu-1212c/general-specifications-and-features).
+The integrated project check maps both I/O addresses, links the CPU and a
+terminal to an A3 cabinet sheet, reopens their 3D envelopes, and exports
+a BOM that counts the CPU once.
 
 ### M11 compact drawing export
 

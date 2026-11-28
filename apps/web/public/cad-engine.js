@@ -748,6 +748,9 @@
   const siemensCpuDefinition = deepFreeze({
     schemaVersion: COMPONENT_SCHEMA_VERSION, id: 'siemens-6es7212-1ae40-0xb0', manufacturer: 'Siemens', manufacturerPartNumber: '6ES7212-1AE40-0XB0',
     model: 'SIMATIC S7-1200 CPU 1212C DC/DC/DC', name: 'Compact PLC CPU', family: 'plc-cpu', referencePrefix: 'A', category: 'Automation · Verified PLC CPU',
+    panelFootprint: {widthMm:90,heightMm:100,depthMm:75,
+      source:'https://docs.tia.siemens.cloud/r/simatic_s7_1200_manual_collection_eses_20/technical-specifications/cpu-1212c/general-specifications-and-features',
+      edition:'V20 · 11/2024',note:'Nominal body envelope for 6ES7212-1AE40-0XB0. Mounting geometry and wiring clearance require separate review.'},
     symbol: { id: 'plc.siemens.cpu-1212c.dcdcdc.v2', view: 'schematic', unit: 'mm', width: 260, height: 290, pins: siemensCpuPins, internalConnections: [], numberingNote: 'Terminal groups match Siemens CPU 1212C DC/DC/DC connector table 6. X12 labels were corrected from the relay variant on 2026-11-14: pins 1/2 are 3L+/3M and pins 3–8 are DQ a.0–a.5. Existing physical pin identities are preserved; review earlier output wiring against these corrected functions. Coordinates are schematic, not physical connector geometry.' },
     specifications: {
       onboardDigitalInputs: { value: 8, unit: '24 V DC DI' }, onboardDigitalOutputs: { value: 6, unit: '24 V DC transistor DQ' }, onboardAnalogInputs: { value: 2, unit: '0–10 V DC AI' },
