@@ -6884,7 +6884,33 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   await upperLevel.press("Tab");
   await elevation.fill("3200");
   await elevation.press("Tab");
+  await page.locator("#floorPlanImportFile").setInputFiles({
+    name: "upper-floor-outline.svg",
+    mimeType: "image/svg+xml",
+    buffer: Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="1200mm" height="900mm" viewBox="0 0 1200 900"><rect x="100" y="100" width="1000" height="700" fill="none" stroke="black"/></svg>',
+    ),
+  });
+  await expect(page.locator("#statusText")).toContainText(
+    "Imported 1 floor objects",
+  );
+  const configurePrint = async () => {
+    const frame = page.getByRole("checkbox", { name: "Show print frame" });
+    if (!(await frame.isVisible()))
+      await page.locator('[data-inspector="Properties"]').click();
+    await frame.check();
+    const scale = page.getByLabel("Scale 1:n (0 fits frame)", { exact: true });
+    if (!(await scale.isVisible()))
+      await page.getByText("Print layout", { exact: true }).click();
+    await page
+      .getByRole("combobox", { name: "Paper format", exact: true })
+      .selectOption("A4");
+    await scale.fill("50");
+    await scale.press("Tab");
+  };
+  await configurePrint();
   await page.locator('#projectTree [data-sheet="' + ground + '"]').click();
+  await configurePrint();
   await clickAt(400, 530);
   const riser = page.getByRole("combobox", { name: "Riser target floor" });
   await riser.selectOption({ label: "A2/001 · Upper floor" });
@@ -6916,11 +6942,21 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
     "adiguneplanai:calculation:voltage-drop:1.0.0",
   );
   const withRiser = await saveDrawing(page, "floor-plan-riser");
+  for (const sheet of withRiser.data.sheets) {
+    expect(sheet.paper).toMatchObject({ scale: 50 });
+  }
   expect(
     withRiser.data.objects.find(
       (object: { id: string }) => object.id === route.id,
     ).riserTargetSheetId,
   ).toBe(withRiser.data.sheets[1].id);
+  const exportCircuitSchedule = async () => {
+    const pending = page.waitForEvent("download");
+    await command("Export floor circuit schedule");
+    const download = await pending;
+    return fs.readFileSync((await download.path())!, "utf8");
+  };
+  const originalSchedule = await exportCircuitSchedule();
   await page.locator("#openFile").setInputFiles(withRiser.path);
   await expect(page.locator("#statusText")).toContainText(
     "Project floor-plan-riser.adigun.json opened.",
@@ -6953,10 +6989,24 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   expect(buildingSvg).toContain("R1 · W-FLOOR-01");
   expect(buildingSvg).toContain("Elevation 3200 mm");
   expect(buildingSvg).toContain("3200 mm vertical");
-  const routingPending = page.waitForEvent("download");
-  await command("Export floor circuit schedule");
-  const routingSchedule = await routingPending;
-  expect(fs.readFileSync((await routingSchedule.path())!, "utf8")).toContain(
+  const printFloor = async (sheetId: string) => {
+    await page.locator(`#projectTree [data-sheet="${sheetId}"]`).click();
+    const pending = page.waitForEvent("download");
+    await command("Export print frame as SVG");
+    const svg = fs.readFileSync((await (await pending).path())!, "utf8");
+    expect(svg).toContain('width="277mm"');
+    expect(svg).toContain('height="190mm"');
+    return svg;
+  };
+  const upper = withRiser.data.sheets[1].id;
+  const upperOutline = withRiser.data.objects.find(
+    (object: { sheetId: string }) => object.sheetId === upper,
+  );
+  expect(await printFloor(upper)).toContain(`data-object="${upperOutline.id}"`);
+  expect(await printFloor(ground)).toContain(`data-object="${route.id}"`);
+  const reopenedSchedule = await exportCircuitSchedule();
+  expect(reopenedSchedule).toBe(originalSchedule);
+  expect(reopenedSchedule).toContain(
     '"DB1","Workshop sockets","SO1","300","0","0","3200","600","0","450","0"',
   );
   const cablePending = page.waitForEvent("download");
