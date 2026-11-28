@@ -265,6 +265,40 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await expect(recover).toHaveCount(0);
 });
 
+test("BOT previews native terminal connections before inserting one undoable circuit", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#createProject").click();
+  await addSectionSheet(page);
+  await page.locator(".floating-bot").click();
+  const preview = page.getByRole("region", { name: "Proposed schematic" });
+  const objects = page.locator("#userDrawings [data-object]");
+  await page.getByRole("button", { name: "Preview Indicator circuit" }).click();
+  await expect(preview.locator("li")).toHaveCount(4);
+  await expect(objects).toHaveCount(0);
+  await preview.getByRole("button", { name: "Dismiss proposal" }).click();
+  await expect(objects).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Preview Relay control circuit" })
+    .click();
+  await preview
+    .getByRole("button", { name: "Insert reviewed circuit" })
+    .click();
+  await expect(objects).toHaveCount(9);
+  const saved = await saveDrawing(page, "bot-proposed-relay");
+  expect(
+    saved.data.objects.filter(
+      (object: { kind: string }) => object.kind === "wire",
+    ),
+  ).toHaveLength(4);
+  await page.locator('[data-action="undo"]').click();
+  await expect(objects).toHaveCount(0);
+  await page.locator('[data-action="redo"]').click();
+  await expect(objects).toHaveCount(9);
+});
+
 test("sourced feeder parts use the existing library and preserve editable settings", async ({
   page,
 }) => {
