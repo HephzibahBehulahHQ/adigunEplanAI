@@ -1,6 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CloudProjects } from "../../packages/project-storage/cloud.ts";
+import fs from "node:fs";
+import vm from "node:vm";
+import {
+  CloudProjects,
+  CloudProjectSnapshots,
+} from "../../packages/project-storage/cloud.ts";
+import { studioProjectCodec } from "../../packages/project-storage/studio-cloud.ts";
 import { nativeProject } from "../fixtures/native-project.mjs";
 
 const userId = "eccd6153-a344-482f-b678-915871ebca01";
@@ -24,6 +30,55 @@ function client(request, getSession = async () => session) {
 }
 const response = (data, status = 200) =>
   new Response(JSON.stringify(data), { status });
+
+test("Studio cloud snapshots keep validated native geometry and isolate format IDs", async () => {
+  const sandbox = vm.createContext({});
+  for (const file of ["eplan-symbols.js", "cad-engine.js"])
+    vm.runInContext(
+      fs.readFileSync(
+        new URL(`../../apps/web/public/${file}`, import.meta.url),
+        "utf8",
+      ),
+      sandbox,
+    );
+  const engine = sandbox.AdigunCADEngine;
+  const project = JSON.parse(
+    JSON.stringify({
+      ...engine.createExample("two-floor-workshop"),
+      projectId: "workshop-1",
+    }),
+  );
+  const codec = studioProjectCodec(engine);
+  const id = codec.id(project);
+  const stored = row({ id, name: project.project, studio: project });
+  const cloud = new CloudProjectSnapshots(
+    {
+      projectRef: "fqcbfnktdvqojyezxeis",
+      publishableKey: "sb_publishable_test",
+      session: async () => session,
+      fetch: async (url, options) => {
+        const query = new URL(url).searchParams;
+        if (options.method === "POST") {
+          const body = JSON.parse(options.body);
+          assert.equal(body.native_project_id, id);
+          assert.deepEqual(body.payload, stored.payload);
+          return response([stored]);
+        }
+        assert.equal(query.get("native_project_id"), "like.studio:*");
+        return response([{ ...stored, name: project.project }]);
+      },
+    },
+    codec,
+  );
+  assert.deepEqual(
+    JSON.parse(JSON.stringify((await cloud.save(project, null)).project)),
+    project,
+  );
+  assert.equal((await cloud.list()).items[0].id, id);
+  await assert.rejects(cloud.load("workshop-1"), { code: "invalidResponse" });
+  assert.throws(() => codec.decode({ ...stored.payload, id: "studio:other" }));
+  assert.throws(() => codec.encode({ ...project, objects: [null] }));
+});
 
 test("cloud create/update preserve native payload and require explicit revision filters", async () => {
   const project = nativeProject();

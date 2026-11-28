@@ -100,6 +100,15 @@ test("compact workspace keeps guest and verified account drafts isolated", async
     refresh_token: `refresh-${id}`,
   }));
   let email = "";
+  let cloudRow:
+    | {
+        owner_id: string;
+        native_project_id: string;
+        payload: { name: string };
+        revision: number;
+        updated_at: string;
+      }
+    | undefined;
   await page.route("**/api/account", async (route) => {
     const data = route.request().postDataJSON();
     if (data.step === "guest")
@@ -130,6 +139,25 @@ test("compact workspace keeps guest and verified account drafts isolated", async
     if (path.endsWith("/adiguneplanai_has_verified_product_session"))
       return route.fulfill({ json: true });
     if (path.endsWith("/auth/v1/logout")) return route.fulfill({ status: 204 });
+    if (path.endsWith("/rest/v1/projects")) {
+      if (route.request().method() === "POST") {
+        cloudRow = {
+          ...route.request().postDataJSON(),
+          owner_id: session.user.id,
+          revision: 1,
+          updated_at: "2026-11-28T22:00:00Z",
+        };
+        return route.fulfill({ json: [cloudRow] });
+      }
+      const search = new URL(route.request().url()).searchParams;
+      const rows = cloudRow?.owner_id === session.user.id ? [cloudRow] : [];
+      return route.fulfill({
+        json:
+          search.get("native_project_id") === "like.studio:*"
+            ? rows.map((row) => ({ ...row, name: row.payload.name }))
+            : rows,
+      });
+    }
     return route.fulfill({ status: 404 });
   });
   await page.goto("/#studio");
@@ -181,6 +209,13 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await page.mouse.move(end.x, end.y);
   await page.mouse.up();
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
+  await page.locator("#eplan-account-button").click();
+  await dialog.getByRole("button", { name: "Save project to cloud" }).click();
+  await expect(
+    dialog.getByText("Project snapshot saved to cloud."),
+  ).toBeVisible();
+  expect(cloudRow?.native_project_id).toMatch(/^studio:/);
+  await page.keyboard.press("Escape");
   await signOut();
   await expect(tree).not.toContainText("Account A draft");
   await signIn("b@example.test");
@@ -194,6 +229,13 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
   await page.locator('[data-action="undo"]').click();
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(0);
+  await page.locator("#eplan-account-button").click();
+  await dialog.getByRole("button", { name: "List cloud projects" }).click();
+  page.once("dialog", (prompt) => prompt.accept());
+  await dialog.getByRole("button", { name: /open.*account a draft/i }).click();
+  await expect(dialog.getByText("Cloud project opened locally.")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
 });
 
 test("sourced feeder parts use the existing library and preserve editable settings", async ({
