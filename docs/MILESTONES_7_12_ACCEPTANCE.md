@@ -215,6 +215,10 @@ Verified users can save and reopen native Studio snapshots from **Account**.
 The cloud client validates the native drawing before storing it, and checks
 the project identity and revision when it reopens. Studio and the legacy editor
 list their own document formats. Studio keeps the existing local-file workflow.
+On a failed cloud save or revision conflict, Studio keeps the most recent
+attempted snapshot in owner-scoped browser storage. **Reopen last failed
+save** restores that copy without contacting cloud storage. If browser storage
+rejects the copy, Studio reports that recovery is available only in the current tab.
 Cable duct Properties saves the entered cable outside diameters, usable internal
 cross-section and optional documented fill limit. It displays occupied area,
 fill percentage when area is available, and comparison with the entered limit.
