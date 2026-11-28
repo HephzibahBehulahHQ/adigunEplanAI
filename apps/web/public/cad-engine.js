@@ -2427,11 +2427,14 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
       return shared>16*Number.EPSILON*Math.max(Math.abs(minA),Math.abs(maxA),Math.abs(minB),Math.abs(maxB))?shared:0;
     };
     const box=body=>[[body.x-body.width/2,body.x+body.width/2],[body.y-body.height/2,body.y+body.height/2],[body.z,body.z+body.depth]];
-    const bodyBoxes=new Map(bodies.map(body=>[body.id,box(body)]));
+    const solidStructures=structures.filter(item=>item.kind!=='panel-compartment');
+    const obstacles=[...bodies,...solidStructures];
+    const objectBoxes=new Map(obstacles.map(item=>[item.id,box(item)]));
+    const label=item=>item.ref??item.kind.replaceAll('-',' ');
     const cabinetBox=cabinet&&[[cabinet.x,cabinet.x+cabinet.width],[cabinet.y,cabinet.y+cabinet.height],[0,cabinet.depth]];
     const faceAxes={left:[0,0],right:[0,1],top:[1,0],bottom:[1,1],front:[2,1]};
     for(const {body,rules,source} of clearanceRules){
-      const envelope=bodyBoxes.get(body.id);
+      const envelope=objectBoxes.get(body.id);
       for(const [face,requiredMm] of rules){
         const [axis,end]=faceAxes[face];
         const edge=envelope[axis][end],limit=edge+(end?requiredMm:-requiredMm);
@@ -2441,22 +2444,22 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
           if(available<requiredMm)conflict('Cabinet boundary',available);
         }
         const span=end?[edge,limit]:[limit,edge];
-        for(const other of bodies){
+        for(const other of obstacles){
           if(other===body)continue;
-          const otherBox=bodyBoxes.get(other.id);
+          const otherBox=objectBoxes.get(other.id);
           const intersects=otherBox.every(([min,max],dimension)=>overlap(min,max,...(dimension===axis?span:envelope[dimension])));
-          if(intersects)conflict(other.ref,(otherBox[axis][1-end]-edge)*(end?1:-1));
+          if(intersects)conflict(label(other),(otherBox[axis][1-end]-edge)*(end?1:-1));
         }
       }
     }
     for(let i=0;i<bodies.length;i++){
       const a=bodies[i];
-      for(let j=i+1;j<bodies.length;j++){
-        const b=bodies[j];
-        const x=overlap(a.x-a.width/2,a.x+a.width/2,b.x-b.width/2,b.x+b.width/2);
-        const y=overlap(a.y-a.height/2,a.y+a.height/2,b.y-b.height/2,b.y+b.height/2);
-        const z=overlap(a.z,a.z+a.depth,b.z,b.z+b.depth);
-        if(x&&y&&z)collisions.push({ids:[a.id,b.id],refs:[a.ref,b.ref],overlapMm:{x,y,z}});
+      const aBox=objectBoxes.get(a.id);
+      // Check device pairs once, then compare each device with all solid structures.
+      for(let j=i+1;j<obstacles.length;j++){
+        const b=obstacles[j],bBox=objectBoxes.get(b.id);
+        const [x,y,z]=aBox.map(([min,max],axis)=>overlap(min,max,...bBox[axis]));
+        if(x&&y&&z)collisions.push({ids:[a.id,b.id],refs:[a.ref,label(b)],overlapMm:{x,y,z}});
       }
     }
     return {bodies,structures,issues,cabinet,collisions,clearanceConflicts};

@@ -1558,6 +1558,71 @@ test("panel envelopes require positive overlap on all three axes", () => {
   assert.equal(scene({ x: 122.5 }).collisions.length, 0);
 });
 
+test("solid panel structures obstruct device bodies and documented clearances", () => {
+  const componentId = "siemens-3rt2027-2kb40";
+  const device = engine.createInstance(componentId, 0, 0, "K1");
+  const sheetId = "panel";
+  const placement = {
+    id: "body",
+    kind: "panel-placement",
+    sheetId,
+    deviceId: device.id,
+    footprintComponentId: componentId,
+    x: 100,
+    y: 100,
+    scale: 0.5,
+    rotation: 0,
+    clearanceCondition: "sideBySide",
+    mountingDepthMm: 7.5,
+    mountingRailId: "support",
+  };
+  function structure(id, kind, z, depth) {
+    return {
+      id,
+      kind: "rect",
+      sheetId,
+      x: 50,
+      y: 50,
+      x2: 150,
+      y2: 150,
+      panelStructure: { kind, z, depth },
+    };
+  }
+  const scene = (doorZ) =>
+    engine.panelBodyScene(
+      {
+        objects: [
+          device,
+          placement,
+          structure("support", "din-rail", 0, 7.5),
+          structure("layout-zone", "panel-compartment", 8, 150),
+          structure("door", "panel-door", doorZ, 2),
+        ],
+      },
+      sheetId,
+    );
+  assert.deepEqual(plain(scene(110).collisions), [
+    {
+      ids: ["body", "door"],
+      refs: ["K1", "panel door"],
+      overlapMm: { x: 45, y: 102, z: 2 },
+    },
+  ]);
+  const obstructed = scene(119.5);
+  assert.equal(obstructed.collisions.length, 0);
+  assert.deepEqual(
+    plain(
+      obstructed.clearanceConflicts.map(({ face, obstacle, availableMm }) => ({
+        face,
+        obstacle,
+        availableMm,
+      })),
+    ),
+    [{ face: "front", obstacle: "panel door", availableMm: 5 }],
+  );
+  assert.equal(scene(124.5).clearanceConflicts.length, 0);
+});
+
 test("panel clearances rotate with the device and use an explicitly chosen condition", () => {
   const componentId = "siemens-3rt2027-2kb40";
   const device = engine.createInstance(componentId, 0, 0, "K1");

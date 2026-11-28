@@ -132,10 +132,13 @@ placement. The sheet accepts a user-entered usable cabinet volume and each
 placement accepts a rear mounting depth. The preview reports body envelopes
 that exceed the declared usable volume. Panel construction and full assembly
 checks remain separate requirements. The preview highlights pairs that
-overlap on all three axes and reports the overlap dimensions.
+overlap on all three axes and reports the overlap dimensions. Equipment
+body checks include solid cabinet structures such as closed doors and
+ducts. A rail touching the mounting plane and a wireframe compartment do
+not count as body collisions.
 Documented clearances rotate with their device and are checked against the
-usable cabinet boundary and other linked bodies. When the footprint has
-condition-dependent clearances, choose the applicable condition in Properties.
+usable cabinet boundary, linked bodies, and solid cabinet structures. For
+condition-dependent footprints, choose the applicable condition in Properties.
 On a sheet with linked placements, drawing commands create editable mounting
 plates, DIN rails, cable ducts, terminal rails, doors and compartments. Enter their rear offsets
 and depths in Properties to

@@ -4232,6 +4232,39 @@ test("linked panel placement preserves its canonical device on local reopen", as
         .every((index) => index > 0 && index <= vertices),
     ).toBe(true);
   }
+  const door = structured.data.objects.find(
+    (object: { panelStructure?: { kind: string } }) =>
+      object.panelStructure?.kind === "panel-door",
+  );
+  const doorConflict = {
+    ...door,
+    x: contactorPosition.x - 50,
+    y: contactorPosition.y - 50,
+    x1: contactorPosition.x - 50,
+    y1: contactorPosition.y - 50,
+    x2: contactorPosition.x + 50,
+    y2: contactorPosition.y + 50,
+    panelStructure: { ...door.panelStructure, z: 100 },
+  };
+  await page.locator("#openFile").setInputFiles({
+    name: "panel-door-conflict.adigun.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        ...structured.data,
+        objects: structured.data.objects.map((object: { id: string }) =>
+          object.id === door.id ? doorConflict : object,
+        ),
+      }),
+    ),
+  });
+  await expect(page.locator("#statusText")).toContainText(
+    "Project panel-door-conflict.adigun.json opened.",
+  );
+  await selectPanelCommand("Preview panel in 3D");
+  await expect(
+    page.getByText("K1 and panel door · Body collision.", { exact: false }),
+  ).toBeVisible();
 });
 
 test("mounting accessory links to the canonical overload and survives rename and reopen", async ({
