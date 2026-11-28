@@ -40,6 +40,7 @@ function renderResult(
   host: HTMLElement,
   result: CalculationResult,
   title: () => string,
+  savedRecord: () => CalculationRecord | undefined,
 ) {
   host.replaceChildren();
   addText(
@@ -92,13 +93,14 @@ function renderResult(
   const download = addText(host, "button", message("calcExportJson"));
   download.setAttribute("type", "button");
   download.className = "command-item";
-  download.addEventListener("click", () =>
+  download.addEventListener("click", () => {
+    const record = savedRecord();
     downloadFile(
-      `${result.calculatorId}.json`,
-      JSON.stringify(result, null, 2),
+      `${record?.name ?? result.calculatorId}.json`,
+      JSON.stringify(record ? calculationReport(record) : result, null, 2),
       "application/json",
-    ),
-  );
+    );
+  });
   const csv = addText(host, "button", message("calcExportCsv"));
   csv.setAttribute("type", "button");
   csv.className = "command-item";
@@ -197,11 +199,16 @@ export function mountCompactCalculations(
     if (exportRegister) exportRegister.disabled = !project?.records.length;
   }
 
-  function showResult(calculation: CalculationResult) {
+  function showResult(
+    calculation: CalculationResult,
+    record?: CalculationRecord,
+  ) {
+    let exportedRecord = record;
     renderResult(
       result,
       calculation,
       () => name.value.trim() || message(calculation.titleKey),
+      () => exportedRecord,
     );
     if (!project) return;
     result.append(field(message("calcName"), name));
@@ -218,6 +225,7 @@ export function mountCompactCalculations(
         name.value.trim() || message(calculation.titleKey),
       );
       if (!project.save(record)) return;
+      exportedRecord = record;
       savedId = record.id;
       name.value = record.name;
       refreshRecords();
@@ -316,7 +324,7 @@ export function mountCompactCalculations(
           selectedUnits.set(input.key, unit.value as Unit);
         }
       }
-      showResult(calculation);
+      showResult(calculation, record);
     } catch (error) {
       populate();
       addText(

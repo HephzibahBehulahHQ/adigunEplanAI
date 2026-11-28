@@ -6458,6 +6458,15 @@ test("engineering calculation registry converts units and exports the method res
   await records.selectOption({ label: "Bench load" });
   await expect(voltage).toHaveValue("0.012");
   await expect(result).toContainText("Current: 2 A");
+  const savedJsonPending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download calculation JSON" }).click();
+  const savedJson = await savedJsonPending;
+  expect(savedJson.suggestedFilename()).toBe("Bench_load.json");
+  expect(JSON.parse(fs.readFileSync(await savedJson.path(), "utf8"))).toEqual({
+    schema: "adiguneplanai-calculation-report/1",
+    record: saved.data.calculations[0],
+    result: exported,
+  });
   const csvPending = page.waitForEvent("download");
   await page
     .getByRole("button", { name: "Download calculation report CSV" })
@@ -6471,6 +6480,15 @@ test("engineering calculation registry converts units and exports the method res
   );
   expect(csv).toContain('"Voltage (line-to-line for 3φ)","0.012","kV"');
   expect(csv).toContain('"Current","2","A"');
+  await voltage.fill("0.024");
+  await page.getByRole("button", { name: "Calculate", exact: true }).click();
+  await expect(result).toContainText("Current: 4 A");
+  const draftJsonPending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download calculation JSON" }).click();
+  const draftJson = await draftJsonPending;
+  const draft = JSON.parse(fs.readFileSync(await draftJson.path(), "utf8"));
+  expect(draft.inputs.voltage).toBe(0.024);
+  expect(draft).not.toHaveProperty("record");
   await method.selectOption("protective-coordination");
   for (const [label, value] of [
     ["Prospective fault current", "5000"],
