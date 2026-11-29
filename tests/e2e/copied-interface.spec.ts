@@ -5291,6 +5291,34 @@ test("every published component renders from a valid native project and reopens 
   expect(errors).toEqual([]);
 });
 
+test("CAD shortcuts rotate, mirror, duplicate, and redo a native component", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#createProject").click();
+  await addSectionSheet(page);
+  await page.locator('[data-panel="symbols"]').click();
+  await page.locator("#symbolSearch").fill("eplan-resistor");
+  await page.locator('[data-insert="eplan-resistor"]').click();
+  const point = await sheetPoint(page, 460, 320);
+  await page.mouse.click(point.x, point.y);
+  await page.keyboard.press("r");
+  await page.keyboard.press("y");
+  const changed = await saveDrawing(page, "keyboard-mirrored");
+  expect(changed.data.objects[0]).toMatchObject({
+    rotation: 270,
+    mirrorX: true,
+  });
+  await page.keyboard.press("Control+d");
+  const objects = page.locator("#userDrawings [data-object]");
+  await expect(objects).toHaveCount(2);
+  await page.keyboard.press("Control+z");
+  await expect(objects).toHaveCount(1);
+  await page.keyboard.press("Control+y");
+  await expect(objects).toHaveCount(2);
+});
+
 test("terminal clicks auto-route and manual bends survive moving both connected parts", async ({
   page,
 }) => {
@@ -5312,8 +5340,21 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
     await page.locator('[data-insert="eplan-terminal"]').click();
     await clickAt(x, y);
   }
-  await clickAt(200, 320);
+  const firstPin = await sheetPoint(page, 200, 320);
+  await page.mouse.move(firstPin.x, firstPin.y + 10);
+  const halo = page.locator("[data-terminal-halo]");
+  await expect(halo).toBeVisible();
+  expect((await halo.boundingBox())!.width).toBeCloseTo(19.5, 1);
+  await page.mouse.click(firstPin.x, firstPin.y + 10);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(1);
+  const elbowPoint = await sheetPoint(page, 340, 250);
+  await page.mouse.move(elbowPoint.x, elbowPoint.y);
+  const draft = page.locator("[data-wire-draft-preview]");
+  const horizontal = await draft.getAttribute("d");
+  await page.keyboard.press("Space");
+  await expect(draft).not.toHaveAttribute("d", horizontal!);
+  await page.keyboard.press("Space");
+  await expect(draft).toHaveAttribute("d", horizontal!);
   await clickAt(430, 320);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(0);
 
