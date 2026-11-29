@@ -2985,6 +2985,38 @@ test("residential ground floor preserves rooms, walls and documented loads witho
   assert.match(engine.floorPanelScheduleCsv(reopened), /"624","0","0","4"/);
 });
 
+test("PV example keeps DC, AC and protective-earth terminals distinct after save", () => {
+  const project = engine.createExample("pv-conversion-interface");
+  const reopened = engine.parseProject(
+    engine.serializeProject(project),
+  ).project;
+  const [circuit, inputs] = reopened.sheets;
+  assert.equal(circuit.sectionId, "A2");
+  assert.equal(inputs.sectionId, "A4");
+  const objects = reopened.objects.filter((o) => o.sheetId === circuit.id);
+  const report = engine.analyze(objects);
+  assert.equal(report.wireCount, 8);
+  assert.equal(report.netCount, 8);
+  assert.equal(report.openEndpointCount, 0);
+  assert.equal(report.unconnectedPinCount, 0);
+  assert.equal(report.geometryErrorCount, 0);
+  const pinPairs = objects
+    .filter((o) => o.kind === "wire")
+    .map(({ attachments }) =>
+      [attachments.start, attachments.end]
+        .map(({ instanceId, pinId }) => `${instanceId}:${pinId}`)
+        .join(" → "),
+    );
+  assert.ok(pinPairs.includes("pv-X2:1 → pv-INV1:DC_negative"));
+  assert.ok(pinPairs.includes("pv-INV1:N_out → pv-X4:1"));
+  assert.ok(pinPairs.includes("pv-INV1:PE → pv-X5:1"));
+  assert.ok(
+    reopened.objects.some(
+      (o) => o.sheetId === inputs.id && o.text?.includes("Equipment ratings"),
+    ),
+  );
+});
+
 test("manufacturer examples preserve separate circuits and editable source-backed parts", () => {
   for (const [id, components, wires, spare, nets = wires] of [
     ["hardware-plc-input", 5, 6, 21, 4],

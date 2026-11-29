@@ -3851,6 +3851,7 @@ function createPumpStarterDocumentation(name) {
       {id:'dc-voltage-divider',name:'DC voltage divider',description:'Editable 18 V source and two resistors. In compact canvas, select Run to read the voltage across R2, then change either resistance and compare the result.'},
       {id:'dc-parallel-loads',name:'Parallel DC loads',description:'Two editable load branches share a 12 V source through native junctions. In compact canvas, select Run to compare branch currents and the total source current.'},
       {id:'residential-ground-floor',name:'Residential ground-floor plan',description:'Editable two-room plan with walls, one board, and lighting and socket schedules. Circuit assignments and illustrative loads are documented separately from physical wiring.'},
+      {id:'pv-conversion-interface',name:'PV conversion interface',description:'Educational single-phase conversion topology with native DC, AC and protective-earth terminal connections, plus a sheet of unassigned design inputs.'},
       {id:'hardware-plc-input',hardware:true,name:'PLC digital input bench',description:'Siemens CPU 1212C DC/DC/DC with Schneider NO pushbutton, 24 V supply/return and functional-earth boundaries. No PLC program or simulation; protection, bonding and unused channels require engineering.'},
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
@@ -3988,6 +3989,40 @@ function createPumpStarterDocumentation(name) {
       sheets:[sheet],objects:objects,sheetViews:{[sheetId]:{x:-500,y:-700,w:9500,h:6000}},
       metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
   }
+  function createPvConversionExample(example,name) {
+    const circuit='pv-conversion-schematic', inputs='pv-conversion-design-inputs';
+    const entries=[
+      ['terminal','X1',125,280,'External PV positive interface'],
+      ['terminal','X2',125,328,'External PV negative interface'],
+      ['fuse','F1',300,280,'DC overcurrent interface. Rating unspecified.'],
+      ['contact','S1',465,280,'DC isolation interface. Equipment selection remains open.'],
+      ['dc-ac-inverter','INV1',650,304,'Generic inverter interface. Operating limits unspecified.'],
+      ['contact','Q1',860,280,'AC line isolation interface. Equipment selection remains open.'],
+      ['terminal','X3',1075,280,'External AC line interface'],
+      ['terminal','X4',1075,328,'External AC neutral interface'],
+      ['terminal','X5',650,460,'External protective-earth interface'],
+    ];
+    const parts=new Map(entries.map(([kind,ref,x,y,comment])=>{
+      const item=Object.assign(createInstance('eplan-'+kind,x,y,ref),{id:'pv-'+ref,sheetId:circuit});
+      item.properties.comment=comment;
+      if(ref==='INV1')item.displayScale=3;
+      return [ref,item];
+    }));
+    const wires=[['X1','1','F1','1'],['F1','2','S1','1'],['S1','2','INV1','DC_positive'],
+      ['X2','1','INV1','DC_negative'],['INV1','L_out','Q1','1'],['Q1','2','X3','1'],
+      ['INV1','N_out','X4','1'],['INV1','PE','X5','1']].map(([from,fromPin,to,toPin],index)=>
+      connectExampleTerminals('pv-wire-'+index,parts.get(from),fromPin,parts.get(to),toPin));
+    const notes=[
+      ['pv-doc-dc',180,'PV string inputs: module count, open-circuit voltage, short-circuit current and temperature range.'],
+      ['pv-doc-ac',245,'AC connection inputs: selected inverter, grid protection, anti-islanding and earthing requirements.'],
+      ['pv-doc-limits',310,'Educational topology. Equipment ratings, installation design and compliance assessment remain open.'],
+    ].map(([id,y,text])=>({id:id,sheetId:inputs,kind:'text',x:120,y:y,text:text,fontSize:17,stroke:'#172a41'}));
+    const sheets=[{id:circuit,name:'PV conversion schematic',sectionId:'A2',number:'A2/000',showPrintFrame:false},
+      {id:inputs,name:'External design inputs',sectionId:'A4',number:'A4/001',showPrintFrame:false}];
+    return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,
+      sheets:sheets,objects:[...parts.values(),...wires,...notes],
+      metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
+  }
   function createHardwareExample(example, name) {
     const sheetId='example-'+example.id,objects=[],byRef={};
     function device(id,ref,x,y,comment){const instance=createInstance(id,x,y,ref);instance.sheetId=sheetId;instance.properties.comment=comment||'';objects.push(instance);byRef[ref]=instance;return instance;}
@@ -4040,6 +4075,7 @@ function createPumpStarterDocumentation(name) {
     if(id==='dc-voltage-divider')return createVoltageDividerExample(example,name);
     if(id==='dc-parallel-loads')return createParallelLoadsExample(example,name);
     if(id==='residential-ground-floor')return createResidentialPlanExample(example,name);
+    if(id==='pv-conversion-interface')return createPvConversionExample(example,name);
     if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
     return createSeriesCircuitExample(example,name,id==='indicator'?'lamp':'coil',id==='indicator'?'H1':'K1','contact');
