@@ -3168,6 +3168,31 @@ test("remote sensor cable example preserves three independent core links and bot
   }
 });
 
+test("transformer interface preserves primary and secondary terminal groups after reopening", () => {
+  const original = engine.createExample("two-winding-transformer-interface");
+  const reopened = engine.parseProject(
+    engine.serializeProject(original),
+  ).project;
+  const report = engine.analyze(reopened.objects);
+  assert.equal(report.wireCount, 6);
+  assert.equal(report.netCount, 6);
+  assert.equal(
+    report.openEndpointCount +
+      report.unconnectedPinCount +
+      report.geometryErrorCount,
+    0,
+  );
+  const pins = new Map(
+    report.nets.flatMap((net) =>
+      net.pins
+        .filter((pin) => pin.instanceId === "transformer-T1")
+        .map((pin) => [pin.pinId, net.id]),
+    ),
+  );
+  assert.deepEqual([...pins.keys()].sort(), ["P1", "P2", "S1", "S2"]);
+  assert.equal(new Set(pins.values()).size, 4);
+});
+
 test("manufacturer examples preserve separate circuits and editable source-backed parts", () => {
   for (const [id, components, wires, spare, nets = wires] of [
     ["hardware-plc-input", 5, 6, 21, 4],

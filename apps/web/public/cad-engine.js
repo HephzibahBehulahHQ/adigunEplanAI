@@ -3859,6 +3859,7 @@ function createPumpStarterDocumentation(name) {
       {id:'dc-coil-suppression',name:'DC coil with diode suppression',description:'Editable coil branch with a reverse-connected suppression diode and explicit junctions. Educational topology only. Coil and diode selection and turn-off behavior remain design inputs.'},
       {id:'emergency-lighting-plan',name:'Emergency lighting route and zone',description:'Editable corridor and stair lighting plan with a board, documented loads, a distribution zone and a measured cable route. Equipment, illumination and compliance remain design inputs.'},
       {id:'remote-sensor-cable',name:'Remote sensor cable documentation',description:'Editable cabinet and field sheets linked by three documented cable cores. Includes source-backed sensor pins and a cable-core register. Cable and supply selection remain open.'},
+      {id:'two-winding-transformer-interface',name:'Two-winding transformer interface',description:'Editable primary and secondary terminal groups for a generic transformer, with protection interfaces shown. Equipment selection, winding ratings and protection remain design inputs.'},
       {id:'hardware-plc-input',hardware:true,name:'PLC digital input bench',description:'Siemens CPU 1212C DC/DC/DC with Schneider NO pushbutton, 24 V supply/return and functional-earth boundaries. No PLC program or simulation; protection, bonding and unused channels require engineering.'},
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
@@ -3880,7 +3881,7 @@ function createPumpStarterDocumentation(name) {
     const wires=[connectExampleTerminals('divider-supply',battery,'positive',upper,'1',240),
       connectExampleTerminals('divider-output',upper,'2',lower,'1'),
       connectExampleTerminals('divider-return',lower,'2',battery,'negative',760)];
-    return createDcExampleProject(example,name,sheetId,parts.concat(wires));
+    return createEducationalSchematic(example,name,sheetId,parts.concat(wires));
   }
   function createParallelLoadsExample(example, name) {
     const sheetId='example-dc-parallel-loads';
@@ -3901,7 +3902,7 @@ function createPumpStarterDocumentation(name) {
       connectExampleTerminals('parallel-r2-in',supply,'1',lower,'1'),
       connectExampleTerminals('parallel-r2-out',lower,'2',returnNode,'1'),
       connectExampleTerminals('parallel-return',returnNode,'1',battery,'negative',720)];
-    return createDcExampleProject(example,name,sheetId,parts.concat(wires));
+    return createEducationalSchematic(example,name,sheetId,parts.concat(wires));
   }
   function connectExampleTerminals(id,from,fromPin,to,toPin,laneX) {
     const start=worldPins(from).find(pin=>pin.id===fromPin);
@@ -3912,7 +3913,7 @@ function createPumpStarterDocumentation(name) {
     return attachWire(wire,Object.assign({},start,{attachment:{instanceId:from.id,pinId:fromPin}}),
       Object.assign({},end,{attachment:{instanceId:to.id,pinId:toPin}}));
   }
-  function createDcExampleProject(example,name,sheetId,objects) {
+  function createEducationalSchematic(example,name,sheetId,objects) {
     return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,
       sheets:[{id:sheetId,sectionId:'A2',name:example.name,number:'A2/000',showPrintFrame:false}],objects:objects,
       metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
@@ -3939,7 +3940,25 @@ function createPumpStarterDocumentation(name) {
       connectExampleTerminals('suppression-return',returnNode,'1',common,'1'),
       connectExampleTerminals('suppression-cathode',switched,'1',diode,'2',470),
       connectExampleTerminals('suppression-anode',diode,'1',returnNode,'1',760)];
-    return createDcExampleProject(example,name,sheetId,[supply,button,switched,coil,returnNode,common,diode,...wires]);
+    return createEducationalSchematic(example,name,sheetId,[supply,button,switched,coil,returnNode,common,diode,...wires]);
+  }
+  function createTransformerInterfaceExample(example,name) {
+    const sheetId='transformer-interface-schematic';
+    const entries=[['terminal','X1',145,274,'External primary terminal 1'],['terminal','X2',145,346,'External primary terminal 2'],
+      ['fuse','F1',340,274,'Primary protection interface. Rating unassigned.'],
+      ['transformer-two-winding','T1',585,310,'Generic winding interfaces. Voltage, ratio, frequency and insulation requirements are open.'],
+      ['fuse','F2',815,274,'Secondary protection interface. Rating unassigned.'],
+      ['terminal','X3',1030,274,'External secondary terminal 1'],['terminal','X4',1030,346,'External secondary terminal 2']];
+    const parts=new Map(entries.map(([kind,ref,x,y,comment])=>{
+      const item=Object.assign(createInstance('eplan-'+kind,x,y,ref),{id:'transformer-'+ref,sheetId:sheetId});
+      item.properties.comment=comment;
+      if(ref==='T1')item.displayScale=4.5;
+      return [ref,item];
+    }));
+    const wires=[['X1','1','F1','1'],['F1','2','T1','P1'],['X2','1','T1','P2'],
+      ['T1','S1','F2','1'],['F2','2','X3','1'],['T1','S2','X4','1']].map(([from,fromPin,to,toPin],index)=>
+      connectExampleTerminals('transformer-wire-'+index,parts.get(from),fromPin,parts.get(to),toPin));
+    return createEducationalSchematic(example,name,sheetId,[...parts.values(),...wires]);
   }
   function createWorkshopExample(example, name) {
     const ground='workshop-ground', upper='workshop-upper';
@@ -4233,6 +4252,7 @@ function createPumpStarterDocumentation(name) {
     if(id==='analog-io-loopback')return createAnalogLoopbackExample(example,name);
     if(id==='auxiliary-din-panel')return createAuxiliaryPanelExample(example,name);
     if(id==='remote-sensor-cable')return createRemoteSensorCableExample(example,name);
+    if(id==='two-winding-transformer-interface')return createTransformerInterfaceExample(example,name);
     if(id==='dc-coil-suppression')return createCoilSuppressionExample(example,name);
     if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
