@@ -5323,6 +5323,16 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   const point = await sheetPoint(page, 450, 330);
   await page.mouse.click(point.x, point.y);
   await expect(page.locator("#userDrawings [data-object]")).toHaveCount(1);
+  for (const [name, x] of [
+    ["Capacitor", 220],
+    ["Inductor", 480],
+    ["Diode", 740],
+  ] as const) {
+    await dock.getByRole("button", { name, exact: true }).click();
+    const location = await sheetPoint(page, x, 530);
+    await page.mouse.click(location.x, location.y);
+  }
+  await expect(page.locator("#userDrawings [data-object]")).toHaveCount(4);
   await tools.getByRole("button", { name: "Restore full workstation" }).click();
   await expect(tools).toBeHidden();
   await expect(
@@ -5335,6 +5345,18 @@ test("compact canvas floats its HUD and native component palette over the viewpo
     x: 460,
     y: 340,
   });
+  expect(
+    saved.data.objects
+      .slice(1)
+      .map((object: { componentId: string; displayScale: number }) => [
+        object.componentId,
+        object.displayScale,
+      ]),
+  ).toEqual([
+    ["eplan-capacitor", 6],
+    ["eplan-inductor", 6],
+    ["eplan-diode", 6],
+  ]);
 });
 
 test("compact HUD solves a wired battery and resistor and clears the result on reset", async ({

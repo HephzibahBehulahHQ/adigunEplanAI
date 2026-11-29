@@ -104,9 +104,10 @@
   #app:has(#workspace.maximized)>.canvas-status :is(.grow,.ready-dot){display:none}
   #app:has(#workspace.maximized)>.canvas-status button{pointer-events:auto}
   #app:has(#workspace.maximized)>.studio-canvas-hud{display:flex;position:fixed;right:10px;top:10px;z-index:45;gap:4px;pointer-events:none}
-  #app:has(#workspace.maximized)>.studio-part-dock{top:auto;right:auto;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);max-height:76px}
+  #app:has(#workspace.maximized)>.studio-part-dock{top:auto;right:auto;bottom:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);max-height:76px;flex-wrap:wrap;justify-content:center}
   #app:has(#workspace.maximized)>.studio-simulation{top:auto;bottom:14px;align-items:flex-end}
   .studio-simulation output{max-width:min(240px,38vw);max-height:56px;overflow:auto;padding:5px 7px;border-radius:5px;background:#102338;color:#edf6ff;pointer-events:auto}
+  @media(max-width:1000px){#app:has(#workspace.maximized):has(#dcSimulationResult:not([hidden]))>.studio-part-dock{bottom:78px}}
   @media(max-width:700px){#app:has(#workspace.maximized)>.studio-part-dock{bottom:58px}}
   .studio-canvas-hud button{display:grid;place-items:center;min-width:32px;padding:6px;white-space:nowrap;border:1px solid #405872;border-radius:6px;background:#102338;color:#edf6ff;pointer-events:auto}
   .studio-canvas-hud svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5}
@@ -220,6 +221,9 @@
   <div class="studio-canvas-hud studio-part-dock" role="toolbar" aria-label="Canvas component palette">
     <button type="button" data-hud-symbol="eplan-terminal">Terminal</button>
     <button type="button" data-hud-symbol="eplan-resistor">Resistor</button>
+    <button type="button" data-hud-symbol="eplan-capacitor" aria-label="Capacitor" title="Capacitor">C</button>
+    <button type="button" data-hud-symbol="eplan-inductor" aria-label="Inductor" title="Inductor">L</button>
+    <button type="button" data-hud-symbol="eplan-diode" aria-label="Diode" title="Diode">D</button>
     <button type="button" data-hud-symbol="eplan-battery">Battery</button>
     <button type="button" data-action="symbol-picker">Library</button>
   </div>
@@ -1269,7 +1273,7 @@
         else if(obj.kind==='text'){el=document.createElementNS('http://www.w3.org/2000/svg','text');el.setAttribute('pointer-events','bounding-box');const size=Number(obj.fontSize)||12;el.setAttribute('x',obj.x);el.setAttribute('y',obj.y);el.setAttribute('font-size',size);el.setAttribute('font-family',obj.fontFamily||'Arial');el.setAttribute('font-weight',obj.bold?'700':'400');el.setAttribute('font-style',obj.italic?'italic':'normal');el.setAttribute('text-decoration',obj.underline?'underline':'none');el.setAttribute('text-anchor',obj.align||'start');el.setAttribute('fill',stroke);el.setAttribute('class',`drawing-object ${state.selectedObjectIds.includes(obj.id)||obj.id===state.selected?'selected-object':''}`);sheetTextLines(obj).forEach(function(line,index){const span=document.createElementNS('http://www.w3.org/2000/svg','tspan');span.setAttribute('x',obj.x);span.setAttribute('dy',index?size*1.4:0);span.textContent=line||' ';el.append(span);});}
         else {el=document.createElementNS('http://www.w3.org/2000/svg','g');el.setAttribute('transform',`translate(${obj.x} ${obj.y}) rotate(${obj.rotation||0})`);el.setAttribute('class',`drawing-object ${state.selectedObjectIds.includes(obj.id)||obj.id===state.selected?'selected-object':''}`);const shape=document.createElementNS('http://www.w3.org/2000/svg',obj.kind==='motor'?'circle':'rect');if(obj.kind==='motor'){shape.setAttribute('cx','0');shape.setAttribute('cy','0');shape.setAttribute('r','18');}else{shape.setAttribute('x','-21');shape.setAttribute('y','-14');shape.setAttribute('width','42');shape.setAttribute('height','28');}shape.setAttribute('fill','#fff');shape.setAttribute('stroke',stroke);shape.setAttribute('stroke-width','1.5');el.append(shape);const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x','0');t.setAttribute('y','4');t.setAttribute('text-anchor','middle');t.setAttribute('font-size','9');t.setAttribute('fill',stroke);t.textContent=({terminal:'X1',relay:'K2',contact:'13/14',breaker:'F2',sensor:'B2',motor:'M2',plc:'I1',ground:'PE'})[obj.kind]||'DEV';el.append(t);}
         const junctionTarget=obj.junctionWireId&&state.objects.find(item=>item.kind==='wire'&&item.id===obj.junctionWireId);
-        const endJunction=junctionTarget&&nearestWireSegment({x:obj.x2,y:obj.y2},junctionTarget,1e-6);
+        const endJunction=junctionTarget&&nearestWireSegment({x:obj.x2,y:obj.y2},junctionTarget,1e-6,true);
         if(obj.kind==='wire'&&(obj.junctionAtStart||endJunction)){
           const ns='http://www.w3.org/2000/svg',group=document.createElementNS(ns,'g'),dot=document.createElementNS(ns,'circle');
           dot.setAttribute('cx',obj.junctionAtStart?obj.x1:obj.x2);dot.setAttribute('cy',obj.junctionAtStart?obj.y1:obj.y2);dot.setAttribute('r',Math.max(width,3));
@@ -1393,7 +1397,8 @@
     wire.attachments=wire.attachments||{};
     if(next){wire.attachments[end]=next;wire.detachedEnds=(wire.detachedEnds||[]).filter(function(item){return item!==end;});}
     else{delete wire.attachments[end];wire.detachedEnds=Array.from(new Set((wire.detachedEnds||[]).concat(end)));}
-    if(end==='start'){wire.x=wire.x1=point.x;wire.y=wire.y1=point.y;}else{wire.x2=point.x;wire.y2=point.y;}
+    if(end==='start'){wire.x=wire.x1=point.x;wire.y=wire.y1=point.y;}
+    else{wire.x2=point.x;wire.y2=point.y;delete wire.junctionWireId;delete wire.junctionFraction;}
     (state.crossSheetConnections||[]).forEach(function(link){link.endpoints.forEach(function(endpoint){
       if(endpoint.sheetId===state.sheet&&endpoint.wireId===wire.id&&(endpoint.wireEnd===end||!endpoint.wireEnd&&endpoint.point.x===previous.x&&endpoint.point.y===previous.y))endpoint.point={x:point.x,y:point.y};
     });});
@@ -2358,7 +2363,7 @@
     persist();
   });
   function componentInstanceFields(obj,def){
-    const labels={resistanceOhm:'Resistance (Ω)',voltageV:'Voltage (V)',activePowerW:'Active power (W)',demandFactor:'Demand factor (0–1)',legend:'Legend',channelCurrentA:'Channel current (A)',overloadSettingA:'Overload setting (A)',delaySeconds:'Transition time (s)',processPoint:'Process point',risingPressureBar:'Rising pressure (bar)',fallingPressureBar:'Falling pressure (bar)',thresholdDesignNote:'Threshold design note',terminalStrip:'Terminal strip',position:'Position',marking:'Marking',comment:'Comment',sensingTarget:'Sensing target',signalConfigurationNote:'Signal configuration note'};
+    const labels={resistanceOhm:'Resistance (Ω)',capacitanceF:'Capacitance (F)',inductanceH:'Inductance (H)',forwardVoltageV:'Forward voltage (V)',voltageV:'Voltage (V)',activePowerW:'Active power (W)',demandFactor:'Demand factor (0–1)',legend:'Legend',channelCurrentA:'Channel current (A)',overloadSettingA:'Overload setting (A)',delaySeconds:'Transition time (s)',processPoint:'Process point',risingPressureBar:'Rising pressure (bar)',fallingPressureBar:'Falling pressure (bar)',thresholdDesignNote:'Threshold design note',terminalStrip:'Terminal strip',position:'Position',marking:'Marking',comment:'Comment',sensingTarget:'Sensing target',signalConfigurationNote:'Signal configuration note'};
     return equipmentRoomField(obj,def)+equipmentCircuitFields(obj,def)+'<label class="property-row"><span>Drawing scale</span><input type="number" min="0.25" max="12" step="0.05" data-component-geometry="displayScale" data-object-id="'+escapeHtml(obj.id)+'" value="'+(obj.displayScale||1)+'"'+(obj.locked?' disabled':'')+'></label>'
       +'<label class="property-row"><span>Drawing rotation</span><select data-component-geometry="rotation" data-object-id="'+escapeHtml(obj.id)+'"'+(obj.locked?' disabled':'')+'>'+[0,90,180,270].map(function(angle){return '<option value="'+angle+'"'+(obj.rotation===angle?' selected':'')+'>'+angle+'°</option>';}).join('')+'</select></label>'
       +'<label class="property-row"><span>Component label</span><input data-component-displayname="'+escapeHtml(obj.id)+'" maxlength="80" value="'+escapeHtml(obj.displayName||'')+'"></label>'+Object.keys(def.instanceProperties).map(function(name){const rule=def.instanceProperties[name],value=obj.properties[name];return '<label class="property-row"><span>'+escapeHtml(labels[name]||name)+'</span><input class="component-edit" data-component-property="'+escapeHtml(name)+'" data-component-object="'+escapeHtml(obj.id)+'" '+(rule.type==='number'?'type="number" step="'+(rule.integer?'1':'any')+'" min="'+rule.minimum+'" max="'+rule.maximum+'"':'maxlength="'+rule.maximumLength+'"')+' value="'+escapeHtml(value==null?'':value)+'"></label>';}).join('')
@@ -2378,7 +2383,7 @@
     popover.setAttribute('role','dialog');popover.setAttribute('aria-label','Quick component properties');
     const fields=[['ref','Designator']];
     const definition=window.AdigunCADEngine.component(object.componentId);
-    for(const [name,label] of [['resistanceOhm','Resistance (Ω)'],['voltageV','Voltage (V)'],['activePowerW','Active power (W)']]){
+    for(const [name,label] of [['resistanceOhm','Resistance (Ω)'],['capacitanceF','Capacitance (F)'],['inductanceH','Inductance (H)'],['forwardVoltageV','Forward voltage (V)'],['voltageV','Voltage (V)'],['activePowerW','Active power (W)']]){
       if(definition.instanceProperties[name])fields.push([name,label]);
     }
     for(const [name,label] of fields){
@@ -2451,16 +2456,21 @@
     if(!terminalHalo.isConnected)drawing.append(terminalHalo);
   }
   drawing.addEventListener('pointerleave',()=>showTerminalHalo(null));
-  function nearestWireSegment(point,wire,tolerance){
+  function nearestWireSegment(point,wire,tolerance,allowVertices=false){
     const path=window.AdigunCADEngine.wireRoute(wire);
-    let nearest=null,best=tolerance;
+    const lengths=path.slice(1).map((p,i)=>Math.hypot(p.x-path[i].x,p.y-path[i].y));
+    const total=lengths.reduce((sum,length)=>sum+length,0);
+    if(!total)return null;
+    let nearest=null,best=tolerance,travelled=0;
     for(let i=1;i<path.length;i++){
-      const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,lengthSquared=dx*dx+dy*dy;
-      if(!lengthSquared)continue;
-      const t=((point.x-a.x)*dx+(point.y-a.y)*dy)/lengthSquared;
-      if(t<=1e-7||t>=1-1e-7)continue;
-      const x=a.x+t*dx,y=a.y+t*dy,distance=Math.hypot(point.x-x,point.y-y);
-      if(distance<=best){nearest={x,y,junctionWireId:wire.id};best=distance;}
+      const length=lengths[i-1],a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y;
+      if(!length)continue;
+      const t=((point.x-a.x)*dx+(point.y-a.y)*dy)/(length*length);
+      if(allowVertices?t>=0&&t<=1:t>1e-7&&t<1-1e-7){
+        const x=a.x+t*dx,y=a.y+t*dy,distance=Math.hypot(point.x-x,point.y-y);
+        if(distance<=best){nearest={x,y,junctionWireId:wire.id,junctionFraction:(travelled+t*length)/total};best=distance;}
+      }
+      travelled+=length;
     }
     return nearest;
   }
@@ -2566,7 +2576,7 @@
     }
     else if(route)wire.route=route;
     window.AdigunCADEngine.attachWire(wire,anchor,end);
-    if(end.junctionWireId)wire.junctionWireId=end.junctionWireId;
+    if(end.junctionWireId){wire.junctionWireId=end.junctionWireId;wire.junctionFraction=end.junctionFraction;}
     state.objects.push(wire);
     renderObjects();
     persist();

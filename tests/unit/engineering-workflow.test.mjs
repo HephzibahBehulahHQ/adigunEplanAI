@@ -2771,6 +2771,41 @@ test("examples are independent editable projects with complete terminal attachme
   }
 });
 
+test("a native branch follows its target wire after an attached terminal moves", () => {
+  const left = engine.createInstance("eplan-terminal", 100, 100, "X1");
+  const right = engine.createInstance("eplan-terminal", 300, 100, "X2");
+  const stub = engine.createInstance("eplan-terminal", 200, 280, "X3");
+  const host = {
+    id: "host",
+    kind: "wire",
+    x1: 100,
+    y1: 100,
+    x2: 300,
+    y2: 100,
+    attachments: {
+      start: { instanceId: left.id, pinId: "1" },
+      end: { instanceId: right.id, pinId: "1" },
+    },
+  };
+  const branch = {
+    id: "branch",
+    kind: "wire",
+    x1: 200,
+    y1: 280,
+    x2: 200,
+    y2: 100,
+    junctionWireId: host.id,
+    junctionFraction: 0.5,
+    attachments: { start: { instanceId: stub.id, pinId: "1" } },
+  };
+  const drawing = [left, right, stub, host, branch];
+  engine.moveInstance(right, 300, 220);
+  engine.synchronizeWireAttachments(drawing, new Set([host.id, right.id]));
+  assert.equal(branch.x2, 260);
+  assert.equal(branch.y2, 100);
+  assert.equal(engine.analyze(drawing).netCount, 1);
+});
+
 test("native DC analysis solves a series circuit and rejects missing resistor settings", () => {
   const battery = engine.createInstance("eplan-battery", 100, 100, "U1");
   const first = engine.createInstance("eplan-resistor", 300, 200, "R1");

@@ -1235,7 +1235,22 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
     return true;
   }
 
-  const EPLAN_COMPONENTS = Object.freeze(Object.fromEntries((root.AdigunEplanSymbols || []).map(function(def) {
+  const passiveSchematicSymbols=[
+    ['capacitor','Capacitor','C','M-10 0H-2M-2 -5V5M2 -5V5M2 0H10','capacitanceF',1e9],
+    ['inductor','Inductor','L','M-10 0H-8Q-6 -7 -4 0Q-2 -7 0 0Q2 -7 4 0Q6 -7 8 0H10','inductanceH',1e9],
+    ['diode','Diode','D','M-10 0H-4M-4 -5L4 0L-4 5ZM4 -5V5M4 0H10','forwardVoltageV',1e6],
+  ].map(function([id,name,prefix,path,value,maximum]){
+    return {schemaVersion:COMPONENT_SCHEMA_VERSION,id:'eplan-'+id,name,model:name,generic:true,
+      manufacturer:'Not assigned',manufacturerPartNumber:'Not assigned',family:'eplan-original',
+      category:'Eplan · core electrical',referencePrefix:prefix,connectionClass:'electrical',
+      symbol:{id:'library-'+id,view:'schematic',unit:'mm',width:20,height:12,
+        artwork:[{kind:'path',d:path}],internalConnections:[],
+        pins:[-10,10].map((x,index)=>({id:String(index+1),localNumber:String(index+1),
+          name:id==='diode'?index?'Cathode':'Anode':String(index+1),x,y:0,electricalType:'passive',connectionType:'schematic'}))},
+      specifications:{},instanceProperties:{comment:{type:'string',default:'',maximumLength:160},
+        [value]:{type:'number',default:null,minimum:0,maximum}},sources:[]};
+  });
+  const EPLAN_COMPONENTS = Object.freeze(Object.fromEntries([...(root.AdigunEplanSymbols || []),...passiveSchematicSymbols].map(function(def) {
     const settings={
       'eplan-resistor':{resistanceOhm:{type:'number',default:null,minimum:0,maximum:1e15}},
       'eplan-battery':{voltageV:{type:'number',default:null,minimum:0,maximum:1e9}}
@@ -2939,6 +2954,31 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
       });
     }
     if(previous.size)avoidNewWireContacts(wires,previous);
+    const byId=new Map(wires.map(wire=>[wire.id,wire]));
+    const resolved=new Set();
+    function updateJunctionEnd(wire,visiting){
+      if(resolved.has(wire.id))return true;
+      if(visiting.has(wire.id)||visiting.size>=128)return false;
+      const target=byId.get(wire.junctionWireId);
+      if(!target||wire.attachments?.end||!finite(wire.junctionFraction)||wire.junctionFraction<=0||wire.junctionFraction>=1||
+        wire.sheetId&&target.sheetId&&wire.sheetId!==target.sheetId)return true;
+      visiting.add(wire.id);
+      if(!updateJunctionEnd(target,visiting))return false;
+      visiting.delete(wire.id);
+      const points=wireRoute(target),lengths=points.slice(1).map((point,index)=>Math.hypot(point.x-points[index].x,point.y-points[index].y));
+      let remaining=lengths.reduce((sum,length)=>sum+length,0)*wire.junctionFraction;
+      for(let index=0;index<lengths.length;index++){
+        const length=lengths[index];
+        if(!length)continue;
+        if(remaining<=length){
+          const a=points[index],b=points[index+1],fraction=remaining/length;
+          wire.x2=a.x+(b.x-a.x)*fraction;wire.y2=a.y+(b.y-a.y)*fraction;break;
+        }
+        remaining-=length;
+      }
+      resolved.add(wire.id);return true;
+    }
+    for(const wire of wires)if(wire.junctionWireId)updateJunctionEnd(wire,new Set());
     return wireAttachmentIssues(selectedIds?objects.filter(obj=>selectedIds.has(obj.id)):objects);
   }
   function attachWire(wire, start, end) {
