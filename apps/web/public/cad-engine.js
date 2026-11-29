@@ -2233,6 +2233,8 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
   }
   function plcIoPins(def){
     if(def?.family==='generic-plc'||def?.family==='wago-digital-io')return def.symbol.pins.filter(pin=>pin.plcChannel);
+    if(def?.id==='eplan-analog-input-two')return def.symbol.pins.filter(pin=>/^IN[01]_(plus|minus)$/.test(pin.id));
+    if(def?.id==='eplan-analog-output-two')return def.symbol.pins.filter(pin=>/^OUT[01]_(plus|minus)$/.test(pin.id));
     return def?.family==='plc-cpu'?def.symbol.pins.filter(pin=>/^(DI|DQ|AI) /.test(pin.name)):[];
   }
   const automationNoteKinds=Object.freeze(['interlock','emergency-stop','motor-control','sequence','safety']);
@@ -3852,6 +3854,7 @@ function createPumpStarterDocumentation(name) {
       {id:'dc-parallel-loads',name:'Parallel DC loads',description:'Two editable load branches share a 12 V source through native junctions. In compact canvas, select Run to compare branch currents and the total source current.'},
       {id:'residential-ground-floor',name:'Residential ground-floor plan',description:'Editable two-room plan with walls, one board, and lighting and socket schedules. Circuit assignments and illustrative loads are documented separately from physical wiring.'},
       {id:'pv-conversion-interface',name:'PV conversion interface',description:'Educational single-phase conversion topology with native DC, AC and protective-earth terminal connections, plus a sheet of unassigned design inputs.'},
+      {id:'analog-io-loopback',name:'Analog I/O loopback bench',description:'Editable two-channel analog loopback with paired signal terminals and named I/O. Select compatible modules and signal modes before physical use.'},
       {id:'hardware-plc-input',hardware:true,name:'PLC digital input bench',description:'Siemens CPU 1212C DC/DC/DC with Schneider NO pushbutton, 24 V supply/return and functional-earth boundaries. No PLC program or simulation; protection, bonding and unused channels require engineering.'},
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
@@ -4023,6 +4026,39 @@ function createPumpStarterDocumentation(name) {
       sheets:sheets,objects:[...parts.values(),...wires,...notes],
       metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
   }
+  function createAnalogLoopbackExample(example,name) {
+    const sheetId='analog-loopback-schematic';
+    function device(kind,ref,x,y,comment) {
+      const item=Object.assign(createInstance('eplan-'+kind,x,y,ref),{id:'loopback-'+ref,sheetId:sheetId});
+      item.properties.comment=comment;
+      return item;
+    }
+    const output=device('analog-output-two','AO1',380,300,'Generic output module. Select its signal mode and verify receiver compatibility.');
+    const input=device('analog-input-two','AI1',860,300,'Generic input module. Configure range and verify source and common requirements.');
+    output.displayScale=3;
+    input.displayScale=3;
+    const outputSupply=device('terminal','X1',150,240,'External output-module supply');
+    const outputCommon=device('terminal','X2',150,360,'External output-module common');
+    const inputSupply=device('terminal','X3',655,240,'External input-module supply');
+    const inputCommon=device('terminal','X4',655,360,'External input-module common');
+    output.plcIo={};
+    input.plcIo={};
+    const wires=[connectExampleTerminals('ao-supply',outputSupply,'1',output,'supply'),
+      connectExampleTerminals('ao-common',outputCommon,'1',output,'common'),
+      connectExampleTerminals('ai-supply',inputSupply,'1',input,'supply'),
+      connectExampleTerminals('ai-common',inputCommon,'1',input,'common')];
+    for(const channel of [0,1])for(const polarity of ['plus','minus']){
+      const from='OUT'+channel+'_'+polarity,to='IN'+channel+'_'+polarity;
+      const signal='Loopback channel '+(channel+1)+' '+polarity;
+      output.plcIo[from]={signal:signal,address:''};
+      input.plcIo[to]={signal:signal,address:''};
+      wires.push(connectExampleTerminals('loop-'+channel+'-'+polarity,output,from,input,to));
+    }
+    return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,
+      sheets:[{id:sheetId,name:example.name,number:'A2/000',sectionId:'A2',showPrintFrame:false}],
+      objects:[outputSupply,outputCommon,inputSupply,inputCommon,output,input,...wires],
+      metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
+  }
   function createHardwareExample(example, name) {
     const sheetId='example-'+example.id,objects=[],byRef={};
     function device(id,ref,x,y,comment){const instance=createInstance(id,x,y,ref);instance.sheetId=sheetId;instance.properties.comment=comment||'';objects.push(instance);byRef[ref]=instance;return instance;}
@@ -4076,6 +4112,7 @@ function createPumpStarterDocumentation(name) {
     if(id==='dc-parallel-loads')return createParallelLoadsExample(example,name);
     if(id==='residential-ground-floor')return createResidentialPlanExample(example,name);
     if(id==='pv-conversion-interface')return createPvConversionExample(example,name);
+    if(id==='analog-io-loopback')return createAnalogLoopbackExample(example,name);
     if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
     return createSeriesCircuitExample(example,name,id==='indicator'?'lamp':'coil',id==='indicator'?'H1':'K1','contact');
