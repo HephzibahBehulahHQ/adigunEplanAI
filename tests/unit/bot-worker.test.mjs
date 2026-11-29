@@ -64,6 +64,23 @@ test("hosted help returns approved source excerpts instead of provider text", as
   });
 });
 
+test("hosted help calls the runtime fetch with its receiver", async (t) => {
+  t.mock.method(globalThis, "fetch", async function (url) {
+    assert.equal(this, globalThis);
+    assert.match(url, /supabase\.co\/auth\/v1\/user$/);
+    return Response.json({}, { status: 403 });
+  });
+  const handler = createBotHandler(help);
+  const result = await handler(
+    request(),
+    bindings(async () => {
+      throw new Error("inference must not be reached");
+    }),
+  );
+  assert.equal(result.status, 401);
+  assert.deepEqual(await result.json(), { code: "signedOut" });
+});
+
 test("hosted help rejects cross-origin, oversized, extra-data and guest requests before inference", async () => {
   let calls = 0;
   const env = bindings(async () => {

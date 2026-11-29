@@ -105,7 +105,10 @@ async function readQuestion(request) {
   }
 }
 
-export function createBotHandler(markdown, fetchUser = fetch) {
+export function createBotHandler(
+  markdown,
+  fetchUser = (url, options) => globalThis.fetch(url, options),
+) {
   const sections = markdown
     .split(/^## /m)
     .slice(1)
