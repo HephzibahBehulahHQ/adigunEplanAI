@@ -22,6 +22,7 @@ const editorExampleIds = [
   "analog-io-loopback",
   "auxiliary-din-panel",
   "dc-coil-suppression",
+  "emergency-lighting-plan",
 ];
 
 // Keep editor regression tests independent of the live account provider.
@@ -6034,7 +6035,11 @@ for (const template of ["", ...editorExampleIds]) {
         (o: { kind: string; attachments?: { start?: object; end?: object } }) =>
           o.kind === "wire" && o.attachments?.start && o.attachments?.end,
       );
-      if (template === "residential-ground-floor") {
+      if (
+        ["residential-ground-floor", "emergency-lighting-plan"].includes(
+          template,
+        )
+      ) {
         expect(originalWire).toBeUndefined();
       } else {
         expect(originalWire).toBeTruthy();

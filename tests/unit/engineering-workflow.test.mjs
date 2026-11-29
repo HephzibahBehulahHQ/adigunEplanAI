@@ -2985,6 +2985,28 @@ test("residential ground floor preserves rooms, walls and documented loads witho
   assert.match(engine.floorPanelScheduleCsv(reopened), /"624","0","0","4"/);
 });
 
+test("emergency lighting example retains its zone and measured route without inferring wiring", () => {
+  const original = engine.createExample("emergency-lighting-plan");
+  const reopened = engine.parseProject(
+    engine.serializeProject(original),
+  ).project;
+  const zone = reopened.objects.find((o) => o.id === "egress-zone");
+  assert.deepEqual(Array.from(zone.floorZone.roomIds), [
+    "egress-corridor",
+    "egress-landing",
+  ]);
+  assert.equal(zone.floorZone.boardId, "egress-DB1");
+  assert.equal(reopened.objects.filter((o) => o.kind === "wire").length, 0);
+  assert.match(
+    engine.floorCableScheduleCsv(reopened),
+    /"Emergency lighting","7100","","7100"/,
+  );
+  assert.match(
+    engine.floorPanelScheduleCsv(reopened),
+    /"Exit route lighting","1","2","12","0","0","2"/,
+  );
+});
+
 test("PV example keeps DC, AC and protective-earth terminals distinct after save", () => {
   const project = engine.createExample("pv-conversion-interface");
   const reopened = engine.parseProject(
