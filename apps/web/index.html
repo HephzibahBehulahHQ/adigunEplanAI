@@ -973,18 +973,7 @@
     notify('Place '+item.name+' · move the pointer and click the sheet · Esc to cancel.');
   }
   function placementScale(item){
-    if(!compactSchematic())return 1;
-    const definition=window.AdigunCADEngine.component(item.componentId);
-    if(!definition?.generic)return 1;
-    const pins=definition.symbol.pins;
-    if(pins.length<2)return 1;
-    let nearest=Infinity;
-    for(let i=0;i<pins.length;i++)for(let j=i+1;j<pins.length;j++){
-      const distance=Math.hypot(pins[i].x-pins[j].x,pins[i].y-pins[j].y);
-      if(distance>0)nearest=Math.min(nearest,distance);
-    }
-    const standard=['eplan-resistor','eplan-battery','eplan-capacitor','eplan-inductor','eplan-diode'].includes(item.componentId);
-    return Math.min(12,Math.max(1,(standard?120:22)/nearest));
+    return compactSchematic()?window.AdigunCADEngine.compactPlacementScale(item.componentId):1;
   }
   function newPlacedComponent(item,location,ref){
     const component=window.AdigunCADEngine.createInstance(item.componentId,location.x,location.y,ref);

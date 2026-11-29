@@ -2771,6 +2771,34 @@ test("examples are independent editable projects with complete terminal attachme
   }
 });
 
+test("compact placement sizes every registered electrical symbol from its native pin geometry", () => {
+  let enlargedVerified = 0;
+  const belowTarget = [];
+  for (const item of engine.catalog()) {
+    const definition = engine.component(item.id);
+    const scale = engine.compactPlacementScale(item.id);
+    const pins = definition.symbol.pins;
+    if (definition.connectionClass === "mechanical" || pins.length < 2) {
+      assert.equal(scale, 1, item.id);
+      continue;
+    }
+    if (!definition.generic && scale > 1) enlargedVerified++;
+    for (let i = 0; i < pins.length; i++) {
+      for (let j = 0; j < i; j++) {
+        const distance = Math.hypot(
+          pins[i].x - pins[j].x,
+          pins[i].y - pins[j].y,
+        );
+        if (distance > 0 && distance * scale < 22 - 1e-8)
+          belowTarget.push(item.id);
+      }
+    }
+  }
+  assert.ok(enlargedVerified > 0);
+  assert.deepEqual([...new Set(belowTarget)], []);
+  assert.equal(engine.compactPlacementScale("eplan-resistor"), 6);
+});
+
 test("a native branch follows its target wire after an attached terminal moves", () => {
   const left = engine.createInstance("eplan-terminal", 100, 100, "X1");
   const right = engine.createInstance("eplan-terminal", 300, 100, "X2");
