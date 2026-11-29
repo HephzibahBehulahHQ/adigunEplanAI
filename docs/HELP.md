@@ -232,7 +232,14 @@ release gate.
 
 ## Using the Adigun BOT floating window
 
-In Studio, the existing BOT launcher opens the inspector. On an empty A2
+In Studio, the existing BOT launcher opens a nonmodal floating window. Drag
+its header or use its arrow keys to move it. Drag the lower-right handle or
+focus it and use the arrow keys to resize. Use **Minimize**, **Maximize**,
+and **Restore** to change the view, or press **Escape** to close it.
+The browser remembers your last layout. On a narrow screen, the window
+uses the viewport while retaining the desktop layout for wider screens.
+
+On an empty A2
 schematic, choose **Preview Indicator circuit** or **Preview Relay control
 circuit** to see the exact terminal pairs. **Insert reviewed circuit** adds
 editable symbols and attached wires as one undo step. Dismissing the proposal
@@ -242,7 +249,7 @@ sheet. If a proposed device reference is now in use, preview again to see
 the newly assigned references. The starter circuits are local examples with
 external supply boundaries.
 
-The Studio inspector's **Live wiring review** uses the active drawing's native
+The Studio BOT's **Live wiring review** uses the active drawing's native
 connectivity checks. It updates after editing pauses and offers a shortcut to
 **Electrical Checks** for open ends or unconnected terminals. Suggestions
 appear at most once every 25 seconds and can be dismissed or paused.

@@ -131,6 +131,17 @@
   #backToOverview{display:flex;align-items:center;flex-shrink:0;white-space:nowrap;padding:4px 8px;border:1px solid #415470;border-radius:6px;background:#142439;font-size:11px}
   @media(max-width:760px){.overview-hero,.overview-cards{grid-template-columns:1fr}.overview-hero{padding:64px 0 32px}#backToOverview{font-size:10px;padding:3px 5px}}
 </style>
+<style>
+  #studioBotWindow{position:fixed;z-index:110;inset:auto;margin:0;padding:0;box-sizing:border-box;color:#dbe8f4;background:#111d2d;border:1px solid #344960;border-radius:8px;box-shadow:0 10px 32px #0008;overflow:hidden;max-width:none;max-height:none}
+  #studioBotWindow[open]{display:flex;flex-direction:column}
+  #studioBotWindow header{display:flex;align-items:center;gap:6px;min-height:42px;padding:0 8px;background:#18283b;cursor:move;touch-action:none}
+  #studioBotWindow header strong{margin-right:auto}
+  #studioBotWindow header button,#studioBotWindow .bot-resize{color:inherit;background:#20364c;border:1px solid #405871;border-radius:4px;padding:4px 6px;cursor:pointer}
+  #studioBotWindow .inspector-block{flex:1;min-height:0;overflow:auto;padding:12px 12px 24px}
+  #studioBotWindow .bot-resize{position:absolute;right:0;bottom:0;cursor:nwse-resize;touch-action:none}
+  #studioBotWindow [hidden]{display:none!important}
+  @media(max-width:640px){#studioBotWindow{border-radius:0}#studioBotWindow header{cursor:default}}
+</style>
 <script>document.documentElement.toggleAttribute('data-studio',location.hash==='#studio'||location.hash.startsWith('#studio/'));</script>
 </head>
 <body>
@@ -3545,12 +3556,78 @@
     }
     if(name==='Properties'&&state.selected){const selected=state.objects.find(function(obj){return obj.id===state.selected;});if(selected)showObject(selected);}
   }
-  function openAssistant(){
-    openInspector('Adigun BOT');
-    const engine=window.AdigunCADEngine, host=$('#inspectorContent');
-    const block=document.createElement('div');block.className='inspector-block';host.replaceChildren(block);
+  function openAssistant(trigger=document.activeElement,focusWindow=true){
+    const existing=$('#studioBotWindow');
+    if(existing?.open){
+      if(existing.dataset.mode==='minimized')existing.querySelector('[data-bot-minimize]').click();
+      existing.querySelector('header').focus();return;
+    }
+    const engine=window.AdigunCADEngine, owner=workspaceOwner;
+    const host=document.createElement('dialog');
+    host.id='studioBotWindow';host.setAttribute('aria-label','Adigun BOT');
+    const header=document.createElement('header');header.tabIndex=0;
+    const title=document.createElement('strong');title.textContent='Adigun BOT';header.append(title);
+    const block=document.createElement('div');block.className='inspector-block';
+    const resize=document.createElement('button');resize.type='button';resize.className='bot-resize';
+    resize.textContent='◢';resize.setAttribute('aria-label','Resize BOT window');
+    host.append(header,block,resize);$('#app').append(host);
+    const key='adiguneplanai.bot-window.'+(owner??'guest');
+    let geometry={x:window.innerWidth-410,y:130,w:380,h:490,mode:'normal'};
+    try{
+      const saved=JSON.parse(localStorage.getItem(key));
+      if(saved&&['x','y','w','h'].every(k=>Number.isFinite(saved[k]))&&['normal','minimized','maximized'].includes(saved.mode))
+        geometry=saved;
+    }catch{}
+    const clamp=(value,min,max)=>Math.max(min,Math.min(value,max));
+    function layout(){
+      const vw=window.innerWidth,vh=window.innerHeight;
+      const w=clamp(geometry.w,Math.min(280,vw),vw),h=clamp(geometry.h,Math.min(160,vh),vh);
+      const mobile=vw<=640,maximized=geometry.mode==='maximized',minimized=geometry.mode==='minimized';
+      if(!mobile)geometry={...geometry,w,h,x:clamp(geometry.x,0,vw-w),y:clamp(geometry.y,0,vh-h)};
+      host.dataset.mode=geometry.mode;
+      Object.assign(host.style,{left:(mobile?0:maximized?16:geometry.x)+'px',top:(mobile?(minimized?vh-44:0):maximized?16:geometry.y)+'px',
+        width:(mobile?vw:maximized?vw-32:w)+'px',height:(minimized?44:mobile?vh:maximized?vh-32:h)+'px'});
+      block.hidden=minimized;resize.hidden=mobile||minimized||maximized;
+      minimize.textContent=minimized?'Restore height':'Minimize';maximize.textContent=maximized?'Restore size':'Maximize';
+    }
+    function saveLayout(){try{localStorage.setItem(key,JSON.stringify({...geometry,open:host.open}));}catch{}}
+    function control(label,action){const button=document.createElement('button');button.type='button';button.textContent=label;button.addEventListener('click',action);header.append(button);return button;}
+    const minimize=control('Minimize',()=>{geometry.mode=geometry.mode==='minimized'?'normal':'minimized';layout();saveLayout();scheduleBotReview?.();});
+    minimize.dataset.botMinimize='';
+    const maximize=control('Maximize',()=>{geometry.mode=geometry.mode==='maximized'?'normal':'maximized';layout();saveLayout();scheduleBotReview?.();});
+    control('Close',()=>host.close());
+    function transform(element,sizing){
+      element.addEventListener('pointerdown',event=>{
+        if(event.button!==0||(event.target.closest('button')&&!sizing)||window.innerWidth<=640||geometry.mode!=='normal')return;
+        const initial={...geometry},x=event.clientX,y=event.clientY;
+        element.setPointerCapture(event.pointerId);
+        const move=event=>{
+          if(sizing){geometry.w=initial.w+event.clientX-x;geometry.h=initial.h+event.clientY-y;}
+          else{geometry.x=initial.x+event.clientX-x;geometry.y=initial.y+event.clientY-y;}
+          layout();
+        };
+        element.addEventListener('pointermove',move);
+        element.addEventListener('lostpointercapture',()=>{
+          element.removeEventListener('pointermove',move);saveLayout();
+        },{once:true});
+      });
+      element.addEventListener('keydown',event=>{
+        if(event.target!==element||window.innerWidth<=640||geometry.mode!=='normal')return;
+        const delta={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[event.key];
+        if(!delta)return;
+        event.preventDefault();event.stopPropagation();
+        geometry[sizing?'w':'x']+=delta[0];geometry[sizing?'h':'y']+=delta[1];layout();saveLayout();
+      });
+    }
+    transform(header,false);transform(resize,true);
+    host.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();host.close();}});
+    host.addEventListener('close',()=>{
+      window.removeEventListener('resize',layout);host.remove();
+      if(workspaceOwner===owner){saveLayout();if(trigger?.isConnected)trigger.focus();}
+    });
+    window.addEventListener('resize',layout);
+    host.show();layout();saveLayout();if(focusWindow)header.focus();
     const add=(tag,text,parent=block)=>{const element=document.createElement(tag);element.textContent=text;parent.append(element);return element;};
-    add('h3','Adigun BOT');
     add('p','Local schematic proposals use the native component library. External supply and protection still need engineering inputs.');
     const message=add('p','Choose a circuit to review.');message.setAttribute('role','status');
     const review=add('section','');review.setAttribute('aria-label','Live wiring review');
@@ -3559,7 +3636,7 @@
     const suggestion=add('div','',review);
     let live=true, timer, dismissed, shown;
     function updateReview(){
-      if(!live||!review.isConnected||!$('#rightPanel').classList.contains('open'))return;
+      if(!live||!review.isConnected||!host.open||block.hidden||workspaceOwner!==owner)return;
       if(state.drawing||state.pan||objectDrag||resizeDrag||terminalDrag||wireDraft||
           document.activeElement?.matches('input,textarea,[contenteditable=true]')){queueReview();return;}
       if(!state.sheet){summary.textContent='Open a drawing sheet to review its wiring.';suggestion.replaceChildren();return;}
@@ -3871,9 +3948,11 @@
   window.addEventListener('adigun-workspace-owner',event=>{
     const owner=event.detail;
     if(owner===workspaceOwner)return;
+    const initialOwner=workspaceOwner===undefined&&owner!==undefined;
     workspaceEpoch++;
     resetDcSimulation();
     closeQuickComponentProperties();
+    $('#studioBotWindow')?.close();
     for(const dialog of workspace.querySelectorAll('dialog[open]'))dialog.close();
     $('#sheetTextEditor textarea')?.blur();
     cancelComponentPlacement();clearFloorRouteDraft();cancelTerminalDrag();cancelWireDraft();
@@ -3900,6 +3979,14 @@
     if(state.sheet)setSheet(state.sheet);else showEmptyProjectSheet();
     setTool('select');applyView();updateHistoryButtons();dirty=previous?.dirty??false;
     notify(state.projectName?'Workspace draft restored.':'No active project.');
+    if(initialOwner){
+      let restore=false;
+      try{restore=Boolean(JSON.parse(localStorage.getItem('adiguneplanai.bot-window.'+(owner??'guest')))?.open);}catch{}
+      if(restore)requestAnimationFrame(()=>{
+        if(workspaceOwner===owner&&!app.inert&&document.documentElement.hasAttribute('data-studio'))
+          openAssistant($('.floating-bot'),false);
+      });
+    }
   });
   window.addEventListener('beforeunload',e=>{if(!dirty&&![...ownerWorkspaces.values()].some(item=>item.dirty))return;e.preventDefault();e.returnValue='';});
 })();</script>
