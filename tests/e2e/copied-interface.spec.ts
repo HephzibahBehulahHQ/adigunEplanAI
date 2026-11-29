@@ -18,6 +18,7 @@ const editorExampleIds = [
   "dc-voltage-divider",
   "dc-parallel-loads",
   "residential-ground-floor",
+  "pv-conversion-interface",
 ];
 
 // Keep editor regression tests independent of the live account provider.
