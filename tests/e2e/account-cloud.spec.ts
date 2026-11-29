@@ -249,6 +249,53 @@ const stored = (
     accountStorageKey(owner),
   );
 
+test("Studio BOT sends only the signed-in question and shows cited help", async ({
+  page,
+}) => {
+  await mockBackend(page);
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, JSON.stringify(value)),
+    { key: authKey, value: session(a) },
+  );
+  await page.route(
+    "**/rest/v1/rpc/adiguneplanai_has_verified_product_session",
+    (route) => route.fulfill({ json: true }),
+  );
+  let requests = 0;
+  await page.route("**/api/adigun-bot/help", async (route) => {
+    requests++;
+    const request = route.request();
+    expect(request.method()).toBe("POST");
+    expect(request.headers().authorization).toMatch(
+      /^Bearer .+\.mock-signature$/,
+    );
+    expect(request.postDataJSON()).toEqual({
+      question: "How do I draw a wire?",
+    });
+    await route.fulfill({
+      json: {
+        sources: [
+          {
+            document: "HELP.md",
+            title: "Terminal wiring",
+            excerpt:
+              "Click the starting terminal and then the destination terminal.",
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/#studio");
+  await page.locator(".floating-bot").click();
+  const bot = page.getByRole("dialog", { name: "Adigun BOT" });
+  await bot.getByText("Ask about Studio", { exact: true }).click();
+  await bot.getByLabel("Product question").fill("How do I draw a wire?");
+  await bot.getByRole("button", { name: "Find help" }).click();
+  await expect(bot.getByText("Terminal wiring", { exact: true })).toBeVisible();
+  await expect(bot.getByText("HELP.md", { exact: true })).toBeVisible();
+  expect(requests).toBe(1);
+});
+
 test("guest, A and B keep local projects and undo histories isolated; stale cloud loads cannot cross sign-out", async ({
   page,
 }) => {

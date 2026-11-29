@@ -350,6 +350,23 @@ test("BOT wiring review follows drawing changes and can be paused or dismissed",
   await expect(page.locator("#userDrawings [data-object]")).toHaveCount(1);
 });
 
+test("Studio BOT keeps hosted help behind account sign-in", async ({
+  page,
+}) => {
+  let requests = 0;
+  await page.route("**/api/adigun-bot/help", async (route) => {
+    requests++;
+    await route.abort();
+  });
+  await page.goto("/#studio");
+  await page.locator(".floating-bot").click();
+  const bot = page.getByRole("dialog", { name: "Adigun BOT" });
+  await bot.getByText("Ask about Studio", { exact: true }).click();
+  await expect(bot.getByText(/Sign in through Account/)).toBeVisible();
+  await expect(bot.getByRole("button", { name: "Find help" })).toHaveCount(0);
+  expect(requests).toBe(0);
+});
+
 test("Studio BOT moves and resizes without changing the canvas layout", async ({
   page,
 }) => {

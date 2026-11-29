@@ -43,7 +43,18 @@ for (let attempt = 0; attempt < 8; attempt++) {
     ) {
       throw new Error("Account route did not return the expected response");
     }
-    console.log(`Verified ${commit} and the account Worker route at ${origin}`);
+    const help = await request("/api/adigun-bot/help", {
+      method: "POST",
+      headers: { Origin: origin },
+    });
+    if (
+      help.status !== 401 ||
+      !help.headers.get("Cache-Control")?.includes("no-store") ||
+      (await help.json()).code !== "signedOut"
+    ) {
+      throw new Error("Hosted help did not reject an unauthenticated request");
+    }
+    console.log(`Verified ${commit}, account and hosted help at ${origin}`);
     break;
   } catch (error) {
     if (attempt === 7) throw error;

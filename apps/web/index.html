@@ -3570,7 +3570,9 @@
     const block=document.createElement('div');block.className='inspector-block';
     const resize=document.createElement('button');resize.type='button';resize.className='bot-resize';
     resize.textContent='◢';resize.setAttribute('aria-label','Resize BOT window');
+    const help=document.createElement('div');block.append(help);
     host.append(header,block,resize);$('#app').append(host);
+    const publishHelp=target=>window.dispatchEvent(new CustomEvent('adigun-studio-bot-help',{detail:target}));
     const key='adiguneplanai.bot-window.'+(owner??'guest');
     let geometry={x:window.innerWidth-410,y:130,w:380,h:490,mode:'normal'};
     try{
@@ -3622,12 +3624,12 @@
     transform(header,false);transform(resize,true);
     host.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();host.close();}});
     host.addEventListener('close',()=>{
-      window.removeEventListener('resize',layout);host.remove();
+      window.removeEventListener('resize',layout);publishHelp(null);host.remove();
       if(workspaceOwner===owner){saveLayout();if(trigger?.isConnected)trigger.focus();}
     });
     window.addEventListener('resize',layout);
     const previouslyFocused=document.activeElement;
-    host.show();layout();saveLayout();
+    host.show();layout();saveLayout();publishHelp(help);
     if(focusWindow)header.focus();
     else if(previouslyFocused===document.body)document.activeElement?.blur();
     else previouslyFocused?.focus({preventScroll:true});
