@@ -2771,6 +2771,46 @@ test("examples are independent editable projects with complete terminal attachme
   }
 });
 
+test("native DC analysis solves a series circuit and rejects missing resistor settings", () => {
+  const battery = engine.createInstance("eplan-battery", 100, 100, "U1");
+  const first = engine.createInstance("eplan-resistor", 300, 200, "R1");
+  const second = engine.createInstance("eplan-resistor", 500, 200, "R2");
+  battery.properties.voltageV = 5;
+  first.properties.resistanceOhm = 400;
+  second.properties.resistanceOhm = 600;
+  const connect = (from, pinA, to, pinB, id, lane) => {
+    const start = engine.worldPins(from).find((pin) => pin.id === pinA);
+    const end = engine.worldPins(to).find((pin) => pin.id === pinB);
+    return {
+      id,
+      kind: "wire",
+      x1: start.x,
+      y1: start.y,
+      x2: end.x,
+      y2: end.y,
+      ...(lane === undefined ? {} : { route: { axis: "y", coordinate: lane } }),
+      attachments: {
+        start: { instanceId: from.id, pinId: pinA },
+        end: { instanceId: to.id, pinId: pinB },
+      },
+    };
+  };
+  const objects = [
+    battery,
+    first,
+    second,
+    connect(battery, "positive", first, "1", "dc-positive", 200),
+    connect(first, "2", second, "1", "dc-middle"),
+    connect(second, "2", battery, "negative", "dc-return", 70),
+  ];
+  const result = engine.dcOperatingPoint(objects);
+  assert.ok(Math.abs(result.sourceCurrent - 0.005) < 1e-12);
+  assert.ok(Math.abs(result.branches[0].volts - 2) < 1e-12);
+  assert.ok(Math.abs(result.branches[1].volts - 3) < 1e-12);
+  second.properties.resistanceOhm = null;
+  assert.throws(() => engine.dcOperatingPoint(objects), /positive resistance/);
+});
+
 test("workshop example preserves floor scales, loads and riser through native save", () => {
   const original = engine.createExample("two-floor-workshop");
   assert.equal(original.activeSheet, null);

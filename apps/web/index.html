@@ -93,6 +93,23 @@
   #quickComponentProperties .property-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 7px}
   #quickComponentProperties input{min-width:0;width:100%}
   #quickComponentProperties button{border:1px solid #41607c;border-radius:4px;background:#182d42;color:inherit;padding:4px 8px}
+  .studio-canvas-hud{display:none}
+  #app:has(#workspace.maximized){grid-template-rows:0 0 minmax(0,1fr) 0;min-height:0}
+  #app:has(#workspace.maximized)>.topbar,#app:has(#workspace.maximized)>.toolbar{visibility:hidden}
+  #workspace.maximized{grid-template-columns:minmax(0,1fr)}
+  #workspace.maximized>.rail,#workspace.maximized>.sidepanel,#workspace.maximized .editor-tabs{display:none}
+  #workspace.maximized>.editor{grid-template-rows:minmax(0,1fr)}
+  #app:has(#workspace.maximized)>.canvas-status{position:fixed;left:10px;top:10px;right:auto;z-index:40;max-width:min(57vw,630px);height:30px;gap:6px;padding:0;background:transparent;pointer-events:none}
+  #app:has(#workspace.maximized)>.canvas-status :is(#statusText,.status-chip,#coordinates){max-height:28px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 7px;border:1px solid #405872;border-radius:18px;background:#102338;color:#edf6ff}
+  #app:has(#workspace.maximized)>.canvas-status :is(.grow,.ready-dot){display:none}
+  #app:has(#workspace.maximized)>.canvas-status button{pointer-events:auto}
+  #app:has(#workspace.maximized)>.studio-canvas-hud{display:flex;position:fixed;right:10px;top:10px;z-index:45;gap:4px;pointer-events:none}
+  #app:has(#workspace.maximized)>.studio-part-dock{top:auto;right:auto;bottom:14px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);max-height:76px}
+  #app:has(#workspace.maximized)>.studio-simulation{top:auto;bottom:14px;align-items:flex-end}
+  .studio-simulation output{max-width:min(240px,38vw);max-height:56px;overflow:auto;padding:5px 7px;border-radius:5px;background:#102338;color:#edf6ff;pointer-events:auto}
+  @media(max-width:700px){#app:has(#workspace.maximized)>.studio-part-dock{bottom:58px}}
+  .studio-canvas-hud button{display:grid;place-items:center;min-width:32px;padding:6px;white-space:nowrap;border:1px solid #405872;border-radius:6px;background:#102338;color:#edf6ff;pointer-events:auto}
+  .studio-canvas-hud svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.5}
   #studioOverview{position:relative;isolation:isolate;min-height:100vh;background:#080b15;color:#edf4ff;font-family:system-ui,sans-serif}
   #studioTelemetry{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1}
   #studioOverview a,#backToOverview{color:inherit;text-decoration:none}
@@ -194,6 +211,23 @@
     <aside class="rail right" aria-label="Inspector tools"><button data-tip="Properties" aria-label="Properties" aria-pressed="false" data-inspector="Properties"><svg><use href="#i-list"/></svg></button><button data-tip="Electrical checks" aria-label="Electrical checks" aria-pressed="false" data-inspector="Electrical checks"><svg><use href="#i-check"/></svg></button><button data-tip="Layers and visibility" aria-label="Layers and visibility" aria-pressed="false" data-inspector="Layers and visibility"><svg><use href="#i-layers"/></svg></button><button data-tip="Bill of materials" aria-label="Bill of materials" aria-pressed="false" data-inspector="Bill of materials"><svg><use href="#i-file"/></svg></button><div class="rail-spacer"></div><button data-tip="Adigun BOT service status" aria-label="Adigun BOT service status" data-action="assistant"><svg><use href="#i-bot"/></svg></button></aside>
   </div>
   <footer class="canvas-status"><span class="ready-dot" aria-hidden="true"></span><span id="statusText">Ready · browser-local workspace</span><span class="grow"></span><span class="desktop-only" id="coordinates"></span><span class="status-chip desktop-only" id="gridStatus"></span><button class="status-chip" id="zoomValue" aria-label="Current zoom" aria-haspopup="true" aria-expanded="false" title="Choose zoom level">100%</button><div id="zoomMenu" class="zoom-menu" hidden role="menu" aria-label="Zoom presets"><button data-zoom-preset="10">10%</button><button data-zoom-preset="20">20%</button><button data-zoom-preset="50">50%</button><button data-zoom-preset="100">100%</button><button data-zoom-preset="150">150%</button><button data-zoom-preset="250">250%</button><button data-zoom-preset="fit">Fit sheet</button></div><span class="desktop-only" id="sheetStatus"></span></footer>
+  <div class="studio-canvas-hud" role="toolbar" aria-label="Canvas shortcuts">
+    <button type="button" data-action="assistant" aria-label="Canvas help" title="Canvas help"><svg><use href="#i-bot"/></svg></button>
+    <button type="button" data-action="fit" aria-label="Fit to Screen" title="Fit to Screen"><svg><use href="#i-fit"/></svg></button>
+    <button type="button" id="canvasAccount" aria-label="Canvas settings and account" title="Canvas settings and account">⚙</button>
+    <button type="button" data-action="maximize" aria-label="Restore full workstation" title="Restore full workstation">↗</button>
+  </div>
+  <div class="studio-canvas-hud studio-part-dock" role="toolbar" aria-label="Canvas component palette">
+    <button type="button" data-hud-symbol="eplan-terminal">Terminal</button>
+    <button type="button" data-hud-symbol="eplan-resistor">Resistor</button>
+    <button type="button" data-hud-symbol="eplan-battery">Battery</button>
+    <button type="button" data-action="symbol-picker">Library</button>
+  </div>
+  <div class="studio-canvas-hud studio-simulation" role="toolbar" aria-label="DC simulation controls">
+    <output id="dcSimulationResult" aria-label="DC simulation result" hidden></output>
+    <button type="button" id="dcSimulationRun" aria-label="Run DC simulation">Run</button>
+    <button type="button" id="dcSimulationReset" aria-label="Reset DC simulation">Reset</button>
+  </div>
 </main>
 <div id="eplan-account-root"></div>
 <script type="module" src="./src/studioOverview.ts"></script>
@@ -246,8 +280,32 @@
   });
   const menuCommands=[['Horizontal Line','draw-horizontal',''],['Vertical Line','draw-vertical',''],['Junction','draw-junction',''],['Trim','draw-trim',''],['Extend','draw-extend',''],['Offset','offset',''],['Align','align-left',''],['Distribute','distribute-horizontal',''],['Rotate 90°','rotate-selection',''],['Mirror','mirror',''],['Show Print Frame','show-print-frame',''],['Electrical Checks','checks',''],['Draw mounting plate','draw-mounting-plate',''],['Draw DIN rail','draw-din-rail',''],['Draw cable duct','draw-cable-duct',''],['Draw terminal rail','draw-terminal-rail',''],['Draw panel door','draw-panel-door',''],['Draw panel compartment','draw-panel-compartment',''],['Preview panel in 3D','preview-panel-3d',''],['Engineering calculations','engineering-calculations',''],['Import SVG or DXF floor plan','import-floor-plan',''],['Draw room outline','draw-room',''],['Draw electrical zone','draw-electrical-zone',''],['Draw distribution zone','draw-distribution-zone',''],['Draw electrical zone polygon','draw-electrical-zone-polygon',''],['Draw distribution zone polygon','draw-distribution-zone-polygon',''],['Draw floor cable route','draw-floor-route',''],['Export room equipment schedule','export-room-equipment',''],['Export floor circuit schedule','export-floor-circuits',''],['Export floor cable schedule','export-floor-cables',''],['Export building protection review','export-building-protection',''],['Export floor panel schedule','export-floor-panels',''],['Export floor protective earth schedule','export-floor-pe',''],['Export selected riser elevation','export-riser-elevation',''],['Export building riser diagram','export-building-risers',''],['Export selected board single-line','export-board-single-line',''],['Draw wall','draw-wall',''],['Draw dimension line','draw-dimension',''],['Save project locally','save','Ctrl S'],['Open SVG drawing','open','Ctrl O'],['Export complete drawing as SVG','export-svg',''],['Export complete drawing as PNG','export-png',''],['Export drawing geometry as DXF','export-dxf',''],['Export drawing register CSV','export-drawing-register',''],['Export revision register CSV','export-revision-register',''],['Export selection as SVG','export-selection-svg',''],['Export print frame as SVG','export-frame-svg',''],['Print drawing','print','Ctrl P'],['Fit drawing to view','fit','F'],['Fit selection','fit-selection',''],['Fit print frame','fit-frame',''],['Go to drawing origin','go-to-origin',''],['Toggle dark drawing paper','theme',''],['Toggle compact canvas','maximize',''],['Insert electrical symbol','symbol-picker','S'],['Show object properties','inspector',''],['Adigun BOT service status','assistant','']];
   function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.classList.remove('show'),2600);status.textContent=message;}
-  let scheduleBotReview,lastBotSuggestion=0;
-  function persist(){if(!initializing)dirty=true;const preview=$('[data-panel-body-preview]');if(preview)renderPanelBodyPreview(preview);scheduleBotReview?.();}
+  let scheduleBotReview,lastBotSuggestion=0,dcRunning=false,dcTimer;
+  function persist(){if(!initializing)dirty=true;const preview=$('[data-panel-body-preview]');if(preview)renderPanelBodyPreview(preview);scheduleBotReview?.();scheduleDcSimulation();}
+  function setDcRunning(running){
+    dcRunning=running;
+    const button=$('#dcSimulationRun');button.textContent=running?'Stop':'Run';
+    button.setAttribute('aria-label',running?'Stop DC simulation':'Run DC simulation');
+    if(running)scheduleDcSimulation();else clearTimeout(dcTimer);
+  }
+  function resetDcSimulation(){
+    setDcRunning(false);const result=$('#dcSimulationResult');result.replaceChildren();result.hidden=true;
+  }
+  function scheduleDcSimulation(){
+    if(!dcRunning)return;
+    clearTimeout(dcTimer);
+    dcTimer=setTimeout(()=>{
+      const result=$('#dcSimulationResult');
+      result.hidden=false;
+      try{
+        if(!state.sheet)throw new Error('Open a schematic before running DC simulation.');
+        const {voltage,sourceCurrent,branches}=window.AdigunCADEngine.dcOperatingPoint(state.objects);
+        const format=value=>Number(value.toPrecision(5));
+        result.textContent=format(voltage)+' V · '+format(sourceCurrent*1000)+' mA source · '+
+          branches.map(branch=>branch.ref+' '+format(branch.volts)+' V / '+format(branch.amps*1000)+' mA').join(' · ');
+      }catch(error){result.textContent=error.message;}
+    },120);
+  }
   function setZoom(value){state.zoom=Math.max(10,Math.min(500,Math.round(value/5)*5));$('#zoomValue').textContent=`${state.zoom}%`;const scale=100/state.zoom;const w=1200*scale,h=760*scale,cx=state.view.x+state.view.w/2,cy=state.view.y+state.view.h/2;state.view={x:cx-w/2,y:cy-h/2,w,h};applyView();persist();}
   function setDrawingViewport(svg,{x,y,w,h}){
     svg.setAttribute("viewBox",[x,y,w,h].join(" "));
@@ -393,8 +451,10 @@
   function undo(){if(!state.undo.length)return;state.redo.push(drawingHistorySnapshot());restoreDrawingHistory(state.undo.pop());renderObjects();refreshSelectedProperties();updateHistoryButtons();persist();notify('Drawing command undone.');}
   function redo(){if(!state.redo.length)return;state.undo.push(drawingHistorySnapshot());restoreDrawingHistory(state.redo.pop());renderObjects();refreshSelectedProperties();updateHistoryButtons();persist();notify('Drawing command restored.');}
   const defaultDrafting={units:'du',minor:10,major:10,snap:2.5};
+  function compactSchematic(){return workspace.classList.contains('maximized')&&(!activeDraftingSheet()?.drafting||activeDraftingSheet().drafting.units==='du');}
   function draftingSettings(){
-    return state.sheets.find(sheet=>sheet.id===state.sheet)?.drafting||defaultDrafting;
+    const settings=state.sheets.find(sheet=>sheet.id===state.sheet)?.drafting||defaultDrafting;
+    return settings.units==='du'&&workspace.classList.contains('maximized')?{...settings,minor:10,major:20,snap:20}:settings;
   }
   let guideDraft=null;
   function activeDraftingSheet(){return state.sheets.find(sheet=>sheet.id===state.sheet);}
@@ -506,6 +566,7 @@
     minorGrid.querySelector('path').setAttribute('d','M'+minor+' 0H0V'+minor);
     const showMinor=state.grid&&minor<major&&minor*scale>=6;
     $('#viewportMinorGrid').setAttribute('display',showMinor?'inline':'none');
+    $('#viewportMinorGrid').setAttribute('opacity',String(Math.max(0,Math.min(1,(minor*scale-6)/6))));
     const units=draftingSettings().units,sheet=activeDraftingSheet();
     const gridLabel=state.grid?'Grid: '+displayCoordinate(showMinor?minor:spacing)+' '+units:'Grid off';
     $('#gridStatus').textContent=gridLabel;
@@ -652,6 +713,7 @@
   }
   function snapObjectPoint(point){
     const step=draftingSettings().snap;
+    if(compactSchematic())return {x:Math.round(point.x/step)*step,y:Math.round(point.y/step)*step};
     return snapToGuides(point,state.snap?{x:Math.round(point.x/step)*step,y:Math.round(point.y/step)*step}:point);
   }
   function makeObj(kind,x,y,extra={}){const id=`obj-${Date.now()}-${Math.random().toString(36).slice(2,7)}`;return{id,kind,x,y,rotation:0,...extra};}
@@ -770,7 +832,7 @@
   function updateDraggedDrawing(point,snap){
     const drag=objectDrag;
     const proposed={x:drag.origin.x+point.x-drag.pointerStart.x,y:drag.origin.y+point.y-drag.pointerStart.y};
-    let location=snap?snapObjectPoint(proposed):proposed;
+    let location=snap||compactSchematic()?snapObjectPoint(proposed):proposed;
     if(state.ortho)location=orthogonalPoint(drag.origin,location);
     const dx=location.x-drag.origin.x,dy=location.y-drag.origin.y;
     if(Math.abs(dx-drag.dx)<=1e-6&&Math.abs(dy-drag.dy)<=1e-6)return;
@@ -905,19 +967,39 @@
     setTool('component-placement');
     notify('Place '+item.name+' · move the pointer and click the sheet · Esc to cancel.');
   }
+  function placementScale(item){
+    if(!compactSchematic())return 1;
+    const definition=window.AdigunCADEngine.component(item.componentId);
+    if(!definition?.generic)return 1;
+    const pins=definition.symbol.pins;
+    if(pins.length<2)return 1;
+    let nearest=Infinity;
+    for(let i=0;i<pins.length;i++)for(let j=i+1;j<pins.length;j++){
+      const distance=Math.hypot(pins[i].x-pins[j].x,pins[i].y-pins[j].y);
+      if(distance>0)nearest=Math.min(nearest,distance);
+    }
+    const standard=['eplan-resistor','eplan-battery','eplan-capacitor','eplan-inductor','eplan-diode'].includes(item.componentId);
+    return Math.min(12,Math.max(1,(standard?120:22)/nearest));
+  }
+  function newPlacedComponent(item,location,ref){
+    const component=window.AdigunCADEngine.createInstance(item.componentId,location.x,location.y,ref);
+    const scale=placementScale(item);
+    if(scale!==1)component.displayScale=scale;
+    return component;
+  }
   function updatePlacementPreview(point){
     const id=state.pendingComponentId,item=symbolById.get(id);
     if(!item)return;
     const location=snapObjectPoint(point);
     if(!placementPreview){
       const ref=window.AdigunCADEngine.nextReference(collectProjectObjects(),item.tag);
-      const preview=window.AdigunCADEngine.createInstance(item.componentId,location.x,location.y,ref);
+      const preview=newPlacedComponent(item,location,ref);
       placementPreview=buildCatalogGlyph(preview,item,state.strokeColor,1.8);
       placementPreview.removeAttribute('data-object');
       placementPreview.setAttribute('opacity','0.55');
       placementPreview.dataset.componentPlacementPreview='';
       drawing.append(placementPreview);
-    }else placementPreview.setAttribute('transform','translate('+location.x+' '+location.y+')');
+    }else placementPreview.setAttribute('transform','translate('+location.x+' '+location.y+') scale('+placementScale(item)+')');
     const blocked=componentPlacementBlocked(item);
     placementPreview.setAttribute('stroke',blocked?'#b91c1c':state.strokeColor);
     return blocked;
@@ -1003,7 +1085,7 @@
     state.pendingComponentId=null;
     if(placementPreview){placementPreview.remove();placementPreview=null;}
     pushUndo();
-    const placed=window.AdigunCADEngine.createInstance(item.componentId,location.x,location.y,ref);
+    const placed=newPlacedComponent(item,location,ref);
     state.objects.push(placed);
     setSelection([placed.id],false);
     state.tool='select';
@@ -2191,7 +2273,7 @@
     const field=event.target.closest('[data-component-geometry]');if(!field)return;
     const obj=state.objects.find(function(item){return item.id===field.dataset.objectId;});if(!obj||obj.locked)return;
     const property=field.dataset.componentGeometry,value=Number(field.value);
-    if(!field.value||!(property==='displayScale'?Number.isFinite(value)&&value>=0.25&&value<=4:[0,90,180,270].includes(value))){showObject(obj);return;}
+    if(!field.value||!(property==='displayScale'?Number.isFinite(value)&&value>=0.25&&value<=12:[0,90,180,270].includes(value))){showObject(obj);return;}
     if(value===(obj[property]??(property==='displayScale'?1:0)))return;
     const engine=window.AdigunCADEngine,oldPins=engine.worldPins(obj);
     pushUndo();obj[property]=value;remapConnectedWireEnds(oldPins,engine.worldPins(obj));renderObjects();persist();refreshSelectedProperties();
@@ -2277,7 +2359,7 @@
   });
   function componentInstanceFields(obj,def){
     const labels={resistanceOhm:'Resistance (Ω)',voltageV:'Voltage (V)',activePowerW:'Active power (W)',demandFactor:'Demand factor (0–1)',legend:'Legend',channelCurrentA:'Channel current (A)',overloadSettingA:'Overload setting (A)',delaySeconds:'Transition time (s)',processPoint:'Process point',risingPressureBar:'Rising pressure (bar)',fallingPressureBar:'Falling pressure (bar)',thresholdDesignNote:'Threshold design note',terminalStrip:'Terminal strip',position:'Position',marking:'Marking',comment:'Comment',sensingTarget:'Sensing target',signalConfigurationNote:'Signal configuration note'};
-    return equipmentRoomField(obj,def)+equipmentCircuitFields(obj,def)+'<label class="property-row"><span>Drawing scale</span><input type="number" min="0.25" max="4" step="0.05" data-component-geometry="displayScale" data-object-id="'+escapeHtml(obj.id)+'" value="'+(obj.displayScale||1)+'"'+(obj.locked?' disabled':'')+'></label>'
+    return equipmentRoomField(obj,def)+equipmentCircuitFields(obj,def)+'<label class="property-row"><span>Drawing scale</span><input type="number" min="0.25" max="12" step="0.05" data-component-geometry="displayScale" data-object-id="'+escapeHtml(obj.id)+'" value="'+(obj.displayScale||1)+'"'+(obj.locked?' disabled':'')+'></label>'
       +'<label class="property-row"><span>Drawing rotation</span><select data-component-geometry="rotation" data-object-id="'+escapeHtml(obj.id)+'"'+(obj.locked?' disabled':'')+'>'+[0,90,180,270].map(function(angle){return '<option value="'+angle+'"'+(obj.rotation===angle?' selected':'')+'>'+angle+'°</option>';}).join('')+'</select></label>'
       +'<label class="property-row"><span>Component label</span><input data-component-displayname="'+escapeHtml(obj.id)+'" maxlength="80" value="'+escapeHtml(obj.displayName||'')+'"></label>'+Object.keys(def.instanceProperties).map(function(name){const rule=def.instanceProperties[name],value=obj.properties[name];return '<label class="property-row"><span>'+escapeHtml(labels[name]||name)+'</span><input class="component-edit" data-component-property="'+escapeHtml(name)+'" data-component-object="'+escapeHtml(obj.id)+'" '+(rule.type==='number'?'type="number" step="'+(rule.integer?'1':'any')+'" min="'+rule.minimum+'" max="'+rule.maximum+'"':'maxlength="'+rule.maximumLength+'"')+' value="'+escapeHtml(value==null?'':value)+'"></label>';}).join('')
       +'<label class="property-row"><span>Replacement component</span><select aria-label="Replacement component" data-replacement-for="'+escapeHtml(obj.id)+'">'+window.AdigunCADEngine.catalog().map(function(item){return '<option value="'+escapeHtml(item.id)+'"'+(item.id===obj.componentId?' selected':'')+'>'+escapeHtml(item.name)+'</option>';}).join('')+'</select></label>'
@@ -2389,7 +2471,7 @@
     const conductor=hit&&state.objects.find(object=>object.id===hit.dataset.object&&object.kind==='wire');
     const junction=!terminal&&state.osnap&&conductor&&nearestWireSegment(point,conductor,8/scale);
     if(junction)return junction;
-    const destination=snapToGuides(point),origin=wireDraft?.bends.at(-1)||wireDraft?.start||terminalDrag?.start;
+    const destination=compactSchematic()?snapObjectPoint(point):snapToGuides(point),origin=wireDraft?.bends.at(-1)||wireDraft?.start||terminalDrag?.start;
     return terminal||(state.ortho&&origin?orthogonalPoint(origin,destination):destination);
   }
   function beginTerminalDrag(event,start){
@@ -2439,7 +2521,7 @@
     const {start,bends,verticalFirst}=wireDraft;
     wireDraft.point=point;
     const lane=verticalFirst&&!bends.length?{axis:'y',coordinate:point.y}:undefined;
-    const route=window.AdigunCADEngine.wireRoute({x1:start.x,y1:start.y,x2:point.x,y2:point.y,route:lane,waypoints:bends.length?bends:undefined});
+    const route=window.AdigunCADEngine.wireRoute({x1:start.x,y1:start.y,x2:point.x,y2:point.y,route:lane,orthogonalWaypoints:compactSchematic(),waypoints:bends.length?bends:undefined});
     wireDraft.preview.setAttribute('d',route.map(function(p,index){return (index?'L':'M')+p.x+' '+p.y;}).join(' '));
   }
   function beginWireDraft(start,bends=[]){
@@ -2478,7 +2560,10 @@
   function commitWire(anchor,end,bends=[],route){
     pushUndo();
     const wire=makeStyledObject('wire',anchor,end);
-    if(bends.length)wire.waypoints=bends.map(function(p){return{x:p.x,y:p.y};});
+    if(bends.length){
+      wire.waypoints=bends.map(function(p){return{x:p.x,y:p.y};});
+      if(compactSchematic())wire.orthogonalWaypoints=true;
+    }
     else if(route)wire.route=route;
     window.AdigunCADEngine.attachWire(wire,anchor,end);
     if(end.junctionWireId)wire.junctionWireId=end.junctionWireId;
@@ -3584,8 +3669,9 @@
     search.addEventListener('input',render);category.addEventListener('change',render);
     render();$('#symbolsDialog').showModal();search.focus();
   }
-  function createPalette(){const list=$('#commandList');list.replaceChildren();for(const [name,action,key]of menuCommands){const b=document.createElement('button');b.className='command-item';b.dataset.search=name.toLowerCase();b.innerHTML=`<span>⌘</span><span>${name}</span>${key?`<kbd>${key}</kbd>`:''}`;b.addEventListener('click',()=>{if(action==='symbol-picker')openSymbolPicker();else if(action==='inspector')openInspector('Properties');else if(action==='maximize')workspace.classList.toggle('maximized');else runAction(action);$('#commands').close();});list.append(b);}}
-  function runAction(action){switch(action){case'copy-drawing':if(state.selected)copyObject(state.selected);else notify('Select drawing objects before copying.');break;case'paste-drawing':pasteObject();break;case'draw-horizontal':setTool('line-horizontal');break;case'draw-vertical':setTool('line-vertical');break;case'draw-junction':setTool('junction');break;case'draw-trim':setTool('trim');break;case'draw-extend':setTool('extend');break;case'checks':openInspector('Electrical checks');break;case'offset':offsetSelectedLine();break;case'mirror':mirrorSelected();break;case'show-print-frame':{const field=$('[data-show-print-frame]');if(!state.sheet||!field){notify('Open a sheet to show its print frame.');break;}field.click();break;}case'align-left':alignSelection('left');break;case'distribute-horizontal':distributeSelection('horizontal');break;case'rotate-selection':if(state.selected)rotateObject(state.selected);else notify('Select an object to rotate.');break;case'draw-mounting-plate':case'draw-din-rail':case'draw-cable-duct':case'draw-terminal-rail':case'draw-panel-door':case'draw-panel-compartment':if(!state.objects.some(item=>item.kind==='panel-placement')){notify('Open a sheet with linked panel placements first.');break;}setTool(action.slice(5));notify('Drag between opposite corners of the panel structure.');break;case'preview-panel-3d':openInspector('Panel 3D envelopes');break;case'engineering-calculations':openInspector('Engineering calculations');break;case'import-floor-plan':if(activeDraftingSheet()?.floorPlan)$('#floorPlanImportFile').click();else notify('Open a building floor plan before importing geometry.');break;case'draw-floor-route':if(!activeDraftingSheet()?.floorPlan){notify('Open a floor plan to draw a cable route.');break;}setTool('floor-route');notify('Click route corners. Enter finishes the route; Escape cancels.');break;case'export-building-risers':exportFloorSvg('building-riser-diagram','buildingRiserDiagramSvg',state.sheet);break;case'export-riser-elevation':exportFloorSvg('riser-elevation','floorRiserElevationSvg');break;case'export-board-single-line':exportFloorSvg('board-single-line','floorBoardSingleLineSvg');break;case'export-floor-pe':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-protective-earth');else notify('Create a building floor plan to export protective earth attachments.');break;case'export-floor-panels':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-panel');else notify('Create a building floor plan to export distribution panels.');break;case'export-building-protection':void exportBuildingProtection();break;case'export-floor-cables':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-cable');else notify('Create a building floor plan to export cable routes.');break;case'export-floor-circuits':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-circuit');else notify('Create a building floor plan to export circuits.');break;case'export-room-equipment':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('room-equipment');else notify('Create a building floor plan to export room equipment.');break;case'draw-dimension':setTool('dimension');notify('Drag between the two points to measure.');break;case'draw-wall':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a wall.');break;}setTool('wall');notify('Drag from the start to the end of the wall.');break;case'draw-electrical-zone-polygon':case'draw-distribution-zone-polygon':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a zone.');break;}setTool(action.slice(5));notify('Click zone corners. Enter closes the boundary; Escape cancels.');break;case'draw-electrical-zone':case'draw-distribution-zone':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a zone.');break;}setTool(action.slice(5));notify('Drag between opposite corners of the zone.');break;case'draw-room':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a room.');break;}setTool('room');notify('Drag between opposite corners of the room.');break;case'save':saveLocal();break;case'open':$('#openFile').click();break;case'print':printDrawing();break;case'undo':undo();break;case'redo':redo();break;case'fit':case'fit-selection':case'fit-frame':fitDrawingView(action);break;case'go-to-origin':state.view={...state.view,x:-state.view.w/2,y:-state.view.h/2};applyView();persist();notify('Drawing origin centered.');break;case'zoom-in':setZoom(state.zoom+10);break;case'zoom-out':setZoom(state.zoom-10);break;case'theme':state.theme=state.theme==='light'?'dark':'light';wrap.classList.toggle('dark-paper',state.theme==='dark');$('#drawing').style.background=state.theme==='dark'?'#17202a':'#fff';persist();notify(`Drawing paper set to ${state.theme} mode.`);break;case'maximize':workspace.classList.toggle('maximized');break;case'export-png':void exportDrawingPng();break;case'export-dxf':exportDrawingDxf();break;case'export-drawing-register':case'export-revision-register':if(state.sheets.length)exportProjectRegisterCsv(action.split('-')[1]);else notify('Add a project sheet before exporting registers.');break;case'export-svg':case'export-selection-svg':case'export-frame-svg':exportSvg(action);break;case'assistant':openAssistant();break;case'symbol-picker':openSymbolPicker();break;case'settings':openInspector('Workspace settings');break;case'new':$('#projectTemplate').value='';$('#projectTemplate').dispatchEvent(new Event('change'));$('#newProjectName').value='New Project';$('#newProjectDialog').showModal();break;case'palette':toggleColorPalette();break;case'fill-toggle':state.fillEnabled=!state.fillEnabled;if(state.selected){const obj=state.objects.find(o=>o.id===state.selected);if(obj&&['rect','circle','ellipse','triangle'].includes(obj.kind))obj.fill=state.fillEnabled?state.fillColor:'none';}$('#fillEnabledTool').setAttribute('aria-pressed',String(state.fillEnabled));$('#paletteFillEnabled').checked=state.fillEnabled;renderObjects();persist();notify(state.fillEnabled?'Shape fill enabled.':'Shape fill disabled.');break;}}
+  function toggleCompactCanvas(){workspace.classList.toggle('maximized');requestAnimationFrame(applyView);}
+  function createPalette(){const list=$('#commandList');list.replaceChildren();for(const [name,action,key]of menuCommands){const b=document.createElement('button');b.className='command-item';b.dataset.search=name.toLowerCase();b.innerHTML=`<span>⌘</span><span>${name}</span>${key?`<kbd>${key}</kbd>`:''}`;b.addEventListener('click',()=>{if(action==='symbol-picker')openSymbolPicker();else if(action==='inspector')openInspector('Properties');else if(action==='maximize')toggleCompactCanvas();else runAction(action);$('#commands').close();});list.append(b);}}
+  function runAction(action){switch(action){case'copy-drawing':if(state.selected)copyObject(state.selected);else notify('Select drawing objects before copying.');break;case'paste-drawing':pasteObject();break;case'draw-horizontal':setTool('line-horizontal');break;case'draw-vertical':setTool('line-vertical');break;case'draw-junction':setTool('junction');break;case'draw-trim':setTool('trim');break;case'draw-extend':setTool('extend');break;case'checks':openInspector('Electrical checks');break;case'offset':offsetSelectedLine();break;case'mirror':mirrorSelected();break;case'show-print-frame':{const field=$('[data-show-print-frame]');if(!state.sheet||!field){notify('Open a sheet to show its print frame.');break;}field.click();break;}case'align-left':alignSelection('left');break;case'distribute-horizontal':distributeSelection('horizontal');break;case'rotate-selection':if(state.selected)rotateObject(state.selected);else notify('Select an object to rotate.');break;case'draw-mounting-plate':case'draw-din-rail':case'draw-cable-duct':case'draw-terminal-rail':case'draw-panel-door':case'draw-panel-compartment':if(!state.objects.some(item=>item.kind==='panel-placement')){notify('Open a sheet with linked panel placements first.');break;}setTool(action.slice(5));notify('Drag between opposite corners of the panel structure.');break;case'preview-panel-3d':openInspector('Panel 3D envelopes');break;case'engineering-calculations':openInspector('Engineering calculations');break;case'import-floor-plan':if(activeDraftingSheet()?.floorPlan)$('#floorPlanImportFile').click();else notify('Open a building floor plan before importing geometry.');break;case'draw-floor-route':if(!activeDraftingSheet()?.floorPlan){notify('Open a floor plan to draw a cable route.');break;}setTool('floor-route');notify('Click route corners. Enter finishes the route; Escape cancels.');break;case'export-building-risers':exportFloorSvg('building-riser-diagram','buildingRiserDiagramSvg',state.sheet);break;case'export-riser-elevation':exportFloorSvg('riser-elevation','floorRiserElevationSvg');break;case'export-board-single-line':exportFloorSvg('board-single-line','floorBoardSingleLineSvg');break;case'export-floor-pe':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-protective-earth');else notify('Create a building floor plan to export protective earth attachments.');break;case'export-floor-panels':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-panel');else notify('Create a building floor plan to export distribution panels.');break;case'export-building-protection':void exportBuildingProtection();break;case'export-floor-cables':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-cable');else notify('Create a building floor plan to export cable routes.');break;case'export-floor-circuits':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-circuit');else notify('Create a building floor plan to export circuits.');break;case'export-room-equipment':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('room-equipment');else notify('Create a building floor plan to export room equipment.');break;case'draw-dimension':setTool('dimension');notify('Drag between the two points to measure.');break;case'draw-wall':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a wall.');break;}setTool('wall');notify('Drag from the start to the end of the wall.');break;case'draw-electrical-zone-polygon':case'draw-distribution-zone-polygon':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a zone.');break;}setTool(action.slice(5));notify('Click zone corners. Enter closes the boundary; Escape cancels.');break;case'draw-electrical-zone':case'draw-distribution-zone':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a zone.');break;}setTool(action.slice(5));notify('Drag between opposite corners of the zone.');break;case'draw-room':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a room.');break;}setTool('room');notify('Drag between opposite corners of the room.');break;case'save':saveLocal();break;case'open':$('#openFile').click();break;case'print':printDrawing();break;case'undo':undo();break;case'redo':redo();break;case'fit':case'fit-selection':case'fit-frame':fitDrawingView(action);break;case'go-to-origin':state.view={...state.view,x:-state.view.w/2,y:-state.view.h/2};applyView();persist();notify('Drawing origin centered.');break;case'zoom-in':setZoom(state.zoom+10);break;case'zoom-out':setZoom(state.zoom-10);break;case'theme':state.theme=state.theme==='light'?'dark':'light';wrap.classList.toggle('dark-paper',state.theme==='dark');$('#drawing').style.background=state.theme==='dark'?'#17202a':'#fff';persist();notify(`Drawing paper set to ${state.theme} mode.`);break;case'maximize':toggleCompactCanvas();break;case'export-png':void exportDrawingPng();break;case'export-dxf':exportDrawingDxf();break;case'export-drawing-register':case'export-revision-register':if(state.sheets.length)exportProjectRegisterCsv(action.split('-')[1]);else notify('Add a project sheet before exporting registers.');break;case'export-svg':case'export-selection-svg':case'export-frame-svg':exportSvg(action);break;case'assistant':openAssistant();break;case'symbol-picker':openSymbolPicker();break;case'settings':openInspector('Workspace settings');break;case'new':$('#projectTemplate').value='';$('#projectTemplate').dispatchEvent(new Event('change'));$('#newProjectName').value='New Project';$('#newProjectDialog').showModal();break;case'palette':toggleColorPalette();break;case'fill-toggle':state.fillEnabled=!state.fillEnabled;if(state.selected){const obj=state.objects.find(o=>o.id===state.selected);if(obj&&['rect','circle','ellipse','triangle'].includes(obj.kind))obj.fill=state.fillEnabled?state.fillColor:'none';}$('#fillEnabledTool').setAttribute('aria-pressed',String(state.fillEnabled));$('#paletteFillEnabled').checked=state.fillEnabled;renderObjects();persist();notify(state.fillEnabled?'Shape fill enabled.':'Shape fill disabled.');break;}}
   const paletteColors=['#111827','#164eac','#ed3f38','#22d3ee','#16864a','#a20c98','#d4af37','#f97316','#f8fafc','#78869a','#7c3aed','#000000'];
   let paletteMode='stroke',paletteCloseTimer=0;
   function renderPalette(){const host=$('#paletteSwatches');host.replaceChildren();for(const color of paletteColors){const b=document.createElement('button');b.type='button';b.className='palette-swatch';b.style.background=color;b.dataset.color=color;b.title=color;b.setAttribute('aria-label',(paletteMode==='stroke'?'Set stroke ':'Set fill ')+color);host.append(b);}$('#customColor').value=paletteMode==='stroke'?state.strokeColor:state.fillColor;$$('[data-palette-mode]').forEach(b=>{const on=b.dataset.paletteMode===paletteMode;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});}
@@ -3614,6 +3700,10 @@
   document.querySelectorAll('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target===d)d.close();}));
   $$('[data-tip]').forEach(b=>{b.title=b.dataset.tip;});
   $$('[data-action]').forEach(b=>b.addEventListener('click',()=>runAction(b.dataset.action)));
+  $$('[data-hud-symbol]').forEach(button=>button.addEventListener('click',()=>insertCatalogSymbol(button.dataset.hudSymbol)));
+  $('#canvasAccount').addEventListener('click',()=>$('#eplan-account-button').click());
+  $('#dcSimulationRun').addEventListener('click',()=>setDcRunning(!dcRunning));
+  $('#dcSimulationReset').addEventListener('click',resetDcSimulation);
   $$('[data-draw]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.draw==='symbol')openSymbolPicker();else setTool(b.dataset.draw);}));
   const insertionParts={terminal:'phoenix-contact-3212144',plc:'siemens-6es7212-1ae40-0xb0',motor:'sew-eurodrive-drn63ms4',ground:'phoenix-contact-3212147'};
   $$('[data-insert-tool]').forEach(function(button){
@@ -3638,7 +3728,7 @@
   $$('[data-inspector]').forEach(b=>b.addEventListener('click',()=>openInspector(b.dataset.inspector)));
 
   $$('[data-toggle]').forEach(b=>b.addEventListener('click',()=>{const key=b.dataset.toggle;state[key]=!state[key];b.setAttribute('aria-pressed',String(state[key]));if(key==='grid'){$('#viewportGrid').style.display=state.grid?'':'none';applyView();}persist();notify(`${key.toUpperCase()} ${state[key]?'on':'off'}.`);}));
-  $('#collapseProject').addEventListener('click',()=>{selectPanel('project',true);$('[data-panel="project"]').focus();});$('#focusSymbols').addEventListener('click',()=>$('#symbolSearch').focus());$('#closeRightPanel').addEventListener('click',()=>{$('#rightPanel').classList.remove('open');workspace.classList.remove('inspector-open');});$('#maximize').addEventListener('click',()=>workspace.classList.toggle('maximized'));$('#newSheet').addEventListener('click',()=>openAddSheetDialog());
+  $('#collapseProject').addEventListener('click',()=>{selectPanel('project',true);$('[data-panel="project"]').focus();});$('#focusSymbols').addEventListener('click',()=>$('#symbolSearch').focus());$('#closeRightPanel').addEventListener('click',()=>{$('#rightPanel').classList.remove('open');workspace.classList.remove('inspector-open');});$('#maximize').addEventListener('click',toggleCompactCanvas);$('#newSheet').addEventListener('click',()=>openAddSheetDialog());
   $('#zoomValue').addEventListener('click',function(){const menu=$('#zoomMenu'),open=menu.hidden;menu.hidden=!open;$('#zoomValue').setAttribute('aria-expanded',String(open));if(open){const r=$('#zoomValue').getBoundingClientRect();menu.style.left=Math.max(8,Math.min(innerWidth-150,r.left))+'px';menu.style.bottom=(innerHeight-r.top+5)+'px';}});
   $('#zoomMenu').addEventListener('click',function(e){const b=e.target.closest('[data-zoom-preset]');if(!b)return;$('#zoomMenu').hidden=true;$('#zoomValue').setAttribute('aria-expanded','false');if(b.dataset.zoomPreset==='fit')runAction('fit');else setZoom(Number(b.dataset.zoomPreset));});
   document.addEventListener('click',function(e){if(!e.target.closest('#zoomMenu')&&!e.target.closest('#zoomValue')){$('#zoomMenu').hidden=true;$('#zoomValue').setAttribute('aria-expanded','false');}});
@@ -3778,6 +3868,7 @@
     const owner=event.detail;
     if(owner===workspaceOwner)return;
     workspaceEpoch++;
+    resetDcSimulation();
     closeQuickComponentProperties();
     for(const dialog of workspace.querySelectorAll('dialog[open]'))dialog.close();
     $('#sheetTextEditor textarea')?.blur();

@@ -5294,6 +5294,93 @@ test("every published component renders from a valid native project and reopens 
   expect(errors).toEqual([]);
 });
 
+test("compact canvas floats its HUD and native component palette over the viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#createProject").click();
+  await addSectionSheet(page);
+  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  const canvas = (await page.locator("#canvasStage").boundingBox())!;
+  expect(canvas.width * canvas.height).toBeGreaterThan(1440 * 900 * 0.9);
+  const tools = page.getByRole("toolbar", { name: "Canvas shortcuts" });
+  const dock = page.getByRole("toolbar", { name: "Canvas component palette" });
+  await expect(tools).toBeVisible();
+  expect((await dock.boundingBox())!.height).toBeLessThanOrEqual(76);
+  const overlayArea = (
+    await Promise.all([
+      tools.boundingBox(),
+      dock.boundingBox(),
+      page.locator(".canvas-status").boundingBox(),
+    ])
+  ).reduce((area, box) => area + (box?.width ?? 0) * (box?.height ?? 0), 0);
+  expect(canvas.width * canvas.height - overlayArea).toBeGreaterThan(
+    1440 * 900 * 0.9,
+  );
+  await dock.getByRole("button", { name: "Resistor" }).click();
+  const point = await sheetPoint(page, 450, 330);
+  await page.mouse.click(point.x, point.y);
+  await expect(page.locator("#userDrawings [data-object]")).toHaveCount(1);
+  await tools.getByRole("button", { name: "Restore full workstation" }).click();
+  await expect(tools).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: "Toggle compact canvas" }),
+  ).toBeVisible();
+  const saved = await saveDrawing(page, "compact-hud-placement");
+  expect(saved.data.objects[0]).toMatchObject({
+    componentId: "eplan-resistor",
+    displayScale: 6,
+    x: 460,
+    y: 340,
+  });
+});
+
+test("compact HUD solves a wired battery and resistor and clears the result on reset", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#createProject").click();
+  await addSectionSheet(page);
+  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  const dock = page.getByRole("toolbar", { name: "Canvas component palette" });
+  async function clickAt(x: number, y: number) {
+    const point = await sheetPoint(page, x, y);
+    await page.mouse.click(point.x, point.y);
+  }
+  for (const [name, x, y, field, value] of [
+    ["Battery", 300, 300, "Voltage (V)", "5"],
+    ["Resistor", 680, 500, "Resistance (Ω)", "10000"],
+  ] as const) {
+    await dock.getByRole("button", { name, exact: true }).click();
+    await clickAt(x, y);
+    const point = await sheetPoint(page, x, y);
+    await page.mouse.dblclick(point.x, point.y);
+    const quick = page.getByRole("dialog", {
+      name: "Quick component properties",
+    });
+    await quick.getByRole("spinbutton", { name: field }).fill(value);
+    await page.keyboard.press("Escape");
+  }
+  await clickAt(240, 300);
+  const left = await sheetPoint(page, 620, 500);
+  await page.mouse.move(left.x, left.y);
+  await page.keyboard.press("Space");
+  await clickAt(620, 500);
+  await clickAt(360, 300);
+  await clickAt(740, 500);
+  await page.getByRole("button", { name: "Run DC simulation" }).click();
+  const result = page.getByLabel("DC simulation result");
+  await expect(result).toContainText("5 V · 0.5 mA source");
+  await page.getByRole("button", { name: "Stop DC simulation" }).click();
+  await expect(result).toContainText("0.5 mA source");
+  await page.getByRole("button", { name: "Reset DC simulation" }).click();
+  await expect(result).toBeHidden();
+});
+
 test("a terminal wire joins the middle of an existing wire and persists its junction", async ({
   page,
 }) => {
