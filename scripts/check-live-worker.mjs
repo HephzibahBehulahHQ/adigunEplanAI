@@ -54,6 +54,23 @@ for (let attempt = 0; attempt < 8; attempt++) {
     ) {
       throw new Error("Hosted help did not reject an unauthenticated request");
     }
+    const invalidHelpSession = await request("/api/adigun-bot/help", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Authorization: "Bearer invalid-test-session-token",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ question: "How do I connect two terminals?" }),
+    });
+    if (
+      invalidHelpSession.status !== 401 ||
+      (await invalidHelpSession.json()).code !== "signedOut"
+    ) {
+      throw new Error(
+        `Hosted help auth probe returned HTTP ${invalidHelpSession.status}; expected 401`,
+      );
+    }
     console.log(`Verified ${commit}, account and hosted help at ${origin}`);
     break;
   } catch (error) {
