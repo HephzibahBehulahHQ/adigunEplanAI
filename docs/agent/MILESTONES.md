@@ -26,6 +26,23 @@ Source of scope: MASTER_SPECIFICATION.md Part 22 and its referenced engineering 
 | Release | M19 Production readiness | Pending | Performance, backups/recovery, security review, licensing and deployment/release checklist gates pass. |
 | Release | M20 Verified release | Pending | Versioned release and documentation published; canonical live domain and production workflows verified. |
 
+### Studio example acceptance checkpoint, 2026-11-29
+
+The published residential source `8012b5227e332934f2e59b179e5a24ba5448b999`
+contains 12 Studio examples. The prior live matrix covered ENG-0601, the
+indicator and relay circuits, five manufacturer bench examples, and the
+two-floor workshop. Separate live checks covered the voltage divider,
+parallel DC loads, and residential plan. The merged PV source
+`93e5a1d880574e5792908583d39e1cda33edd38d` contains 13 examples. The built
+PV branch passed the full 13-example editor matrix and the picker coverage
+check. Production verification of the PV source was pending at this checkpoint.
+
+The matrix exercises native component edits, part placement, wire recoloring,
+rerouting and reconnection, and local save and reopen for each example. The
+separate legacy project catalog uses a different document format. Count an
+adapted project toward Studio acceptance after its own native workflow passes.
+The 50-project milestone and independent engineering review remain open.
+
 For every increment: inspect diff/status, preserve existing work, run required checks, publish reviewed source without rewriting history, verify identical local/remote commit, wait for green hosted CI, deploy using existing Pages main/root configuration, then verify deployment and live workflows. Do not count development deployment as M19/M20 completion. Source excludes secrets, caches, build/test outputs and logs; the dedicated main deployment commit contains only reviewed distributable assets and provenance.
 
 Historical DXF checkpoint: source 64a93a9c44145792c9b9ab55e62b74e725b4f42a; hosted CI 41588032897 and 41588027882 passed (138 unit/tooling and 92 browser tests, licensing/build/audit). Development deployment bffcdd90bf48b82c95a185980a14da5f40fbc165 passed Pages run 41588405373; live build-info matched source and both DXF browser workflows passed. Earlier cold-start failures were fixed by prebundling the worker dependency. The Windows fresh-cache run reported 92 successful scenarios but stalled in teardown and was interrupted; hosted CI provides the clean full-suite completion evidence.
