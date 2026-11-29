@@ -3831,6 +3831,9 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
   await page.locator('[data-draw="select"]').click();
   const pick = await sheetPoint(page, 680, 309);
   await page.mouse.dblclick(pick.x, pick.y);
+  await page
+    .getByRole("button", { name: "Full properties", exact: true })
+    .click();
   await page.locator('[data-object-coordinate="x"]').fill("740");
   await page.locator('[data-object-coordinate="x"]').press("Tab");
   const corner = await page
@@ -5291,6 +5294,44 @@ test("every published component renders from a valid native project and reopens 
   expect(errors).toEqual([]);
 });
 
+test("a terminal wire joins the middle of an existing wire and persists its junction", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#createProject").click();
+  await addSectionSheet(page);
+  await page.locator('[data-panel="symbols"]').click();
+  await page.locator("#symbolSearch").fill("eplan-terminal");
+  async function clickAt(x: number, y: number) {
+    const point = await sheetPoint(page, x, y);
+    await page.mouse.click(point.x, point.y);
+  }
+  for (const [x, y] of [
+    [240, 280],
+    [650, 280],
+    [445, 470],
+  ]) {
+    await page.locator('[data-insert="eplan-terminal"]').click();
+    await clickAt(x, y);
+  }
+  await clickAt(240, 280);
+  await clickAt(650, 280);
+  await clickAt(445, 470);
+  await clickAt(445, 280);
+  await expect(page.locator("[data-junction]")).toHaveCount(1);
+  await page.locator('[data-inspector="Electrical checks"]').click();
+  await expect(page.locator("#inspectorContent")).toContainText(
+    "Connected nets1",
+  );
+  const saved = await saveDrawing(page, "native-wire-junction");
+  await page.locator("#openFile").setInputFiles(saved.path);
+  await expect(page.locator("#statusText")).toContainText(
+    "native-wire-junction.adigun.json opened",
+  );
+  await expect(page.locator("[data-junction]")).toHaveCount(1);
+});
+
 test("CAD shortcuts rotate, mirror, duplicate, and redo a native component", async ({
   page,
 }) => {
@@ -5317,6 +5358,37 @@ test("CAD shortcuts rotate, mirror, duplicate, and redo a native component", asy
   await expect(objects).toHaveCount(1);
   await page.keyboard.press("Control+y");
   await expect(objects).toHaveCount(2);
+  const componentPoint = await sheetPoint(
+    page,
+    changed.data.objects[0].x,
+    changed.data.objects[0].y,
+  );
+  expect(
+    await page.evaluate(
+      ({ x, y }) =>
+        document
+          .elementFromPoint(x, y)
+          ?.closest("[data-object]")
+          ?.getAttribute("data-object"),
+      componentPoint,
+    ),
+  ).toBe(changed.data.objects[0].id);
+  await page.mouse.dblclick(componentPoint.x, componentPoint.y);
+  const quick = page.getByRole("dialog", {
+    name: "Quick component properties",
+  });
+  await quick.getByRole("textbox", { name: "Designator" }).fill("R15");
+  await quick.getByRole("spinbutton", { name: "Resistance (Ω)" }).fill("10000");
+  await page.keyboard.press("Escape");
+  const edited = await saveDrawing(page, "quick-component-properties");
+  expect(edited.data.objects).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        ref: "R15",
+        properties: expect.objectContaining({ resistanceOhm: 10_000 }),
+      }),
+    ]),
+  );
 });
 
 test("terminal clicks auto-route and manual bends survive moving both connected parts", async ({
