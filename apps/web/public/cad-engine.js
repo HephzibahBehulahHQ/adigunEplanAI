@@ -2982,6 +2982,39 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
       if(!rerouted)break;
     }
   }
+  function wireJunctionPoint(wire,fraction,grid=false){
+    const points=wireRoute(wire);
+    const lengths=points.slice(1).map((point,index)=>Math.hypot(point.x-points[index].x,point.y-points[index].y));
+    const total=lengths.reduce((sum,length)=>sum+length,0);
+    const requested=total*fraction;
+    let exact=null,snapped=null,bestDistance=Infinity,travelled=0;
+    for(let index=0;index<lengths.length;index++){
+      const length=lengths[index];
+      if(!length)continue;
+      const a=points[index],b=points[index+1];
+      const offset=Math.max(0,Math.min(length,requested-travelled));
+      if(!exact&&requested<=travelled+length){
+        exact={x:a.x+(b.x-a.x)*offset/length,y:a.y+(b.y-a.y)*offset/length};
+        if(!grid)return exact;
+      }
+      const axis=a.y===b.y?'x':a.x===b.x?'y':null;
+      const fixed=axis==='x'?'y':'x';
+      if(grid&&axis&&a[fixed]%20===0){
+        const direction=Math.sign(b[axis]-a[axis]);
+        const min=Math.min(a[axis],b[axis]),max=Math.max(a[axis],b[axis]);
+        let first=Math.ceil(min/20),last=Math.floor(max/20);
+        if(travelled===0&&a[axis]%20===0){if(direction>0)first++;else last--;}
+        if(travelled+length===total&&b[axis]%20===0){if(direction>0)last--;else first++;}
+        if(first<=last){
+          const coordinate=20*Math.max(first,Math.min(last,Math.round((a[axis]+direction*offset)/20)));
+          const distance=Math.abs(travelled+Math.abs(coordinate-a[axis])-requested);
+          if(distance<bestDistance){snapped={...a,[axis]:coordinate};bestDistance=distance;}
+        }
+      }
+      travelled+=length;
+    }
+    return snapped||exact;
+  }
   function synchronizeWireAttachments(objects,selectedIds) {
     const wires=objects.filter(obj=>obj&&obj.kind==='wire'),previous=new Map();
     for(const wire of wires){
@@ -3007,17 +3040,8 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
       visiting.add(wire.id);
       if(!updateJunctionEnd(target,visiting))return false;
       visiting.delete(wire.id);
-      const points=wireRoute(target),lengths=points.slice(1).map((point,index)=>Math.hypot(point.x-points[index].x,point.y-points[index].y));
-      let remaining=lengths.reduce((sum,length)=>sum+length,0)*wire.junctionFraction;
-      for(let index=0;index<lengths.length;index++){
-        const length=lengths[index];
-        if(!length)continue;
-        if(remaining<=length){
-          const a=points[index],b=points[index+1],fraction=remaining/length;
-          wire.x2=a.x+(b.x-a.x)*fraction;wire.y2=a.y+(b.y-a.y)*fraction;break;
-        }
-        remaining-=length;
-      }
+      const point=wireJunctionPoint(target,wire.junctionFraction,wire.junctionGrid===true);
+      if(point){wire.x2=point.x;wire.y2=point.y;}
       resolved.add(wire.id);return true;
     }
     for(const wire of wires)if(wire.junctionWireId)updateJunctionEnd(wire,new Set());
@@ -3036,6 +3060,7 @@ function removeDrawingObjects(objects,ids){
       if(object.kind==='wire'&&selected.has(object.junctionWireId)){
         delete object.junctionWireId;
         delete object.junctionFraction;
+        delete object.junctionGrid;
       }
       if(selected.has(object.floorCircuit?.boardId))delete object.floorCircuit;
       const zone=object.floorZone;
@@ -4923,6 +4948,7 @@ function createPumpStarterDocumentation(name) {
     endpointPin: endpointPin,
     attachWire: attachWire,
     synchronizeWireAttachments: synchronizeWireAttachments,
+    wireJunctionPoint: wireJunctionPoint,
     wireAttachmentIssues: wireAttachmentIssues,
     nextReference: nextReference,
     projectExamples: projectExamples,

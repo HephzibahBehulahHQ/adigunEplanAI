@@ -2854,6 +2854,17 @@ test("a native branch follows its target wire after an attached terminal moves",
   assert.equal(branch.x2, 260);
   assert.equal(branch.y2, 100);
   assert.equal(engine.analyze(drawing).netCount, 1);
+  branch.junctionGrid = true;
+  branch.junctionFraction = 0.46;
+  engine.moveInstance(right, 320, 220);
+  engine.synchronizeWireAttachments(drawing);
+  assert.deepEqual([branch.x2, branch.y2], [260, 100]);
+  assert.equal(engine.analyze(drawing).netCount, 1);
+  const short = { x1: 100, y1: 100, x2: 120, y2: 100 };
+  assert.deepEqual(plain(engine.wireJunctionPoint(short, 0.5, true)), {
+    x: 110,
+    y: 100,
+  });
 });
 
 test("native DC analysis solves a series circuit and rejects missing resistor settings", () => {
