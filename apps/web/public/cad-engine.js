@@ -2262,6 +2262,7 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
     if(instance.plcIo!==undefined&&!validPlcIo(def,instance.plcIo))errors.push('PLC I/O requires valid signal terminals and unique configured addresses per CPU.');
     if (!finite(instance.x) || !finite(instance.y)) errors.push('Component position is invalid.');
     if(instance.displayScale!==undefined&&(!finite(instance.displayScale)||instance.displayScale<0.25||instance.displayScale>12))errors.push('Component drawing scale must be between 0.25 and 12.');
+    if(instance.gridTerminals!==undefined&&typeof instance.gridTerminals!=='boolean')errors.push('Component terminal grid flag must be boolean.');
     if (![0, 90, 180, 270].includes(instance.rotation)) errors.push('Component rotation must be 0, 90, 180, or 270 degrees.');
     if(instance.mirrorX!==undefined&&typeof instance.mirrorX!=='boolean')errors.push('Component mirror flag must be boolean.');
     if (typeof instance.id !== 'string' || !instance.id || instance.id.length > 100) errors.push('Component instance ID is invalid.');
@@ -2321,20 +2322,44 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
     compactScaleByDefinition.set(definition,scale);
     return scale;
   }
+  function compactPinOffsets(instance, definition=component(instance.componentId)) {
+    const pins=definition?.symbol.pins??[],scale=instance.displayScale||1;
+    const desired=pins.map(pin=>({x:Math.round(pin.x*scale/20),y:Math.round(pin.y*scale/20)}));
+    const occupied=new Set(desired.map(({x,y})=>x+','+y)),used=new Set();
+    return desired.map(({x,y})=>{
+      const key=x+','+y;
+      if(!used.has(key)){
+        used.add(key);
+        return {x:x*20,y:y*20};
+      }
+      for(let radius=1;;radius++){
+        for(let dx=-radius;dx<=radius;dx++){
+          for(const dy of new Set([radius-Math.abs(dx),Math.abs(dx)-radius])){
+            const cell=(x+dx)+','+(y+dy);
+            if(occupied.has(cell))continue;
+            occupied.add(cell);
+            return {x:(x+dx)*20,y:(y+dy)*20};
+          }
+        }
+      }
+    });
+  }
   function worldPins(instance) {
     const result = validateInstance(instance);
     if (!result.valid) return [];
     const angle = instance.rotation * Math.PI / 180;
-    const cos = Math.cos(angle), sin = Math.sin(angle);
+    const cos = Math.round(Math.cos(angle)), sin = Math.round(Math.sin(angle));
     const scale=instance.displayScale||1,mirror=instance.mirrorX?-1:1;
-    return result.definition.symbol.pins.map(function (pin) {
+    const aligned=instance.gridTerminals?compactPinOffsets(instance,result.definition):null;
+    return result.definition.symbol.pins.map(function (pin,index) {
+      const x=aligned?.[index].x??scale*pin.x,y=aligned?.[index].y??scale*pin.y;
       return {
         id: pin.id,
         number: pin.localNumber,
         name: pin.name,
         electricalType: pin.electricalType,
-        x: instance.x + scale * mirror * pin.x * cos - scale * pin.y * sin,
-        y: instance.y + scale * mirror * pin.x * sin + scale * pin.y * cos
+        x: instance.x + mirror * x * cos - y * sin,
+        y: instance.y + mirror * x * sin + y * cos
       };
     });
   }
@@ -4915,6 +4940,7 @@ function createPumpStarterDocumentation(name) {
     validateInstance: validateInstance,
     worldPins: worldPins,
     compactPlacementScale: compactPlacementScale,
+    compactPinOffsets: compactPinOffsets,
     validateProject: validateProject,
     titleBlockValues: titleBlockValues,
     titleBlockBounds: titleBlockBounds,

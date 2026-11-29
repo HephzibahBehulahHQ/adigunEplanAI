@@ -5441,6 +5441,7 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   expect(saved.data.objects[0]).toMatchObject({
     componentId: "eplan-resistor",
     displayScale: 6,
+    gridTerminals: true,
     x: 460,
     y: 340,
   });
@@ -5463,6 +5464,55 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   const mobileStatus = (await page.locator(".canvas-status").boundingBox())!;
   expect(mobileStatus.x + mobileStatus.width).toBeLessThan(mobileTools.x);
   expect((await dock.boundingBox())!.height).toBeLessThanOrEqual(76);
+});
+
+test("compact placement draws aligned catalog terminals and saves their native attachments", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#createProject").click();
+  await addSectionSheet(page);
+  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  const dock = page.getByRole("toolbar", { name: "Canvas component palette" });
+  await dock.getByRole("button", { name: "Library" }).click();
+  await page
+    .getByRole("dialog", { name: "Insert electrical symbol" })
+    .getByRole("button", { name: /Two-winding transformer/ })
+    .click();
+  const center = await sheetPoint(page, 420, 360);
+  await page.mouse.click(center.x, center.y);
+  const pin = page.locator("#userDrawings [data-aligned-terminal]").first();
+  const pinId = await pin.getAttribute("data-aligned-terminal");
+  const target = await pin.evaluate((element) => {
+    const circle = element as SVGCircleElement;
+    const point = new DOMPoint(
+      circle.cx.baseVal.value,
+      circle.cy.baseVal.value,
+    ).matrixTransform(circle.getScreenCTM()!);
+    return { x: point.x, y: point.y };
+  });
+  await dock.getByRole("button", { name: "Terminal", exact: true }).click();
+  const end = await sheetPoint(page, 700, 440);
+  await page.mouse.click(end.x, end.y);
+  await page.mouse.click(target.x, target.y);
+  await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(1);
+  await page.mouse.click(end.x, end.y);
+  await page.getByRole("button", { name: "Restore full workstation" }).click();
+  const saved = await saveDrawing(page, "aligned-catalog-terminal");
+  const [transformer, terminal, wire] = saved.data.objects;
+  expect(transformer.gridTerminals).toBe(true);
+  expect(wire.attachments.start).toEqual({ instanceId: transformer.id, pinId });
+  expect(wire.attachments.end.instanceId).toBe(terminal.id);
+  expect(wire.x1 % 20).toBe(0);
+  expect(wire.y1 % 20).toBe(0);
+  await reopenStudio(page);
+  await page.locator("#openFile").setInputFiles(saved.path);
+  await page.locator('[data-section-container="A2"] [data-sheet]').click();
+  await expect(pin).toBeVisible();
+  const reopened = await saveDrawing(page, "reopened-aligned-terminal");
+  expect(reopened.data.objects).toEqual(saved.data.objects);
 });
 
 test("compact HUD solves a wired battery and resistor and clears the result on reset", async ({
