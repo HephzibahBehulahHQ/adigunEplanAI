@@ -3082,6 +3082,42 @@ test("auxiliary DIN panel links sourced device bodies and retains editable clear
   assert.equal(wiring.geometryErrorCount, 0);
 });
 
+test("coil suppression example preserves reverse diode polarity and the two branch nets", () => {
+  const project = engine.createExample("dc-coil-suppression");
+  const reopened = engine.parseProject(
+    engine.serializeProject(project),
+  ).project;
+  const report = engine.analyze(reopened.objects);
+  assert.equal(report.wireCount, 7);
+  assert.equal(report.netCount, 3);
+  assert.equal(
+    report.openEndpointCount +
+      report.unconnectedPinCount +
+      report.geometryErrorCount,
+    0,
+  );
+  const diode = engine.component("eplan-diode");
+  const net = (instanceId, pinId) =>
+    report.nets.find(({ pins }) =>
+      pins.some((pin) => pin.instanceId === instanceId && pin.pinId === pinId),
+    ).id;
+  assert.equal(
+    net("suppression-K1", "A1"),
+    net(
+      "suppression-D1",
+      diode.symbol.pins.find((pin) => pin.name === "Cathode").id,
+    ),
+  );
+  assert.equal(
+    net("suppression-K1", "A2"),
+    net(
+      "suppression-D1",
+      diode.symbol.pins.find((pin) => pin.name === "Anode").id,
+    ),
+  );
+  assert.notEqual(net("suppression-K1", "A1"), net("suppression-K1", "A2"));
+});
+
 test("manufacturer examples preserve separate circuits and editable source-backed parts", () => {
   for (const [id, components, wires, spare, nets = wires] of [
     ["hardware-plc-input", 5, 6, 21, 4],
