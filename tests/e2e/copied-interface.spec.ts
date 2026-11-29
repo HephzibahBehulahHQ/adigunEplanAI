@@ -5607,6 +5607,35 @@ test("a terminal wire joins the middle of an existing wire and persists its junc
     "native-wire-junction.adigun.json opened",
   );
   await expect(page.locator("[data-junction]")).toHaveCount(1);
+  const boxStart = await sheetPoint(page, 180, 220);
+  const boxEnd = await sheetPoint(page, 700, 525);
+  await page.mouse.move(boxStart.x, boxStart.y);
+  await page.mouse.down();
+  await page.mouse.move(boxEnd.x, boxEnd.y, { steps: 8 });
+  await page.mouse.up();
+  await page.keyboard.press("Control+d");
+  await expect(page.locator("[data-junction]")).toHaveCount(2);
+  const copied = await saveDrawing(page, "duplicated-native-junction");
+  const [host, branch] = saved.data.objects.filter(
+    (object) => object.kind === "wire",
+  );
+  const [copiedHost, copiedBranch] = copied.data.objects.filter(
+    (object) =>
+      object.kind === "wire" && ![host.id, branch.id].includes(object.id),
+  );
+  expect(copiedBranch.junctionWireId).toBe(copiedHost.id);
+  expect(copiedBranch.x2).toBeCloseTo(branch.x2 + 50, 5);
+  expect(copiedBranch.y2).toBeCloseTo(branch.y2 + 50, 5);
+  await clickAt(330, 280);
+  await page.keyboard.press("Delete");
+  await expect(page.locator("[data-junction]")).toHaveCount(1);
+  const disconnected = await saveDrawing(page, "deleted-wire-junction");
+  const remainingBranch = disconnected.data.objects.find(
+    (object) => object.id === branch.id,
+  );
+  expect(remainingBranch).not.toHaveProperty("junctionWireId");
+  expect(remainingBranch).not.toHaveProperty("junctionFraction");
+  expect(remainingBranch).toMatchObject({ x2: branch.x2, y2: branch.y2 });
 });
 
 test("CAD shortcuts rotate, mirror, duplicate, and redo a native component", async ({
