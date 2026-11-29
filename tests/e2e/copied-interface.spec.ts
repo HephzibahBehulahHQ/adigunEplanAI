@@ -5964,6 +5964,8 @@ for (const template of [
   "hardware-sensor",
   "hardware-sitop",
   "two-floor-workshop",
+  "dc-voltage-divider",
+  "dc-parallel-loads",
 ]) {
   test(`pick, drop, wire, recolor, reroute and reconnect from the existing canvas [${template || "blank"}]`, async ({
     page,
