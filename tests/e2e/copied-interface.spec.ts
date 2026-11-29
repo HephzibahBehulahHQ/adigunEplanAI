@@ -19,6 +19,7 @@ const editorExampleIds = [
   "dc-parallel-loads",
   "residential-ground-floor",
   "pv-conversion-interface",
+  "analog-io-loopback",
 ];
 
 // Keep editor regression tests independent of the live account provider.

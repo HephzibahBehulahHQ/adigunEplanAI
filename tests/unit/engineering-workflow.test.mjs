@@ -3017,6 +3017,29 @@ test("PV example keeps DC, AC and protective-earth terminals distinct after save
   );
 });
 
+test("analog loopback keeps its assigned signal pairs and independent nets after reopening", () => {
+  const original = engine.createExample("analog-io-loopback");
+  const reopened = engine.parseProject(
+    engine.serializeProject(original),
+  ).project;
+  const report = engine.analyze(reopened.objects);
+  assert.equal(report.netCount, 8);
+  assert.equal(report.unconnectedPinCount, 0);
+  assert.equal(report.openEndpointCount, 0);
+  assert.equal(report.geometryErrorCount, 0);
+  const output = reopened.objects.find((o) => o.id === "loopback-AO1");
+  assert.equal(output.plcIo.OUT0_plus.address, "");
+  const csv = engine.plcIoRegisterCsv(reopened);
+  assert.match(
+    csv,
+    /"Loopback channel 1 plus","","loop-0-plus","AI1:IN0_plus"/,
+  );
+  assert.match(
+    csv,
+    /"Loopback channel 2 minus","","loop-1-minus","AO1:OUT1_minus"/,
+  );
+});
+
 test("manufacturer examples preserve separate circuits and editable source-backed parts", () => {
   for (const [id, components, wires, spare, nets = wires] of [
     ["hardware-plc-input", 5, 6, 21, 4],
