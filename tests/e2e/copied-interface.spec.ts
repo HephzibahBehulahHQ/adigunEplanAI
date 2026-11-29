@@ -272,17 +272,32 @@ test("BOT previews native terminal connections before inserting one undoable cir
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
+  await addSectionSheet(page);
+  const sheets = page.locator('[data-section-container="A2"] [data-sheet]');
+  await sheets.first().click();
   await page.locator(".floating-bot").click();
   const preview = page.getByRole("region", { name: "Proposed schematic" });
   const objects = page.locator("#userDrawings [data-object]");
   await page.getByRole("button", { name: "Preview Indicator circuit" }).click();
   await expect(preview.locator("li")).toHaveCount(4);
+  await expect(preview).toContainText("Target: New Project / A2/000");
   await expect(objects).toHaveCount(0);
   await preview.getByRole("button", { name: "Dismiss proposal" }).click();
   await expect(objects).toHaveCount(0);
-  await page
-    .getByRole("button", { name: "Preview Relay control circuit" })
+  const relay = page.getByRole("button", {
+    name: "Preview Relay control circuit",
+  });
+  await relay.click();
+  await sheets.last().click();
+  await sheets.first().click();
+  await preview
+    .getByRole("button", { name: "Insert reviewed circuit" })
     .click();
+  await expect(
+    page.getByText("The target sheet changed. Preview the circuit again."),
+  ).toBeVisible();
+  await expect(objects).toHaveCount(0);
+  await relay.click();
   await preview
     .getByRole("button", { name: "Insert reviewed circuit" })
     .click();

@@ -218,7 +218,10 @@ In Studio, the existing BOT launcher opens the inspector. On an empty A2
 schematic, choose **Preview Indicator circuit** or **Preview Relay control
 circuit** to see the exact terminal pairs. **Insert reviewed circuit** adds
 editable symbols and attached wires as one undo step. Dismissing the proposal
-leaves the drawing untouched. The starter circuits are local examples with
+leaves the drawing untouched. The preview identifies the project and sheet.
+Switching sheets invalidates the preview, even if you return to the original
+sheet. If a proposed device reference is now in use, preview again to see
+the newly assigned references. The starter circuits are local examples with
 external supply boundaries.
 
 Open **Adigun BOT** from its launcher or AI Tools. It is a nonmodal window: the
