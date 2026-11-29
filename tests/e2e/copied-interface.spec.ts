@@ -5355,6 +5355,37 @@ test("CAD shortcuts rotate, mirror, duplicate, and redo a native component", asy
   await expect(objects).toHaveCount(1);
   await page.keyboard.press("Control+y");
   await expect(objects).toHaveCount(2);
+  const componentPoint = await sheetPoint(
+    page,
+    changed.data.objects[0].x,
+    changed.data.objects[0].y,
+  );
+  expect(
+    await page.evaluate(
+      ({ x, y }) =>
+        document
+          .elementFromPoint(x, y)
+          ?.closest("[data-object]")
+          ?.getAttribute("data-object"),
+      componentPoint,
+    ),
+  ).toBe(changed.data.objects[0].id);
+  await page.mouse.dblclick(componentPoint.x, componentPoint.y);
+  const quick = page.getByRole("dialog", {
+    name: "Quick component properties",
+  });
+  await quick.getByRole("textbox", { name: "Designator" }).fill("R15");
+  await quick.getByRole("spinbutton", { name: "Resistance (Ω)" }).fill("10000");
+  await page.keyboard.press("Escape");
+  const edited = await saveDrawing(page, "quick-component-properties");
+  expect(edited.data.objects).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        ref: "R15",
+        properties: expect.objectContaining({ resistanceOhm: 10_000 }),
+      }),
+    ]),
+  );
 });
 
 test("terminal clicks auto-route and manual bends survive moving both connected parts", async ({

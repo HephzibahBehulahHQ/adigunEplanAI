@@ -1235,7 +1235,14 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
     return true;
   }
 
-  const EPLAN_COMPONENTS = Object.freeze(Object.fromEntries((root.AdigunEplanSymbols || []).map(function(def) { return [def.id, deepFreeze(def)]; })));
+  const EPLAN_COMPONENTS = Object.freeze(Object.fromEntries((root.AdigunEplanSymbols || []).map(function(def) {
+    const settings={
+      'eplan-resistor':{resistanceOhm:{type:'number',default:null,minimum:0,maximum:1e15}},
+      'eplan-battery':{voltageV:{type:'number',default:null,minimum:0,maximum:1e9}}
+    };
+    const values=settings[def.id];
+    return [def.id,deepFreeze(values?{...def,instanceProperties:{...def.instanceProperties,...values}}:def)];
+  })));
   const wagoTerminalComponents=new Map();
   function registerWagoTerminalBatch(rows){
     if(!Array.isArray(rows)||!rows.length)throw new TypeError('Expected a nonempty WAGO terminal batch');
