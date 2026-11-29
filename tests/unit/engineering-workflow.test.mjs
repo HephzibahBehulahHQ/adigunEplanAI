@@ -2738,7 +2738,7 @@ test("project import rejects malformed attachment data and duplicate identities"
 });
 
 test("examples are independent editable projects with complete terminal attachments", () => {
-  assert.equal(engine.projectExamples().length, 9);
+  assert.equal(engine.projectExamples().length, 10);
   for (const example of engine
     .projectExamples()
     .filter((item) => ["indicator", "relay"].includes(item.id))) {
