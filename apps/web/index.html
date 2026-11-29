@@ -793,7 +793,7 @@
     if(drag.moved||event.shiftKey||event.ctrlKey||event.metaKey){lastObjectClick=null;return;}
     const obj=state.objects.find(function(item){return item.id===drag.id;});
     if(!obj||obj.kind==='text'){lastObjectClick=null;return;}
-    if((obj.kind==='component-instance'||obj.kind==='wire')&&
+    if(!workspace.classList.contains('maximized')&&(obj.kind==='component-instance'||obj.kind==='wire')&&
       (!$('#rightPanel').classList.contains('open')||$('#rightPanelTitle').textContent!=='Properties'))openInspector('Properties');
     const now=performance.now(),previous=lastObjectClick;
     lastObjectClick={id:obj.id,time:now,x:event.clientX,y:event.clientY};
@@ -1098,7 +1098,7 @@
     drawing.style.cursor='default';
     renderObjects();
     persist();
-    openInspector('Properties');
+    if(!workspace.classList.contains('maximized'))openInspector('Properties');
     notify(item.name+' '+ref+(item.family==='building-device'?' placed on the floor plan.':item.family==='eplan-original'?' placed from the original Eplan schematic library.':item.family==='terminal-accessory'?' placed as a mechanical accessory; no electrical terminals.':' placed with verified pins and part data.'));
     return true;
   }
@@ -2515,7 +2515,7 @@
     cancelTerminalDrag();
     if(Math.hypot(event.clientX-drag.x,event.clientY-drag.y)<=2){
       setSelection([drag.start.attachment.instanceId],true);
-      openInspector('Properties');
+      if(!workspace.classList.contains('maximized'))openInspector('Properties');
       beginWireDraft(drag.start);
       return;
     }
@@ -2554,7 +2554,7 @@
     cancelWireDraft();
     const wire=commitWire(start,end,bends,verticalFirst?{axis:'y',coordinate:end.y}:undefined);
     setSelection([wire.id],true);
-    openInspector('Properties');
+    if(!workspace.classList.contains('maximized'))openInspector('Properties');
   }
   function finishWireDraft(event){
     const end=wireDestination(event),{start,bends,verticalFirst}=wireDraft;
@@ -3680,7 +3680,11 @@
     search.addEventListener('input',render);category.addEventListener('change',render);
     render();$('#symbolsDialog').showModal();search.focus();
   }
-  function toggleCompactCanvas(){workspace.classList.toggle('maximized');requestAnimationFrame(applyView);}
+  function toggleCompactCanvas(){
+    if(workspace.classList.toggle('maximized'))$('#closeRightPanel').click();
+    else resetDcSimulation();
+    requestAnimationFrame(applyView);
+  }
   function createPalette(){const list=$('#commandList');list.replaceChildren();for(const [name,action,key]of menuCommands){const b=document.createElement('button');b.className='command-item';b.dataset.search=name.toLowerCase();b.innerHTML=`<span>⌘</span><span>${name}</span>${key?`<kbd>${key}</kbd>`:''}`;b.addEventListener('click',()=>{if(action==='symbol-picker')openSymbolPicker();else if(action==='inspector')openInspector('Properties');else if(action==='maximize')toggleCompactCanvas();else runAction(action);$('#commands').close();});list.append(b);}}
   function runAction(action){switch(action){case'copy-drawing':if(state.selected)copyObject(state.selected);else notify('Select drawing objects before copying.');break;case'paste-drawing':pasteObject();break;case'draw-horizontal':setTool('line-horizontal');break;case'draw-vertical':setTool('line-vertical');break;case'draw-junction':setTool('junction');break;case'draw-trim':setTool('trim');break;case'draw-extend':setTool('extend');break;case'checks':openInspector('Electrical checks');break;case'offset':offsetSelectedLine();break;case'mirror':mirrorSelected();break;case'show-print-frame':{const field=$('[data-show-print-frame]');if(!state.sheet||!field){notify('Open a sheet to show its print frame.');break;}field.click();break;}case'align-left':alignSelection('left');break;case'distribute-horizontal':distributeSelection('horizontal');break;case'rotate-selection':if(state.selected)rotateObject(state.selected);else notify('Select an object to rotate.');break;case'draw-mounting-plate':case'draw-din-rail':case'draw-cable-duct':case'draw-terminal-rail':case'draw-panel-door':case'draw-panel-compartment':if(!state.objects.some(item=>item.kind==='panel-placement')){notify('Open a sheet with linked panel placements first.');break;}setTool(action.slice(5));notify('Drag between opposite corners of the panel structure.');break;case'preview-panel-3d':openInspector('Panel 3D envelopes');break;case'engineering-calculations':openInspector('Engineering calculations');break;case'import-floor-plan':if(activeDraftingSheet()?.floorPlan)$('#floorPlanImportFile').click();else notify('Open a building floor plan before importing geometry.');break;case'draw-floor-route':if(!activeDraftingSheet()?.floorPlan){notify('Open a floor plan to draw a cable route.');break;}setTool('floor-route');notify('Click route corners. Enter finishes the route; Escape cancels.');break;case'export-building-risers':exportFloorSvg('building-riser-diagram','buildingRiserDiagramSvg',state.sheet);break;case'export-riser-elevation':exportFloorSvg('riser-elevation','floorRiserElevationSvg');break;case'export-board-single-line':exportFloorSvg('board-single-line','floorBoardSingleLineSvg');break;case'export-floor-pe':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-protective-earth');else notify('Create a building floor plan to export protective earth attachments.');break;case'export-floor-panels':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-panel');else notify('Create a building floor plan to export distribution panels.');break;case'export-building-protection':void exportBuildingProtection();break;case'export-floor-cables':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-cable');else notify('Create a building floor plan to export cable routes.');break;case'export-floor-circuits':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('floor-circuit');else notify('Create a building floor plan to export circuits.');break;case'export-room-equipment':if(state.sheets.some(sheet=>sheet.floorPlan))exportProjectRegisterCsv('room-equipment');else notify('Create a building floor plan to export room equipment.');break;case'draw-dimension':setTool('dimension');notify('Drag between the two points to measure.');break;case'draw-wall':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a wall.');break;}setTool('wall');notify('Drag from the start to the end of the wall.');break;case'draw-electrical-zone-polygon':case'draw-distribution-zone-polygon':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a zone.');break;}setTool(action.slice(5));notify('Click zone corners. Enter closes the boundary; Escape cancels.');break;case'draw-electrical-zone':case'draw-distribution-zone':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a zone.');break;}setTool(action.slice(5));notify('Drag between opposite corners of the zone.');break;case'draw-room':if(!activeDraftingSheet()?.floorPlan){notify('Open a building floor plan to draw a room.');break;}setTool('room');notify('Drag between opposite corners of the room.');break;case'save':saveLocal();break;case'open':$('#openFile').click();break;case'print':printDrawing();break;case'undo':undo();break;case'redo':redo();break;case'fit':case'fit-selection':case'fit-frame':fitDrawingView(action);break;case'go-to-origin':state.view={...state.view,x:-state.view.w/2,y:-state.view.h/2};applyView();persist();notify('Drawing origin centered.');break;case'zoom-in':setZoom(state.zoom+10);break;case'zoom-out':setZoom(state.zoom-10);break;case'theme':state.theme=state.theme==='light'?'dark':'light';wrap.classList.toggle('dark-paper',state.theme==='dark');$('#drawing').style.background=state.theme==='dark'?'#17202a':'#fff';persist();notify(`Drawing paper set to ${state.theme} mode.`);break;case'maximize':toggleCompactCanvas();break;case'export-png':void exportDrawingPng();break;case'export-dxf':exportDrawingDxf();break;case'export-drawing-register':case'export-revision-register':if(state.sheets.length)exportProjectRegisterCsv(action.split('-')[1]);else notify('Add a project sheet before exporting registers.');break;case'export-svg':case'export-selection-svg':case'export-frame-svg':exportSvg(action);break;case'assistant':openAssistant();break;case'symbol-picker':openSymbolPicker();break;case'settings':openInspector('Workspace settings');break;case'new':$('#projectTemplate').value='';$('#projectTemplate').dispatchEvent(new Event('change'));$('#newProjectName').value='New Project';$('#newProjectDialog').showModal();break;case'palette':toggleColorPalette();break;case'fill-toggle':state.fillEnabled=!state.fillEnabled;if(state.selected){const obj=state.objects.find(o=>o.id===state.selected);if(obj&&['rect','circle','ellipse','triangle'].includes(obj.kind))obj.fill=state.fillEnabled?state.fillColor:'none';}$('#fillEnabledTool').setAttribute('aria-pressed',String(state.fillEnabled));$('#paletteFillEnabled').checked=state.fillEnabled;renderObjects();persist();notify(state.fillEnabled?'Shape fill enabled.':'Shape fill disabled.');break;}}
   const paletteColors=['#111827','#164eac','#ed3f38','#22d3ee','#16864a','#a20c98','#d4af37','#f97316','#f8fafc','#78869a','#7c3aed','#000000'];

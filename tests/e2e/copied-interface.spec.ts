@@ -5331,6 +5331,7 @@ test("compact canvas floats its HUD and native component palette over the viewpo
     await page.mouse.click(location.x, location.y);
   }
   await expect(page.locator("#userDrawings [data-object]")).toHaveCount(4);
+  await expect(page.locator("#rightPanel")).not.toHaveClass(/open/);
   await tools.getByRole("button", { name: "Restore full workstation" }).click();
   await expect(tools).toBeHidden();
   await expect(
