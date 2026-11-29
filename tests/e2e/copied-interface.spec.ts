@@ -338,6 +338,45 @@ test("BOT previews native terminal connections before inserting one undoable cir
   await expect(objects).toHaveCount(9);
 });
 
+test("BOT motor-control request previews, inserts, saves and exports an editable circuit", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#createProject").click();
+  await addSectionSheet(page);
+  await page.locator(".floating-bot").click();
+  const request = page.getByRole("textbox", { name: "Schematic request" });
+  const preview = page.getByRole("region", { name: "Proposed schematic" });
+  const objects = page.locator("#userDrawings [data-object]");
+  await request.fill("Draw a DC motor control circuit");
+  await request.press("Enter");
+  await expect(preview).toContainText("DC motor control circuit");
+  await expect(preview).toContainText("U1:14 → M1:positive");
+  await expect(preview).toContainText("M1:negative → X2:1");
+  await expect(objects).toHaveCount(0);
+  await preview
+    .getByRole("button", { name: "Insert reviewed circuit" })
+    .click();
+  await expect(objects).toHaveCount(9);
+
+  const saved = await saveDrawing(page, "bot-motor-control");
+  expect(saved.data.objects).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ componentId: "eplan-motor", ref: "M1" }),
+      expect.objectContaining({
+        componentId: "eplan-pushbutton-no",
+        ref: "U1",
+      }),
+    ]),
+  );
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export drawing as SVG" }).click();
+  const svg = fs.readFileSync((await (await pending).path())!, "utf8");
+  expect(svg).toContain("M1");
+  expect(svg).toContain("U1");
+});
+
 test("BOT wiring review follows drawing changes and can be paused or dismissed", async ({
   page,
 }) => {
