@@ -5396,16 +5396,23 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   expect(canvas.width * canvas.height).toBeGreaterThan(1440 * 900 * 0.9);
   const tools = page.getByRole("toolbar", { name: "Canvas shortcuts" });
   const dock = page.getByRole("toolbar", { name: "Canvas component palette" });
+  const sim = page.getByRole("toolbar", { name: "DC simulation controls" });
+  const back = page.getByRole("link", { name: "Back to Overview" });
   await expect(tools).toBeVisible();
+  await expect(back).toBeVisible();
+  await expect(page.locator(".floating-bot")).toBeHidden();
   expect((await dock.boundingBox())!.height).toBeLessThanOrEqual(76);
-  const overlayArea = (
-    await Promise.all([
-      tools.boundingBox(),
-      dock.boundingBox(),
-      page.locator(".canvas-status").boundingBox(),
-    ])
-  ).reduce((area, box) => area + (box?.width ?? 0) * (box?.height ?? 0), 0);
-  expect(canvas.width * canvas.height - overlayArea).toBeGreaterThan(
+  const overlayArea = async () =>
+    (
+      await Promise.all([
+        tools.boundingBox(),
+        dock.boundingBox(),
+        sim.boundingBox(),
+        back.boundingBox(),
+        page.locator(".canvas-status").boundingBox(),
+      ])
+    ).reduce((area, box) => area + (box?.width ?? 0) * (box?.height ?? 0), 0);
+  expect(canvas.width * canvas.height - (await overlayArea())).toBeGreaterThan(
     1440 * 900 * 0.9,
   );
   await dock.getByRole("button", { name: "Resistor" }).click();
@@ -5464,6 +5471,13 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   const mobileStatus = (await page.locator(".canvas-status").boundingBox())!;
   expect(mobileStatus.x + mobileStatus.width).toBeLessThan(mobileTools.x);
   expect((await dock.boundingBox())!.height).toBeLessThanOrEqual(76);
+  const mobileCanvas = (await page.locator("#canvasStage").boundingBox())!;
+  expect(
+    mobileCanvas.width * mobileCanvas.height - (await overlayArea()),
+  ).toBeGreaterThan(390 * 720 * 0.9);
+  await back.click();
+  await expect(page).not.toHaveURL(/#studio/);
+  await expect(page.locator("#studioOverview")).toBeVisible();
 });
 
 test("compact placement draws aligned catalog terminals and saves their native attachments", async ({

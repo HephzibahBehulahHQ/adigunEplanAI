@@ -96,10 +96,12 @@
   .studio-canvas-hud{display:none}
   #app:has(#workspace.maximized){grid-template-rows:0 0 minmax(0,1fr) 0;min-height:0}
   #app:has(#workspace.maximized)>.topbar,#app:has(#workspace.maximized)>.toolbar{visibility:hidden}
+  #workspace.maximized .floating-bot{display:none}
+  #app:has(#workspace.maximized) #backToOverview{position:fixed;left:10px;top:10px;visibility:visible}
   #workspace.maximized{grid-template-columns:minmax(0,1fr)}
   #workspace.maximized>.rail,#workspace.maximized>.sidepanel,#workspace.maximized .editor-tabs{display:none}
   #workspace.maximized>.editor{grid-template-rows:minmax(0,1fr)}
-  #app:has(#workspace.maximized)>.canvas-status{position:fixed;left:10px;top:10px;right:auto;z-index:40;max-width:min(57vw,630px);height:30px;gap:6px;padding:0;background:transparent;pointer-events:none}
+  #app:has(#workspace.maximized)>.canvas-status{position:fixed;left:10px;top:42px;right:auto;z-index:40;max-width:min(57vw,630px);height:30px;gap:6px;padding:0;background:transparent;pointer-events:none}
   #app:has(#workspace.maximized)>.canvas-status :is(#statusText,.status-chip,#coordinates){max-height:28px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 7px;border:1px solid #405872;border-radius:18px;background:#102338;color:#edf6ff}
   #app:has(#workspace.maximized)>.canvas-status :is(.grow,.ready-dot){display:none}
   #app:has(#workspace.maximized)>.canvas-status button{pointer-events:auto}
