@@ -5,6 +5,21 @@ import DxfParser from "dxf-parser";
 import { calculateRecord } from "../../packages/engineering-core/calculations.ts";
 import type { Page } from "@playwright/test";
 
+const editorExampleIds = [
+  "eng0601",
+  "indicator",
+  "relay",
+  "hardware-plc-input",
+  "hardware-plc-io",
+  "hardware-relay",
+  "hardware-sensor",
+  "hardware-sitop",
+  "two-floor-workshop",
+  "dc-voltage-divider",
+  "dc-parallel-loads",
+  "residential-ground-floor",
+];
+
 // Keep editor regression tests independent of the live account provider.
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/account", async (route) => {
@@ -2137,7 +2152,12 @@ test("Project Explorer exposes searchable examples and opens an editable copy", 
   await expect(page.locator("#projectPanel")).toBeVisible();
   await expect(page.locator("#symbolsPanel")).toBeVisible();
   const examples = page.locator("#projectTree [data-project-example]");
-  await expect(examples).toHaveCount(11);
+  await expect(examples).toHaveCount(editorExampleIds.length);
+  expect(
+    await examples.evaluateAll((items) =>
+      items.map((item) => item.getAttribute("data-project-example")).sort(),
+    ),
+  ).toEqual([...editorExampleIds].sort());
   await expect(examples.first()).toBeVisible();
   await page.locator("#projectSearch").fill("PLC digital input");
   const plc = page.locator('[data-project-example="hardware-plc-input"]');
@@ -5992,20 +6012,7 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   expect(reopened.data.objects).toEqual(after.data.objects);
 });
 
-for (const template of [
-  "",
-  "eng0601",
-  "indicator",
-  "relay",
-  "hardware-plc-input",
-  "hardware-plc-io",
-  "hardware-relay",
-  "hardware-sensor",
-  "hardware-sitop",
-  "two-floor-workshop",
-  "dc-voltage-divider",
-  "dc-parallel-loads",
-]) {
+for (const template of ["", ...editorExampleIds]) {
   test(`pick, drop, wire, recolor, reroute and reconnect from the existing canvas [${template || "blank"}]`, async ({
     page,
   }) => {
@@ -6023,11 +6030,15 @@ for (const template of [
         (o: { kind: string; attachments?: { start?: object; end?: object } }) =>
           o.kind === "wire" && o.attachments?.start && o.attachments?.end,
       );
-      expect(originalWire).toBeTruthy();
+      if (template === "residential-ground-floor") {
+        expect(originalWire).toBeUndefined();
+      } else {
+        expect(originalWire).toBeTruthy();
+      }
       const originalPart = originals.data.objects.find(
         (o: { id: string; kind: string }) =>
           o.kind === "component-instance" &&
-          o.id === originalWire.attachments.start.instanceId,
+          (!originalWire || o.id === originalWire.attachments.start.instanceId),
       );
       expect(originalPart).toBeTruthy();
       await page
@@ -6059,14 +6070,16 @@ for (const template of [
         ref: "EDIT-" + originalPart.ref,
         x: originalPart.x + 7,
       });
-      expect(
-        edited.data.objects.find(
-          (o: { id: string }) => o.id === originalWire.id,
-        ),
-      ).toMatchObject({
-        attachments: originalWire.attachments,
-        x1: originalWire.x1 + 7,
-      });
+      if (originalWire) {
+        expect(
+          edited.data.objects.find(
+            (o: { id: string }) => o.id === originalWire.id,
+          ),
+        ).toMatchObject({
+          attachments: originalWire.attachments,
+          x1: originalWire.x1 + 7,
+        });
+      }
       expect(edited.data.crossSheetConnections).toMatchObject(
         originals.data.crossSheetConnections,
       );
@@ -6260,6 +6273,49 @@ test("exports both workshop floor plans and the linked riser after reopening", a
   const riser = await exportDrawing("Export building riser diagram");
   expect(riser).toContain("W-FEED-01");
   expect(riser).toContain("3200 mm vertical");
+});
+
+test("residential plan exports its assigned loads and scaled walls after reopening", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page
+    .locator("#projectTemplate")
+    .selectOption("residential-ground-floor");
+  await page.locator("#createProject").click();
+  const sheet = page.locator(
+    '#projectTree [data-sheet="residential-ground-floor"]',
+  );
+  await sheet.click();
+  await expect(page.locator("#userDrawings > [data-object]")).toHaveCount(13);
+  await page.locator('#userDrawings > [data-object="residential-EL1"]').click();
+  const power = page.locator('[data-component-property="activePowerW"]');
+  await power.fill("18");
+  await power.press("Tab");
+  const saved = await saveDrawing(page, "edited-residential-floor");
+  expect(
+    saved.data.objects.find(
+      (object: { id: string }) => object.id === "residential-EL1",
+    ),
+  ).toMatchObject({ properties: { activePowerW: 18 } });
+
+  await reopenStudio(page);
+  await page.locator("#openFile").setInputFiles(saved.path);
+  await sheet.click();
+  const exportFile = async (name: string) => {
+    await page.locator("#openCommands").click();
+    await page.locator("#commandSearch").fill(name);
+    const pending = page.waitForEvent("download");
+    await page.locator("#commandList").getByText(name, { exact: true }).click();
+    return fs.readFileSync((await (await pending).path())!, "utf8");
+  };
+  expect(await exportFile("Export floor panel schedule")).toContain(
+    '"630","0","0","4"',
+  );
+  const print = await exportFile("Export print frame as SVG");
+  expect(print).toContain('width="277mm"');
+  expect(print).toContain('data-object="residential-wall-4"');
 });
 
 test("drafts across the full viewport with a signed, pointer-centered camera", async ({

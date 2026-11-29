@@ -2738,11 +2738,13 @@ test("project import rejects malformed attachment data and duplicate identities"
 });
 
 test("examples are independent editable projects with complete terminal attachments", () => {
-  assert.equal(engine.projectExamples().length, 11);
-  for (const example of engine
-    .projectExamples()
-    .filter((item) => ["indicator", "relay"].includes(item.id))) {
-    const project = engine.createExample(example.id, "Workshop project");
+  const examples = engine.projectExamples();
+  assert.equal(
+    new Set(examples.map((example) => example.id)).size,
+    examples.length,
+  );
+  for (const id of ["indicator", "relay"]) {
+    const project = engine.createExample(id, "Workshop project");
     assert.equal(project.project, "Workshop project");
     assert.equal(engine.validateProject(project).valid, true);
     const report = engine.analyzeProject(project);
@@ -2765,7 +2767,7 @@ test("examples are independent editable projects with complete terminal attachme
     const restored = engine.parseProject(engine.serializeProject(project));
     assert.deepEqual(plain(restored.project), plain(project));
     assert.notEqual(
-      engine.createExample(example.id).objects[0].id,
+      engine.createExample(id).objects[0].id,
       project.objects[0].id,
     );
   }
@@ -2948,6 +2950,39 @@ test("workshop example preserves floor scales, loads and riser through native sa
     engine.floorPanelScheduleCsv(engine.createExample("two-floor-workshop")),
     /"40","0","40","0"/,
   );
+});
+
+test("residential ground floor preserves rooms, walls and documented loads without inventing wires", () => {
+  const project = engine.createExample("residential-ground-floor");
+  const reopened = engine.parseProject(
+    engine.serializeProject(project),
+  ).project;
+  assert.deepEqual(
+    Array.from(
+      reopened.objects.filter((o) => o.roomName),
+      (o) => [o.roomName, o.x2 - o.x1, o.y2 - o.y1],
+    ),
+    [
+      ["Living room", 5000, 4000],
+      ["Study", 3500, 4000],
+    ],
+  );
+  assert.equal(
+    reopened.objects.filter((o) => o.wallThickness === 150).length,
+    5,
+  );
+  assert.equal(reopened.objects.filter((o) => o.kind === "wire").length, 0);
+  const byCircuit = reopened.objects
+    .filter((o) => o.floorCircuit)
+    .reduce(
+      (loads, o) => {
+        loads[o.floorCircuit.circuitId] += o.properties.activePowerW;
+        return loads;
+      },
+      { lighting: 0, sockets: 0 },
+    );
+  assert.deepEqual(byCircuit, { lighting: 24, sockets: 600 });
+  assert.match(engine.floorPanelScheduleCsv(reopened), /"624","0","0","4"/);
 });
 
 test("manufacturer examples preserve separate circuits and editable source-backed parts", () => {
