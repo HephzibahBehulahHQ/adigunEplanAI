@@ -5937,7 +5937,11 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   await expect(draft).not.toHaveAttribute("d", horizontal!);
   await page.keyboard.press("Space");
   await expect(draft).toHaveAttribute("d", horizontal!);
-  await clickAt(430, 320);
+  const destination = await sheetPoint(page, 430, 320);
+  await page.mouse.move(destination.x, destination.y + 10);
+  await expect(halo).toBeVisible();
+  await page.mouse.click(destination.x, destination.y + 10);
+  await expect(halo).toHaveCount(0);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(0);
 
   const start = await sheetPoint(page, 430, 320);
