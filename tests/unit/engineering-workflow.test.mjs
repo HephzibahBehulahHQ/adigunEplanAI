@@ -3040,6 +3040,48 @@ test("analog loopback keeps its assigned signal pairs and independent nets after
   );
 });
 
+test("auxiliary DIN panel links sourced device bodies and retains editable clearances", () => {
+  const original = engine.createExample("auxiliary-din-panel");
+  const reopened = engine.parseProject(
+    engine.serializeProject(original),
+  ).project;
+  const panel = reopened.sheets.find((sheet) => sheet.sectionId === "A3");
+  const scene = engine.panelBodyScene(reopened, panel.id);
+  assert.deepEqual(
+    Array.from(scene.bodies, (body) => body.ref),
+    ["PS1", "X1", "X2"],
+  );
+  assert.equal(scene.structures[0].kind, "din-rail");
+  assert.equal(
+    scene.issues.length +
+      scene.collisions.length +
+      scene.clearanceConflicts.length,
+    0,
+  );
+  assert.ok(
+    scene.bodies.every(
+      (body) =>
+        body.mountingRailId === "aux-din-support" &&
+        body.accessClearanceMm === 40,
+    ),
+  );
+  const placement = reopened.objects.find((o) => o.id === "aux-body-PS1");
+  placement.y = 333;
+  const moved = engine.panelBodyScene(reopened, panel.id);
+  assert.ok(
+    moved.clearanceConflicts.some(
+      ({ ref, face }) => ref === "PS1" && face === "top",
+    ),
+  );
+  const wiring = engine.analyze(
+    reopened.objects.filter(
+      (o) => o.kind === "component-instance" || o.kind === "wire",
+    ),
+  );
+  assert.equal(wiring.wireCount, 2);
+  assert.equal(wiring.geometryErrorCount, 0);
+});
+
 test("manufacturer examples preserve separate circuits and editable source-backed parts", () => {
   for (const [id, components, wires, spare, nets = wires] of [
     ["hardware-plc-input", 5, 6, 21, 4],

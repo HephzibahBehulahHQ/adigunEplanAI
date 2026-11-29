@@ -20,6 +20,7 @@ const editorExampleIds = [
   "residential-ground-floor",
   "pv-conversion-interface",
   "analog-io-loopback",
+  "auxiliary-din-panel",
 ];
 
 // Keep editor regression tests independent of the live account provider.
@@ -6275,6 +6276,44 @@ test("exports both workshop floor plans and the linked riser after reopening", a
   const riser = await exportDrawing("Export building riser diagram");
   expect(riser).toContain("W-FEED-01");
   expect(riser).toContain("3200 mm vertical");
+});
+
+test("auxiliary DIN example reopens linked cabinet bodies and exports their OBJ", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#projectTemplate").selectOption("auxiliary-din-panel");
+  await page.locator("#createProject").click();
+  const saved = await saveDrawing(page, "auxiliary-panel");
+  await reopenStudio(page);
+  await page.locator("#openFile").setInputFiles(saved.path);
+  await page
+    .locator('#projectTree [data-sheet="auxiliary-din-layout"]')
+    .click();
+  await page.locator("#openCommands").click();
+  await page.locator("#commandSearch").fill("Preview panel in 3D");
+  await page
+    .locator("#commandList")
+    .getByText("Preview panel in 3D", { exact: true })
+    .click();
+  const preview = page.getByRole("img", {
+    name: "Linked panel device envelopes",
+  });
+  await expect(preview.locator("[data-panel-body]")).toHaveCount(3);
+  await expect(
+    preview.locator('[data-panel-body="aux-body-PS1"] title'),
+  ).toContainText("45 × 80 × 100 mm");
+  await expect(
+    preview.locator('[data-panel-structure="aux-din-support"] title'),
+  ).toContainText("330 × 35 × 7.5 mm");
+  const pending = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Export panel OBJ", exact: true })
+    .click();
+  const obj = fs.readFileSync((await (await pending).path())!, "utf8");
+  expect(obj).toMatch(/^o PS1-aux-body-PS1$/m);
+  expect(obj).toMatch(/^o din-rail-aux-din-support$/m);
 });
 
 test("residential plan exports its assigned loads and scaled walls after reopening", async ({
