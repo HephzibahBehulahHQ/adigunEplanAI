@@ -3850,6 +3850,7 @@ function createPumpStarterDocumentation(name) {
       {id:'relay',name:'Relay control circuit',description:'Terminal → fuse → contact → relay coil → return terminal. Generic schematic; no protection sizing or simulation.'},
       {id:'dc-voltage-divider',name:'DC voltage divider',description:'Editable 18 V source and two resistors. In compact canvas, select Run to read the voltage across R2, then change either resistance and compare the result.'},
       {id:'dc-parallel-loads',name:'Parallel DC loads',description:'Two editable load branches share a 12 V source through native junctions. In compact canvas, select Run to compare branch currents and the total source current.'},
+      {id:'residential-ground-floor',name:'Residential ground-floor plan',description:'Editable two-room plan with walls, one board, and lighting and socket schedules. Circuit assignments and illustrative loads are documented separately from physical wiring.'},
       {id:'hardware-plc-input',hardware:true,name:'PLC digital input bench',description:'Siemens CPU 1212C DC/DC/DC with Schneider NO pushbutton, 24 V supply/return and functional-earth boundaries. No PLC program or simulation; protection, bonding and unused channels require engineering.'},
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
@@ -3955,6 +3956,38 @@ function createPumpStarterDocumentation(name) {
       sheets:sheets,objects:objects,crossSheetConnections:[],metadata:{issueStatus:'Educational example'},
       example:{id:example.id,description:example.description}})).project;
   }
+  function createResidentialPlanExample(example,name) {
+    const sheetId='residential-ground-floor';
+    const sheet={id:sheetId,name:'Ground floor',number:'A2/000',sectionId:'A2',showPrintFrame:true,
+      floorPlan:{building:'Educational dwelling',level:'Ground floor',elevationMm:0},
+      drafting:{units:'mm',minor:100,major:500,snap:100},
+      paper:{format:'A4',orientation:'landscape',customWidth:297,customHeight:210,margin:10,scale:50,centerX:4250,centerY:2000}};
+    const objects=[['living-room','Living room',0,5000],['study','Study',5000,8500]].map(([id,roomName,x,x2])=>({
+      id:id,sheetId:sheetId,kind:'rect',roomName:roomName,x:x,y:0,x1:x,y1:0,x2:x2,y2:4000,stroke:'#48627a',fill:'none',
+    }));
+    for(const [index,[x,y,x2,y2]] of [[0,0,8500,0],[8500,0,8500,4000],[8500,4000,0,4000],[0,4000,0,0],[5000,0,5000,4000]].entries()){
+      objects.push({id:'residential-wall-'+index,sheetId:sheetId,kind:'line',x:x,y:y,x1:x,y1:y,x2:x2,y2:y2,wallThickness:150,stroke:'#48627a'});
+    }
+    function device(kind,ref,x,y,roomId) {
+      const part=Object.assign(createInstance('building-'+kind,x,y,ref),{id:'residential-'+ref,sheetId:sheetId,roomId:roomId});
+      objects.push(part);
+      return part;
+    }
+    const board=device('distribution-board','DB1',500,3500,'living-room');
+    board.floorCircuits=[{id:'lighting',name:'Lighting'},{id:'sockets',name:'Socket allowances'}];
+    for(const [kind,ref,x,y,roomId,circuitId,activePowerW] of [
+      ['luminaire','EL1',2500,1800,'living-room','lighting',12],['luminaire','EL2',6700,1800,'study','lighting',12],
+      ['socket','SO1',500,600,'living-room','sockets',300],['socket','SO2',8000,600,'study','sockets',300],
+    ]){
+      const load=device(kind,ref,x,y,roomId);
+      load.floorCircuit={boardId:board.id,circuitId:circuitId};
+      load.properties.activePowerW=activePowerW;
+    }
+    device('wall-switch','SW1',4300,3500,'living-room');
+    return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,
+      sheets:[sheet],objects:objects,sheetViews:{[sheetId]:{x:-500,y:-700,w:9500,h:6000}},
+      metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
+  }
   function createHardwareExample(example, name) {
     const sheetId='example-'+example.id,objects=[],byRef={};
     function device(id,ref,x,y,comment){const instance=createInstance(id,x,y,ref);instance.sheetId=sheetId;instance.properties.comment=comment||'';objects.push(instance);byRef[ref]=instance;return instance;}
@@ -4006,6 +4039,7 @@ function createPumpStarterDocumentation(name) {
     if(!example)throw new Error('Unknown project example.');
     if(id==='dc-voltage-divider')return createVoltageDividerExample(example,name);
     if(id==='dc-parallel-loads')return createParallelLoadsExample(example,name);
+    if(id==='residential-ground-floor')return createResidentialPlanExample(example,name);
     if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
     const sheetId='example-'+id, kinds=['terminal','fuse','contact',id==='indicator'?'lamp':'coil','terminal'], refs=['X1','F1','S1',id==='indicator'?'H1':'K1','X2'];
