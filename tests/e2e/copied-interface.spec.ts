@@ -404,12 +404,14 @@ test("Studio BOT moves and resizes without changing the canvas layout", async ({
   await expect(bot.locator(":focus")).toHaveCount(0);
   expect(await bot.boundingBox()).toEqual(enlarged);
   await page.setViewportSize({ width: 390, height: 700 });
-  await expect.poll(() => bot.boundingBox()).toEqual({
-    x: 0,
-    y: 0,
-    width: 390,
-    height: 700,
-  });
+  await expect
+    .poll(() => bot.boundingBox())
+    .toEqual({
+      x: 0,
+      y: 0,
+      width: 390,
+      height: 700,
+    });
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect.poll(() => bot.boundingBox()).toEqual(enlarged);
   await bot.getByRole("button", { name: "Close", exact: true }).click();
