@@ -2738,11 +2738,13 @@ test("project import rejects malformed attachment data and duplicate identities"
 });
 
 test("examples are independent editable projects with complete terminal attachments", () => {
-  assert.equal(engine.projectExamples().length, 12);
-  for (const example of engine
-    .projectExamples()
-    .filter((item) => ["indicator", "relay"].includes(item.id))) {
-    const project = engine.createExample(example.id, "Workshop project");
+  const examples = engine.projectExamples();
+  assert.equal(
+    new Set(examples.map((example) => example.id)).size,
+    examples.length,
+  );
+  for (const id of ["indicator", "relay"]) {
+    const project = engine.createExample(id, "Workshop project");
     assert.equal(project.project, "Workshop project");
     assert.equal(engine.validateProject(project).valid, true);
     const report = engine.analyzeProject(project);
@@ -2765,7 +2767,7 @@ test("examples are independent editable projects with complete terminal attachme
     const restored = engine.parseProject(engine.serializeProject(project));
     assert.deepEqual(plain(restored.project), plain(project));
     assert.notEqual(
-      engine.createExample(example.id).objects[0].id,
+      engine.createExample(id).objects[0].id,
       project.objects[0].id,
     );
   }

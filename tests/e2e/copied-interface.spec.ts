@@ -5,6 +5,21 @@ import DxfParser from "dxf-parser";
 import { calculateRecord } from "../../packages/engineering-core/calculations.ts";
 import type { Page } from "@playwright/test";
 
+const editorExampleIds = [
+  "eng0601",
+  "indicator",
+  "relay",
+  "hardware-plc-input",
+  "hardware-plc-io",
+  "hardware-relay",
+  "hardware-sensor",
+  "hardware-sitop",
+  "two-floor-workshop",
+  "dc-voltage-divider",
+  "dc-parallel-loads",
+  "residential-ground-floor",
+];
+
 // Keep editor regression tests independent of the live account provider.
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/account", async (route) => {
@@ -2098,7 +2113,12 @@ test("Project Explorer exposes searchable examples and opens an editable copy", 
   await expect(page.locator("#projectPanel")).toBeVisible();
   await expect(page.locator("#symbolsPanel")).toBeVisible();
   const examples = page.locator("#projectTree [data-project-example]");
-  await expect(examples).toHaveCount(12);
+  await expect(examples).toHaveCount(editorExampleIds.length);
+  expect(
+    await examples.evaluateAll((items) =>
+      items.map((item) => item.getAttribute("data-project-example")).sort(),
+    ),
+  ).toEqual([...editorExampleIds].sort());
   await expect(examples.first()).toBeVisible();
   await page.locator("#projectSearch").fill("PLC digital input");
   const plc = page.locator('[data-project-example="hardware-plc-input"]');
@@ -5953,21 +5973,7 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   expect(reopened.data.objects).toEqual(after.data.objects);
 });
 
-for (const template of [
-  "",
-  "eng0601",
-  "indicator",
-  "relay",
-  "hardware-plc-input",
-  "hardware-plc-io",
-  "hardware-relay",
-  "hardware-sensor",
-  "hardware-sitop",
-  "two-floor-workshop",
-  "dc-voltage-divider",
-  "dc-parallel-loads",
-  "residential-ground-floor",
-]) {
+for (const template of ["", ...editorExampleIds]) {
   test(`pick, drop, wire, recolor, reroute and reconnect from the existing canvas [${template || "blank"}]`, async ({
     page,
   }) => {
