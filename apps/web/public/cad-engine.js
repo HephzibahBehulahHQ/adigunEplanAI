@@ -3857,6 +3857,7 @@ function createPumpStarterDocumentation(name) {
       {id:'analog-io-loopback',name:'Analog I/O loopback bench',description:'Editable two-channel analog loopback with paired signal terminals and named I/O. Select compatible modules and signal modes before physical use.'},
       {id:'auxiliary-din-panel',name:'Auxiliary supply DIN panel',description:'Editable auxiliary DC distribution and a linked DIN-rail panel layout with sourced body envelopes and an authored service space. Supply, bonding and installation require separate engineering.'},
       {id:'dc-coil-suppression',name:'DC coil with diode suppression',description:'Editable coil branch with a reverse-connected suppression diode and explicit junctions. Educational topology only. Coil and diode selection and turn-off behavior remain design inputs.'},
+      {id:'emergency-lighting-plan',name:'Emergency lighting route and zone',description:'Editable corridor and stair lighting plan with a board, documented loads, a distribution zone and a measured cable route. Equipment, illumination and compliance remain design inputs.'},
       {id:'hardware-plc-input',hardware:true,name:'PLC digital input bench',description:'Siemens CPU 1212C DC/DC/DC with Schneider NO pushbutton, 24 V supply/return and functional-earth boundaries. No PLC program or simulation; protection, bonding and unused channels require engineering.'},
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
@@ -4018,6 +4019,34 @@ function createPumpStarterDocumentation(name) {
       sheets:[sheet],objects:objects,sheetViews:{[sheetId]:{x:-500,y:-700,w:9500,h:6000}},
       metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
   }
+  function createEmergencyLightingExample(example,name) {
+    const sheetId='emergency-lighting-floor';
+    const rect=(id,x,y,x2,y2,fields)=>({id:id,sheetId:sheetId,kind:'rect',x:x,y:y,x1:x,y1:y,x2:x2,y2:y2,stroke:'#48627a',fill:'none',...fields});
+    const corridor=rect('egress-corridor',0,0,6000,1800,{roomName:'Exit corridor'});
+    const landing=rect('egress-landing',6200,0,8200,2000,{roomName:'Stair landing'});
+    function device(kind,ref,x,y,roomId){
+      return Object.assign(createInstance('building-'+kind,x,y,ref),{id:'egress-'+ref,sheetId:sheetId,roomId:roomId});
+    }
+    const board=device('distribution-board','DB1',450,850,corridor.id);
+    board.floorCircuits=[{id:'emergency-lighting',name:'Emergency lighting'}];
+    const assignment={boardId:board.id,circuitId:'emergency-lighting'};
+    const luminaires=[device('emergency-luminaire','EL1',2800,1250,corridor.id),
+      device('emergency-luminaire','EL2',7300,1450,landing.id)];
+    luminaires.forEach(item=>{
+      item.floorCircuit={...assignment};item.properties.activePowerW=6;
+      item.properties.comment='Illustrative input load. Select luminaire, battery arrangement and photometric performance separately.';
+    });
+    const zone=rect('egress-zone',180,180,8000,1730,{stroke:'#245c7b',lineType:'dashed',
+      floorZone:{kind:'distribution',name:'Exit route lighting',roomIds:[corridor.id,landing.id],boardId:board.id}});
+    const route={id:'egress-route',sheetId:sheetId,kind:'freehand',x:700,y:800,stroke:'#164eac',lineType:'dashed',
+      points:[{x:700,y:800},{x:7300,y:800},{x:7300,y:1300}],floorRouteKind:'cable',floorRouteTag:'EL-C01',floorCircuit:{...assignment}};
+    const sheet={id:sheetId,name:'Exit route and stair landing',number:'A2/000',sectionId:'A2',showPrintFrame:true,
+      floorPlan:{building:'Educational egress plan',level:'Ground floor',elevationMm:0},drafting:{units:'mm',minor:100,major:500,snap:100},
+      paper:{format:'A4',orientation:'landscape',customWidth:297,customHeight:210,margin:10,scale:50,centerX:4100,centerY:1000}};
+    return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,sheets:[sheet],
+      objects:[corridor,landing,zone,route,board,...luminaires],sheetViews:{[sheetId]:{x:-600,y:-600,w:9400,h:5700}},
+      metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
+  }
   function createPvConversionExample(example,name) {
     const circuit='pv-conversion-schematic', inputs='pv-conversion-design-inputs';
     const entries=[
@@ -4164,6 +4193,7 @@ function createPumpStarterDocumentation(name) {
     if(id==='dc-voltage-divider')return createVoltageDividerExample(example,name);
     if(id==='dc-parallel-loads')return createParallelLoadsExample(example,name);
     if(id==='residential-ground-floor')return createResidentialPlanExample(example,name);
+    if(id==='emergency-lighting-plan')return createEmergencyLightingExample(example,name);
     if(id==='pv-conversion-interface')return createPvConversionExample(example,name);
     if(id==='analog-io-loopback')return createAnalogLoopbackExample(example,name);
     if(id==='auxiliary-din-panel')return createAuxiliaryPanelExample(example,name);

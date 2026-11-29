@@ -22,6 +22,7 @@ const editorExampleIds = [
   "analog-io-loopback",
   "auxiliary-din-panel",
   "dc-coil-suppression",
+  "emergency-lighting-plan",
 ];
 
 // Keep editor regression tests independent of the live account provider.
@@ -6034,7 +6035,11 @@ for (const template of ["", ...editorExampleIds]) {
         (o: { kind: string; attachments?: { start?: object; end?: object } }) =>
           o.kind === "wire" && o.attachments?.start && o.attachments?.end,
       );
-      if (template === "residential-ground-floor") {
+      if (
+        ["residential-ground-floor", "emergency-lighting-plan"].includes(
+          template,
+        )
+      ) {
         expect(originalWire).toBeUndefined();
       } else {
         expect(originalWire).toBeTruthy();
@@ -6358,6 +6363,41 @@ test("residential plan exports its assigned loads and scaled walls after reopeni
   const print = await exportFile("Export print frame as SVG");
   expect(print).toContain('width="277mm"');
   expect(print).toContain('data-object="residential-wall-4"');
+});
+
+test("emergency lighting route edits recalculate the saved cable schedule", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page
+    .locator("#projectTemplate")
+    .selectOption("emergency-lighting-plan");
+  await page.locator("#createProject").click();
+  const sheet = page.locator(
+    '#projectTree [data-sheet="emergency-lighting-floor"]',
+  );
+  await sheet.click();
+  const routePoint = await sheetPoint(page, 4000, 800);
+  await page.mouse.click(routePoint.x, routePoint.y);
+  await page.locator('[data-inspector="Properties"]').click();
+  const points = page.getByLabel("Route points (X, Y mm)");
+  await expect(points).toHaveValue("700, 800\n7300, 800\n7300, 1300");
+  await points.fill("600, 800\n7300, 800\n7300, 1300");
+  await points.press("Tab");
+  const saved = await saveDrawing(page, "emergency-lighting-route");
+  await reopenStudio(page);
+  await page.locator("#openFile").setInputFiles(saved.path);
+  await sheet.click();
+  await page.locator("#openCommands").click();
+  await page.locator("#commandSearch").fill("Export floor cable schedule");
+  const pending = page.waitForEvent("download");
+  await page
+    .locator("#commandList")
+    .getByText("Export floor cable schedule", { exact: true })
+    .click();
+  const csv = fs.readFileSync((await (await pending).path())!, "utf8");
+  expect(csv).toContain('"DB1","Emergency lighting","7200","","7200"');
 });
 
 test("drafts across the full viewport with a signed, pointer-centered camera", async ({
