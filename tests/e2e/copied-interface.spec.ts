@@ -21,6 +21,7 @@ const editorExampleIds = [
   "pv-conversion-interface",
   "analog-io-loopback",
   "auxiliary-din-panel",
+  "dc-coil-suppression",
 ];
 
 // Keep editor regression tests independent of the live account provider.

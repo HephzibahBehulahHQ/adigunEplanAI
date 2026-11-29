@@ -3856,6 +3856,7 @@ function createPumpStarterDocumentation(name) {
       {id:'pv-conversion-interface',name:'PV conversion interface',description:'Educational single-phase conversion topology with native DC, AC and protective-earth terminal connections, plus a sheet of unassigned design inputs.'},
       {id:'analog-io-loopback',name:'Analog I/O loopback bench',description:'Editable two-channel analog loopback with paired signal terminals and named I/O. Select compatible modules and signal modes before physical use.'},
       {id:'auxiliary-din-panel',name:'Auxiliary supply DIN panel',description:'Editable auxiliary DC distribution and a linked DIN-rail panel layout with sourced body envelopes and an authored service space. Supply, bonding and installation require separate engineering.'},
+      {id:'dc-coil-suppression',name:'DC coil with diode suppression',description:'Editable coil branch with a reverse-connected suppression diode and explicit junctions. Educational topology only. Coil and diode selection and turn-off behavior remain design inputs.'},
       {id:'hardware-plc-input',hardware:true,name:'PLC digital input bench',description:'Siemens CPU 1212C DC/DC/DC with Schneider NO pushbutton, 24 V supply/return and functional-earth boundaries. No PLC program or simulation; protection, bonding and unused channels require engineering.'},
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
@@ -3913,6 +3914,30 @@ function createPumpStarterDocumentation(name) {
     return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,
       sheets:[{id:sheetId,sectionId:'A2',name:example.name,number:'A2/000',showPrintFrame:false}],objects:objects,
       metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
+  }
+  function createCoilSuppressionExample(example,name) {
+    const sheetId='coil-suppression-schematic';
+    function device(kind,ref,x,y,comment) {
+      const item=Object.assign(createInstance('eplan-'+kind,x,y,ref),{id:'suppression-'+ref,sheetId:sheetId});
+      item.properties.comment=comment;
+      return item;
+    }
+    const supply=device('terminal','X1',140,260,'External DC positive boundary');
+    const button=device('pushbutton-no','S1',300,254,'Normally open control request');
+    const switched=device('junction','J1',470,260,'Switched positive node');
+    const coil=device('coil','K1',610,260,'Generic DC coil interface');
+    const returnNode=device('junction','J2',760,260,'Return node');
+    const common=device('terminal','X2',940,260,'External DC return boundary');
+    const diode=device('diode','D1',610,380,'Cathode at the switched positive node. Anode at return.');
+    diode.mirrorX=true;
+    const wires=[connectExampleTerminals('suppression-supply',supply,'1',button,'13'),
+      connectExampleTerminals('suppression-switched',button,'14',switched,'1'),
+      connectExampleTerminals('suppression-coil-in',switched,'1',coil,'A1'),
+      connectExampleTerminals('suppression-coil-out',coil,'A2',returnNode,'1'),
+      connectExampleTerminals('suppression-return',returnNode,'1',common,'1'),
+      connectExampleTerminals('suppression-cathode',switched,'1',diode,'2',470),
+      connectExampleTerminals('suppression-anode',diode,'1',returnNode,'1',760)];
+    return createDcExampleProject(example,name,sheetId,[supply,button,switched,coil,returnNode,common,diode,...wires]);
   }
   function createWorkshopExample(example, name) {
     const ground='workshop-ground', upper='workshop-upper';
@@ -4142,6 +4167,7 @@ function createPumpStarterDocumentation(name) {
     if(id==='pv-conversion-interface')return createPvConversionExample(example,name);
     if(id==='analog-io-loopback')return createAnalogLoopbackExample(example,name);
     if(id==='auxiliary-din-panel')return createAuxiliaryPanelExample(example,name);
+    if(id==='dc-coil-suppression')return createCoilSuppressionExample(example,name);
     if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
     return createSeriesCircuitExample(example,name,id==='indicator'?'lamp':'coil',id==='indicator'?'H1':'K1','contact');
