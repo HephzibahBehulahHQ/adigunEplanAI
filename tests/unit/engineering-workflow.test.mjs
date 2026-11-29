@@ -3140,6 +3140,34 @@ test("coil suppression example preserves reverse diode polarity and the two bran
   assert.notEqual(net("suppression-K1", "A1"), net("suppression-K1", "A2"));
 });
 
+test("remote sensor cable example preserves three independent core links and both sheet ends", () => {
+  const original = engine.createExample("remote-sensor-cable");
+  const reopened = engine.parseProject(
+    engine.serializeProject(original),
+  ).project;
+  const analysis = engine.analyzeProject(reopened);
+  assert.equal(analysis.valid, true);
+  assert.equal(analysis.globalNetCount, 3);
+  assert.equal(reopened.crossSheetConnections.length, 3);
+  const register = engine.cableCoreRegisterCsv(reopened);
+  for (const [core, terminal] of [
+    ["1", "1"],
+    ["3", "2"],
+    ["4", "3"],
+  ]) {
+    assert.ok(
+      register.includes(
+        `"W1","${core}","A2/000","remote-cabinet-core-${core}","X1:${terminal}:2","Continuation","remote-W1-${core}"`,
+      ),
+    );
+    assert.ok(
+      register.includes(
+        `"W1","${core}","A2/001","remote-field-core-${core}","Continuation","B1:${core}","remote-W1-${core}"`,
+      ),
+    );
+  }
+});
+
 test("manufacturer examples preserve separate circuits and editable source-backed parts", () => {
   for (const [id, components, wires, spare, nets = wires] of [
     ["hardware-plc-input", 5, 6, 21, 4],

@@ -3858,6 +3858,7 @@ function createPumpStarterDocumentation(name) {
       {id:'auxiliary-din-panel',name:'Auxiliary supply DIN panel',description:'Editable auxiliary DC distribution and a linked DIN-rail panel layout with sourced body envelopes and an authored service space. Supply, bonding and installation require separate engineering.'},
       {id:'dc-coil-suppression',name:'DC coil with diode suppression',description:'Editable coil branch with a reverse-connected suppression diode and explicit junctions. Educational topology only. Coil and diode selection and turn-off behavior remain design inputs.'},
       {id:'emergency-lighting-plan',name:'Emergency lighting route and zone',description:'Editable corridor and stair lighting plan with a board, documented loads, a distribution zone and a measured cable route. Equipment, illumination and compliance remain design inputs.'},
+      {id:'remote-sensor-cable',name:'Remote sensor cable documentation',description:'Editable cabinet and field sheets linked by three documented cable cores. Includes source-backed sensor pins and a cable-core register. Cable and supply selection remain open.'},
       {id:'hardware-plc-input',hardware:true,name:'PLC digital input bench',description:'Siemens CPU 1212C DC/DC/DC with Schneider NO pushbutton, 24 V supply/return and functional-earth boundaries. No PLC program or simulation; protection, bonding and unused channels require engineering.'},
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
@@ -4141,6 +4142,40 @@ function createPumpStarterDocumentation(name) {
     return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,
       sheets:sheets,objects:objects,metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
   }
+  function createRemoteSensorCableExample(example,name) {
+    const cabinet='remote-sensor-cabinet',field='remote-sensor-field';
+    const sensor=Object.assign(createInstance('ifm-ifs204',640,335,'B1'),{id:'remote-B1',sheetId:field});
+    sensor.properties.comment='Field sensor termination. Select the compatible connector, supply and receiving input separately.';
+    const objects=[sensor],links=[];
+    const cores=[['1','pin-1-lplus','Supply positive','#855328'],['3','pin-3-lminus','Supply return','#2563eb'],
+      ['4','pin-4-output','Switched signal','#253144']];
+    function pin(instance,id){
+      return {...worldPins(instance).find(point=>point.id===id),attachment:{instanceId:instance.id,pinId:id}};
+    }
+    function segment(id,sheetId,start,end,continuation,core,stroke){
+      return attachWire({id:id,sheetId:sheetId,kind:'wire',x:start.x,y:start.y,x1:start.x,y1:start.y,x2:end.x,y2:end.y,
+        rotation:0,stroke:stroke,continuationEnds:[continuation],cable:{tag:'W1',core:core}},start,end);
+    }
+    for(const [index,[core,sensorPin,label,stroke]] of cores.entries()){
+      const ref='X1:'+String(index+1),y=250+index*100;
+      const terminal=Object.assign(createInstance('phoenix-contact-3044076',230,y,ref),{id:'remote-x1-'+core,sheetId:cabinet});
+      terminal.properties.comment=label+' · external cabinet circuitry boundary.';
+      const source=pin(terminal,'connection-2'),target=pin(sensor,sensorPin);
+      const outgoing={x:820,y:source.y},incoming={x:index===2?945:285,y:target.y};
+      const a=segment('remote-cabinet-core-'+core,cabinet,source,outgoing,'end',core,stroke);
+      const b=segment('remote-field-core-'+core,field,incoming,target,'start',core,stroke);
+      objects.push(terminal,a,b);
+      links.push({id:'remote-W1-'+core,name:'W1 core '+core+' · '+label,endpoints:[
+        {sheetId:cabinet,wireId:a.id,point:outgoing,connector:{targetSheetId:field,targetRef:'B1',direction:'right'}},
+        {sheetId:field,wireId:b.id,point:incoming,connector:{targetSheetId:cabinet,targetRef:ref,direction:index===2?'right':'left'}},
+      ]});
+    }
+    const sheets=[{id:cabinet,name:'Cabinet terminal strip',sectionId:'A2',number:'A2/000',showPrintFrame:false},
+      {id:field,name:'Field sensor connection',sectionId:'A2',number:'A2/001',showPrintFrame:false}];
+    return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,sheets:sheets,
+      objects:objects,crossSheetConnections:links,metadata:{issueStatus:'Educational example'},
+      example:{id:example.id,description:example.description}})).project;
+  }
   function createHardwareExample(example, name) {
     const sheetId='example-'+example.id,objects=[],byRef={};
     function device(id,ref,x,y,comment){const instance=createInstance(id,x,y,ref);instance.sheetId=sheetId;instance.properties.comment=comment||'';objects.push(instance);byRef[ref]=instance;return instance;}
@@ -4197,6 +4232,7 @@ function createPumpStarterDocumentation(name) {
     if(id==='pv-conversion-interface')return createPvConversionExample(example,name);
     if(id==='analog-io-loopback')return createAnalogLoopbackExample(example,name);
     if(id==='auxiliary-din-panel')return createAuxiliaryPanelExample(example,name);
+    if(id==='remote-sensor-cable')return createRemoteSensorCableExample(example,name);
     if(id==='dc-coil-suppression')return createCoilSuppressionExample(example,name);
     if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
