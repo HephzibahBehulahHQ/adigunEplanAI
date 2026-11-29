@@ -6,13 +6,7 @@ combination has one row with its engineering and compact editor implementations.
 The exporter reads both catalogs and registers the same six generic PLC symbols
 as the compact editor. It does not read user project files.
 
-At the roadmap checkpoint `7501b6f`, the exporter found 48 distinct
-source-backed manufacturer part records across 53 implementations. It counted
-74 original engineering symbols, 30 compact symbol families, 142 compact symbol
-units, and 13 distinct parts with a compact panel representation. The 38 compact
-manufacturer definitions with declared pin maps are a coverage count. The
-inventory has no fleet-wide independent validation count. Generic symbols,
-layout views and custom user definitions do not count toward the 10,000 parts.
+The current inventory contains 10,054 distinct source-backed manufacturer parts and 10,065 catalog implementations. It records 74 original engineering symbol definitions, 44 compact symbol families, 10,157 compact functional symbol units, 6,923 parts with compact panel representations, and 10,050 compact manufacturer definitions with declared terminal maps. Independent validation is tracked separately.
 
 ## WAGO rail, flange and matrix terminals
 

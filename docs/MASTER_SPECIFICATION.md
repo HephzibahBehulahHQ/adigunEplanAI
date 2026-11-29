@@ -1,24 +1,6 @@
-# ACTIVE OWNER PRIORITY — 2026-11-12: UI-001 PROJECT A → PROJECT B INTERFACE FIRST
+# Production baseline and owner requirements
 
-> **BINDING CURRENT MILESTONE:** First transform the **AdigunEplanAI (Project A)** application interface into the approved **AdigunAiAutoCad (Project B)** compact CAD workstation appearance. The owner specifically wants the **EXACT PROJECT B INTERFACE ARCHITECTURE**, not a merely similar, redesigned, or generic substitute. The only differences should be Project A branding and real internal engineering features.
->
-> **WRITABLE TARGET: Project A ONLY:** https://github.com/HephzibahBehulahHQ/adigunEplanAI
->
-> **READ-ONLY REFERENCE: Project B:** https://github.com/HephzibahBehulahHQ/AdigunAiAutoCad — **NEVER MODIFY PROJECT B** (no writes, PRs, commits, releases or configuration edits).
->
-> **FULL EXECUTION SPECIFICATION AND NEXT-AGENT HANDOFF:** [docs/PROJECT_B_INTERFACE_TRANSFORMATION.md](docs/PROJECT_B_INTERFACE_TRANSFORMATION.md). Read this **before** continuing any development. Use Project B's actual `index.html`, master pursuing-goal specification and approved reference screenshots as the exact UI source; rebuild its compact layout in Project A's existing React/TypeScript/Vite architecture without replacing the electrical model or copying Project B's simplified CAD engine.
->
-> **FIRST-DELIVERY CONTENT:** compact navy header and native document tabs; light compact icon toolbar; narrow left/right navigation icon rails; Project B-style floating menus and panels; full-size white editable native electrical drawing canvas; thin status rail; zero dropdown-caused layout shifts; existing engineering commands preserved and accessible.
->
-> **ORDER:** inspect Project A and read Project B → protect current engineering functionality → build Project B visual shell in Project A → validate with screenshots and browser/engineering regression tests → commit and PR → merge only after required checks/approvals → deploy Project A and verify live UI → **STOP for explicit owner visual review**. Do not begin new electrical, PLC, building, panel, AI or 500-example engineering development during UI-001.
->
-> **CONTINUATION STATE:** A Project A-only draft PR #39 exists on branch `codex/project-b-interface-first` with an initial, unapproved shell implementation. This is work in progress, not merged or deployed. Verify the latest CI logs, fix issues, test visual equivalence, and preserve existing services. All original scope and remaining milestones below are retained, not deleted.
->
-> **SUPERSESSION RULE:** Earlier references to an EPLAN-like screenshot or a large expanded engineering ribbon are superseded **only for interface composition and styling**. The engineering specifications in Parts 1–27, legal/safety constraints, enterprise branding, persistence, native editing, test criteria and later milestones remain binding.
->
-> **AGENT HOLD POINT:** Once the interface is genuinely merged, deployed and verified, report live URL, screenshots and CI evidence, then STOP until the user explicitly approves the visual result. Do not skip this hold point.
-
----
+Use the currently deployed AdigunEplanAI workstation as the visual baseline and AdigunElectroCAD as the canvas behavior reference. Make changes only to AdigunEplanAI. Keep native editable projects and the approved controls. See `README.md` for current shipped counts and `docs/agent/PROJECT_STATUS.md` for the acceptance handoff. Parts 1–27 below define the owner’s engineering targets.
 
 # ADIGUNEPLANAI
 ## OFFICIAL CODEX MASTER ENGINEERING AND IMPLEMENTATION SPECIFICATION
@@ -1625,7 +1607,7 @@ Reasoning selection is a user-controlled Codex setting, not something the reposi
 
 Continue AdigunEplanAI from the existing React 19, TypeScript, Vite monorepo in this repository. The implementation is already substantial; do not restart the application or repeat completed foundation work. Keep this specification's full engineering scope and use the milestone roadmap below as the destination.
 
-The current product record and repository source describe these implemented foundations: a persistent multi-panel engineering workspace; corporate header, navigation ribbon, command strip, project/property docks, drawing canvas, Adigun BOT panel, diagnostics/data panels and status bar; four UI languages; functional themes and drawing backgrounds; native projects and pages with local persistence, import/export, validation, undo/redo; a 2D schematic editor with pin-to-pin wiring, net analysis, snapping, selection/transforms, layers and properties; a building electrical workspace; engineering calculations; native panel/3D and PLC documentation; account/cloud workflows; and a local read-only BOT. The library includes 69 original native definitions, with verified manufacturer parts distinguished from generic symbols. These are repository-reported capabilities; verify the relevant workflow before claiming a specific feature is complete.
+The current product record and repository source describe these implemented foundations: a persistent multi-panel engineering workspace; corporate header, navigation ribbon, command strip, project/property docks, drawing canvas, Adigun BOT panel, diagnostics/data panels and status bar; four UI languages; functional themes and drawing backgrounds; native projects and pages with local persistence, import/export, validation, undo/redo; a 2D schematic editor with pin-to-pin wiring, net analysis, snapping, selection/transforms, layers and properties; a building electrical workspace; engineering calculations; native panel/3D and PLC documentation; account/cloud workflows; and a local read-only BOT. The library includes 74 original engineering symbol definitions, with verified manufacturer parts distinguished from generic symbols. These are repository-reported capabilities; verify the relevant workflow before claiming a specific feature is complete.
 
 The product configuration currently records six validated sample projects out of the required 500, `fullSpecificationComplete=false`, `hostedAiVerified=false`, and `authenticatedCloudRoundTripVerified=false`. The README says CI does not deploy. Treat these as open release gates until current tests or live evidence proves otherwise. The latest project-status record says exact visual parity, remaining manufacturer cabinet details, remaining target ribbon/header/inspector detail, hosted AI, and broader engineering coverage remain incomplete. Recheck the current project-status record, product configuration, CI, and deployment state at the start of each session; do not infer current status from this paragraph.
 
