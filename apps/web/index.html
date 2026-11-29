@@ -1182,9 +1182,11 @@
         else if(obj.kind==='component-instance'){const validation=window.AdigunCADEngine.validateInstance(obj);if(!validation.valid)return null;const item=symbolByComponentId.get(obj.componentId);if(!item)return null;el=buildCatalogGlyph(obj,item,stroke,width);const description=componentHoverDescription(obj,validation.definition),title=document.createElementNS('http://www.w3.org/2000/svg','title');title.textContent=description;el.insertBefore(title,el.firstChild);el.setAttribute('aria-label',description);}
         else if(obj.kind==='text'){el=document.createElementNS('http://www.w3.org/2000/svg','text');el.setAttribute('pointer-events','bounding-box');const size=Number(obj.fontSize)||12;el.setAttribute('x',obj.x);el.setAttribute('y',obj.y);el.setAttribute('font-size',size);el.setAttribute('font-family',obj.fontFamily||'Arial');el.setAttribute('font-weight',obj.bold?'700':'400');el.setAttribute('font-style',obj.italic?'italic':'normal');el.setAttribute('text-decoration',obj.underline?'underline':'none');el.setAttribute('text-anchor',obj.align||'start');el.setAttribute('fill',stroke);el.setAttribute('class',`drawing-object ${state.selectedObjectIds.includes(obj.id)||obj.id===state.selected?'selected-object':''}`);sheetTextLines(obj).forEach(function(line,index){const span=document.createElementNS('http://www.w3.org/2000/svg','tspan');span.setAttribute('x',obj.x);span.setAttribute('dy',index?size*1.4:0);span.textContent=line||' ';el.append(span);});}
         else {el=document.createElementNS('http://www.w3.org/2000/svg','g');el.setAttribute('transform',`translate(${obj.x} ${obj.y}) rotate(${obj.rotation||0})`);el.setAttribute('class',`drawing-object ${state.selectedObjectIds.includes(obj.id)||obj.id===state.selected?'selected-object':''}`);const shape=document.createElementNS('http://www.w3.org/2000/svg',obj.kind==='motor'?'circle':'rect');if(obj.kind==='motor'){shape.setAttribute('cx','0');shape.setAttribute('cy','0');shape.setAttribute('r','18');}else{shape.setAttribute('x','-21');shape.setAttribute('y','-14');shape.setAttribute('width','42');shape.setAttribute('height','28');}shape.setAttribute('fill','#fff');shape.setAttribute('stroke',stroke);shape.setAttribute('stroke-width','1.5');el.append(shape);const t=document.createElementNS('http://www.w3.org/2000/svg','text');t.setAttribute('x','0');t.setAttribute('y','4');t.setAttribute('text-anchor','middle');t.setAttribute('font-size','9');t.setAttribute('fill',stroke);t.textContent=({terminal:'X1',relay:'K2',contact:'13/14',breaker:'F2',sensor:'B2',motor:'M2',plc:'I1',ground:'PE'})[obj.kind]||'DEV';el.append(t);}
-        if(obj.kind==='wire'&&obj.junctionAtStart){
+        const junctionTarget=obj.junctionWireId&&state.objects.find(item=>item.kind==='wire'&&item.id===obj.junctionWireId);
+        const endJunction=junctionTarget&&nearestWireSegment({x:obj.x2,y:obj.y2},junctionTarget,1e-6);
+        if(obj.kind==='wire'&&(obj.junctionAtStart||endJunction)){
           const ns='http://www.w3.org/2000/svg',group=document.createElementNS(ns,'g'),dot=document.createElementNS(ns,'circle');
-          dot.setAttribute('cx',obj.x1);dot.setAttribute('cy',obj.y1);dot.setAttribute('r',Math.max(width,3));
+          dot.setAttribute('cx',obj.junctionAtStart?obj.x1:obj.x2);dot.setAttribute('cy',obj.junctionAtStart?obj.y1:obj.y2);dot.setAttribute('r',Math.max(width,3));
           dot.setAttribute('fill',stroke);dot.setAttribute('pointer-events','none');dot.dataset.junction='';
           group.setAttribute('class',el.getAttribute('class'));group.append(el,dot);el=group;
         }
@@ -2329,9 +2331,26 @@
     if(!terminalHalo.isConnected)drawing.append(terminalHalo);
   }
   drawing.addEventListener('pointerleave',()=>showTerminalHalo(null));
+  function nearestWireSegment(point,wire,tolerance){
+    const path=window.AdigunCADEngine.wireRoute(wire);
+    let nearest=null,best=tolerance;
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],b=path[i],dx=b.x-a.x,dy=b.y-a.y,lengthSquared=dx*dx+dy*dy;
+      if(!lengthSquared)continue;
+      const t=((point.x-a.x)*dx+(point.y-a.y)*dy)/lengthSquared;
+      if(t<=1e-7||t>=1-1e-7)continue;
+      const x=a.x+t*dx,y=a.y+t*dy,distance=Math.hypot(point.x-x,point.y-y);
+      if(distance<=best){nearest={x,y,junctionWireId:wire.id};best=distance;}
+    }
+    return nearest;
+  }
   function wireDestination(event){
     const matrix=drawing.getScreenCTM(),scale=Math.hypot(matrix.a,matrix.b),point=svgPoint(event);
     const terminal=state.osnap?terminalAt(point,14/scale):null;
+    const hit=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-object]');
+    const conductor=hit&&state.objects.find(object=>object.id===hit.dataset.object&&object.kind==='wire');
+    const junction=!terminal&&state.osnap&&conductor&&nearestWireSegment(point,conductor,8/scale);
+    if(junction)return junction;
     const destination=snapToGuides(point),origin=wireDraft?.bends.at(-1)||wireDraft?.start||terminalDrag?.start;
     return terminal||(state.ortho&&origin?orthogonalPoint(origin,destination):destination);
   }
@@ -2369,7 +2388,7 @@
       beginWireDraft(drag.start);
       return;
     }
-    if(end.attachment)completeTerminalWire(drag.start,end,[]);
+    if(end.attachment||end.junctionWireId)completeTerminalWire(drag.start,end,[]);
     else beginWireDraft(drag.start,[end]);
   }
   function cancelWireDraft(){
@@ -2400,7 +2419,7 @@
     notify('Click another terminal to connect, or click the canvas to add bends. Escape cancels.');
   }
   function completeTerminalWire(start,end,bends,verticalFirst=false){
-    if(start.attachment.instanceId===end.attachment.instanceId&&start.attachment.pinId===end.attachment.pinId)return;
+    if(end.attachment&&start.attachment.instanceId===end.attachment.instanceId&&start.attachment.pinId===end.attachment.pinId)return;
     cancelWireDraft();
     const wire=commitWire(start,end,bends,verticalFirst?{axis:'y',coordinate:end.y}:undefined);
     setSelection([wire.id],true);
@@ -2408,7 +2427,7 @@
   }
   function finishWireDraft(event){
     const end=wireDestination(event),{start,bends,verticalFirst}=wireDraft;
-    if(start.attachment&&end.attachment){completeTerminalWire(start,end,bends,verticalFirst&&!bends.length);return;}
+    if(start.attachment&&(end.attachment||end.junctionWireId)){completeTerminalWire(start,end,bends,verticalFirst&&!bends.length);return;}
     if(!start.attachment){cancelWireDraft();commitWire(start,snapDrawingPoint(svgPoint(event)));return;}
     const previous=bends.at(-1)||start;
     if(Math.hypot(end.x-previous.x,end.y-previous.y)>1e-6)bends.push(end);
@@ -2424,6 +2443,7 @@
     if(bends.length)wire.waypoints=bends.map(function(p){return{x:p.x,y:p.y};});
     else if(route)wire.route=route;
     window.AdigunCADEngine.attachWire(wire,anchor,end);
+    if(end.junctionWireId)wire.junctionWireId=end.junctionWireId;
     state.objects.push(wire);
     renderObjects();
     persist();
