@@ -3,6 +3,7 @@
 ## Contents
 
 - [Engineering ribbon and compact workspace](#engineering-ribbon-and-compact-workspace)
+- [Place components and connect terminals in Studio](#place-components-and-connect-terminals-in-studio)
 - [Original example projects](#original-example-projects)
 - [Using the Adigun BOT floating window](#using-the-adigun-bot-floating-window)
 - [The live co-pilot](#the-live-co-pilot)
@@ -21,6 +22,14 @@
 - [Distribution boards and circuit schedules](#distribution-boards-and-circuit-schedules)
 - [Cable, conduit and tray routes](#cable-conduit-and-tray-routes)
 - [Loading engineering symbols](#loading-engineering-symbols)
+
+## Place components and connect terminals in Studio
+
+Open a project sheet, choose a symbol from the component library and click the drawing to place it. Select the symbol to edit its instance properties. In compact schematic view, double-click a symbol to edit its designator and engineering value near the cursor.
+
+Click the first terminal and then the destination terminal to route an orthogonal wire. Click empty drawing space between those two clicks to set intermediate bends. You can also press and drag from one terminal to the other. With the cursor over the drawing, tap Space before adding bends to switch the first elbow direction. Press Escape to cancel the draft. Move a connected symbol and its wire ends follow the terminals.
+
+Select a wire to edit its color and connections in Properties. To check for open ends and unconnected terminals, open Electrical Checks.
 
 ## Custom components
 
