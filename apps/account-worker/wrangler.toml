@@ -1,5 +1,5 @@
 name = "adiguneplanai-account-preview"
-main = "index.mjs"
+main = "production.mjs"
 compatibility_date = "2026-11-22"
 workers_dev = false
 preview_urls = false
@@ -8,7 +8,12 @@ keep_vars = true
 [assets]
 directory = "../web/dist"
 binding = "ASSETS"
-run_worker_first = ["/api/account", "/", "/index.html", "/build-info.json"]
+run_worker_first = ["/api/account", "/api/adigun-bot/help", "/", "/index.html", "/build-info.json"]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.md"]
+fallthrough = true
 
 [[ratelimits]]
 name = "ACCOUNT_LIMITER"
@@ -27,7 +32,20 @@ SUPABASE_URL = "https://fqcbfnktdvqojyezxeis.supabase.co"
 [env.production.assets]
 directory = "../web/dist"
 binding = "ASSETS"
-run_worker_first = ["/api/account", "/", "/index.html", "/build-info.json"]
+run_worker_first = ["/api/account", "/api/adigun-bot/help", "/", "/index.html", "/build-info.json"]
+
+[env.production.ai]
+binding = "AI"
+
+[[env.production.ratelimits]]
+name = "BOT_USER_LIMIT"
+namespace_id = "2967301587"
+simple = { limit = 6, period = 60 }
+
+[[env.production.ratelimits]]
+name = "BOT_ROUTE_LIMIT"
+namespace_id = "2967301588"
+simple = { limit = 30, period = 60 }
 
 [[env.production.ratelimits]]
 name = "ACCOUNT_LIMITER"
