@@ -1,6 +1,7 @@
 const route = "/api/adigun-bot/help";
 const origin = "https://adiguneplanai.hephzibahbehulah.com";
-const userUrl = "https://fqcbfnktdvqojyezxeis.supabase.co/auth/v1/user";
+const sessionUrl =
+  "https://fqcbfnktdvqojyezxeis.supabase.co/rest/v1/rpc/adiguneplanai_has_verified_product_session";
 const model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const maxBodyBytes = 4096;
 const commonWords = new Set(
@@ -72,6 +73,21 @@ function response(status, body, headers = {}) {
   });
 }
 
+function verifiedSubject(token) {
+  try {
+    const [, payload] = token.slice(7).split(".");
+    const subject = JSON.parse(
+      atob(payload.replaceAll("-", "+").replaceAll("_", "/")),
+    ).sub;
+    return typeof subject === "string" &&
+      /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(subject)
+      ? subject
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 async function readQuestion(request) {
   const reader = request.body?.getReader();
   if (!reader) return null;
@@ -139,24 +155,33 @@ export function createBotHandler(
       return response(415, { code: "contentType" });
     const question = await readQuestion(request);
     if (!question) return response(400, { code: "question" });
+    let subject;
     try {
-      const auth = await fetchUser(userUrl, {
-        headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: token },
+      const auth = await fetchUser(sessionUrl, {
+        method: "POST",
+        headers: {
+          apikey: env.SUPABASE_PUBLISHABLE_KEY,
+          Authorization: token,
+          "Content-Type": "application/json",
+        },
+        body: "{}",
         redirect: "error",
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(10000),
       });
       if (auth.status === 401 || auth.status === 403)
         return response(401, { code: "signedOut" });
-      if (!auth.ok) return response(503, { code: "unavailable" });
-      const user = await auth.json();
-      if (
-        !user ||
-        user.is_anonymous !== false ||
-        typeof user.id !== "string" ||
-        !/^[0-9a-f-]{36}$/i.test(user.id)
-      )
+      if (!auth.ok)
+        return response(503, { code: "sessionProviderUnavailable" });
+      if ((await auth.json()) !== true)
         return response(401, { code: "signedOut" });
-      const userRate = await env.BOT_USER_LIMIT.limit({ key: user.id });
+      // Supabase has verified this token and its product-session record.
+      subject = verifiedSubject(token);
+    } catch {
+      return response(503, { code: "sessionProviderUnavailable" });
+    }
+    if (!subject) return response(401, { code: "signedOut" });
+    try {
+      const userRate = await env.BOT_USER_LIMIT.limit({ key: subject });
       const aggregate =
         userRate.success &&
         (await env.BOT_ROUTE_LIMIT.limit({ key: "help" })).success;

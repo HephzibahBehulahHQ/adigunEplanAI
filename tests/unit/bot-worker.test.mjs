@@ -4,11 +4,13 @@ import { readFile } from "node:fs/promises";
 import { createBotHandler } from "../../apps/bot-worker/handler.mjs";
 
 const origin = "https://adiguneplanai.hephzibahbehulah.com";
-const token = "Bearer test-session-token-example";
-const user = {
-  id: "eccd6153-a344-482f-b678-915871ebca01",
-  is_anonymous: false,
-};
+const subject = "eccd6153-a344-482f-b678-915871ebca01";
+const payload = Buffer.from(JSON.stringify({ sub: subject })).toString(
+  "base64url",
+);
+const token = `Bearer test-header.${payload}.test-signature`;
+const sessionRpc =
+  /supabase\.co\/rest\/v1\/rpc\/adiguneplanai_has_verified_product_session$/;
 const help =
   "# Help\n\n## Contents\n\nIndex\n\n## DXF import\n\nUse the Building design workspace.";
 function request(
@@ -31,7 +33,7 @@ function bindings(run) {
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     AI: { run },
     BOT_USER_LIMIT: {
-      limit: async ({ key }) => ({ success: key === user.id }),
+      limit: async ({ key }) => ({ success: key === subject }),
     },
     BOT_ROUTE_LIMIT: { limit: async () => ({ success: true }) },
   };
@@ -39,9 +41,11 @@ function bindings(run) {
 
 test("hosted help returns approved source excerpts instead of provider text", async () => {
   const handler = createBotHandler(help, async (url, options) => {
-    assert.match(url, /supabase\.co\/auth\/v1\/user$/);
+    assert.match(url, sessionRpc);
     assert.equal(options.headers.Authorization, token);
-    return Response.json(user);
+    assert.equal(options.method, "POST");
+    assert.equal(options.body, "{}");
+    return Response.json(true);
   });
   const result = await handler(
     request(),
@@ -67,7 +71,7 @@ test("hosted help returns approved source excerpts instead of provider text", as
 test("hosted help calls the runtime fetch with its receiver", async (t) => {
   t.mock.method(globalThis, "fetch", async function (url) {
     assert.equal(this, globalThis);
-    assert.match(url, /supabase\.co\/auth\/v1\/user$/);
+    assert.match(url, sessionRpc);
     return Response.json({}, { status: 403 });
   });
   const handler = createBotHandler(help);
@@ -87,9 +91,7 @@ test("hosted help rejects cross-origin, oversized, extra-data and guest requests
     calls++;
     return { response: "[]" };
   });
-  const handler = createBotHandler(help, async () =>
-    Response.json({ ...user, is_anonymous: true }),
-  );
+  const handler = createBotHandler(help, async () => Response.json(false));
   assert.equal(
     (
       await handler(
@@ -114,7 +116,7 @@ test("hosted help rejects cross-origin, oversized, extra-data and guest requests
 });
 
 test("hosted help enforces quota and rejects fabricated source IDs", async () => {
-  const handler = createBotHandler(help, async () => Response.json(user));
+  const handler = createBotHandler(help, async () => Response.json(true));
   let calls = 0;
   const env = bindings(async () => {
     calls++;
@@ -144,7 +146,7 @@ test("a provider outage still returns the documented Studio wiring workflow", as
     new URL("../../docs/HELP.md", import.meta.url),
     "utf8",
   );
-  const handler = createBotHandler(markdown, async () => Response.json(user));
+  const handler = createBotHandler(markdown, async () => Response.json(true));
   const env = bindings(async () => {
     throw new Error("inference unavailable");
   });
