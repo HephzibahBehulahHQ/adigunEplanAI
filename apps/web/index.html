@@ -103,6 +103,7 @@
   #app:has(#workspace.maximized)>.canvas-status :is(#statusText,.status-chip,#coordinates){max-height:28px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:4px 7px;border:1px solid #405872;border-radius:18px;background:#102338;color:#edf6ff}
   #app:has(#workspace.maximized)>.canvas-status :is(.grow,.ready-dot){display:none}
   #app:has(#workspace.maximized)>.canvas-status button{pointer-events:auto}
+  @media(max-width:440px){#app:has(#workspace.maximized)>.canvas-status{max-width:calc(100vw - 172px)}}
   #app:has(#workspace.maximized)>.studio-canvas-hud{display:flex;position:fixed;right:10px;top:10px;z-index:45;gap:4px;pointer-events:none}
   #app:has(#workspace.maximized)>.studio-part-dock{top:auto;right:auto;bottom:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);max-height:76px;flex-wrap:wrap;justify-content:center}
   #app:has(#workspace.maximized)>.studio-simulation{top:auto;bottom:14px;align-items:flex-end}

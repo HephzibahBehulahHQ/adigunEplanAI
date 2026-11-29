@@ -5357,6 +5357,12 @@ test("compact canvas floats its HUD and native component palette over the viewpo
     ["eplan-inductor", 6],
     ["eplan-diode", 6],
   ]);
+  await page.setViewportSize({ width: 390, height: 720 });
+  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  const mobileTools = (await tools.boundingBox())!;
+  const mobileStatus = (await page.locator(".canvas-status").boundingBox())!;
+  expect(mobileStatus.x + mobileStatus.width).toBeLessThan(mobileTools.x);
+  expect((await dock.boundingBox())!.height).toBeLessThanOrEqual(76);
 });
 
 test("compact HUD solves a wired battery and resistor and clears the result on reset", async ({
