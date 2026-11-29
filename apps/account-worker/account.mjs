@@ -1,3 +1,5 @@
+import { provider } from "./provider.mjs";
+
 const cookieName = "__Host-adiguneplanai-account";
 const guestCookieName = "__Host-adiguneplanai-trial";
 const guestDuration = 240_000;
@@ -215,21 +217,6 @@ async function verify(body, request, env, origin) {
     },
     cleared,
   );
-}
-
-function provider(env, path, data, token, schema) {
-  const headers = {
-    apikey: env.SUPABASE_PUBLISHABLE_KEY,
-    "Content-Type": "application/json",
-  };
-  if (token) headers.Authorization = "Bearer " + token;
-  if (schema) headers["Content-Profile"] = schema;
-  return fetch(new URL(path, env.SUPABASE_URL), {
-    method: "POST",
-    headers,
-    body: JSON.stringify(data),
-    signal: AbortSignal.timeout(10_000),
-  });
 }
 
 async function rpc(env, name, data, token) {

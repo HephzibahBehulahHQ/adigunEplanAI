@@ -63,11 +63,14 @@ for (let attempt = 0; attempt < 8; attempt++) {
       },
       body: JSON.stringify({ question: "How do I connect two terminals?" }),
     });
-    const invalidCode = (await invalidHelpSession.json()).code;
+    const { code: invalidCode, providerStatus } =
+      await invalidHelpSession.json();
     if (invalidHelpSession.status !== 401 || invalidCode !== "signedOut") {
       const stage =
         invalidCode === "sessionProviderUnavailable"
-          ? " (session provider unavailable)"
+          ? Number.isInteger(providerStatus)
+            ? ` (session provider returned HTTP ${providerStatus})`
+            : " (session provider request failed)"
           : "";
       throw new Error(
         `Hosted help auth probe returned HTTP ${invalidHelpSession.status}${stage}; expected 401`,

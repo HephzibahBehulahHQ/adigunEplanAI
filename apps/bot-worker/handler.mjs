@@ -1,7 +1,6 @@
 const route = "/api/adigun-bot/help";
 const origin = "https://adiguneplanai.hephzibahbehulah.com";
-const sessionUrl =
-  "https://fqcbfnktdvqojyezxeis.supabase.co/rest/v1/rpc/adiguneplanai_has_verified_product_session";
+const sessionPath = "/rest/v1/rpc/adiguneplanai_has_verified_product_session";
 const model = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 const maxBodyBytes = 4096;
 const commonWords = new Set(
@@ -121,10 +120,7 @@ async function readQuestion(request) {
   }
 }
 
-export function createBotHandler(
-  markdown,
-  fetchUser = (url, options) => globalThis.fetch(url, options),
-) {
+export function createBotHandler(markdown, fetchUser) {
   const sections = markdown
     .split(/^## /m)
     .slice(1)
@@ -157,21 +153,21 @@ export function createBotHandler(
     if (!question) return response(400, { code: "question" });
     let subject;
     try {
-      const auth = await fetchUser(sessionUrl, {
-        method: "POST",
-        headers: {
-          apikey: env.SUPABASE_PUBLISHABLE_KEY,
-          Authorization: token,
-          "Content-Type": "application/json",
-        },
-        body: "{}",
-        redirect: "error",
-        signal: AbortSignal.timeout(10000),
-      });
+      const auth = await provider(
+        env,
+        sessionPath,
+        {},
+        token.slice(7),
+        "public",
+        fetchUser,
+      );
       if (auth.status === 401 || auth.status === 403)
         return response(401, { code: "signedOut" });
       if (!auth.ok)
-        return response(503, { code: "sessionProviderUnavailable" });
+        return response(503, {
+          code: "sessionProviderUnavailable",
+          providerStatus: auth.status,
+        });
       if ((await auth.json()) !== true)
         return response(401, { code: "signedOut" });
       // Supabase has verified this token and its product-session record.
@@ -207,3 +203,4 @@ export function createBotHandler(
     }
   };
 }
+import { provider } from "../account-worker/provider.mjs";
