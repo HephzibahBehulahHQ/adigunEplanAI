@@ -5966,6 +5966,7 @@ for (const template of [
   "two-floor-workshop",
   "dc-voltage-divider",
   "dc-parallel-loads",
+  "residential-ground-floor",
 ]) {
   test(`pick, drop, wire, recolor, reroute and reconnect from the existing canvas [${template || "blank"}]`, async ({
     page,
@@ -5984,11 +5985,15 @@ for (const template of [
         (o: { kind: string; attachments?: { start?: object; end?: object } }) =>
           o.kind === "wire" && o.attachments?.start && o.attachments?.end,
       );
-      expect(originalWire).toBeTruthy();
+      if (template === "residential-ground-floor") {
+        expect(originalWire).toBeUndefined();
+      } else {
+        expect(originalWire).toBeTruthy();
+      }
       const originalPart = originals.data.objects.find(
         (o: { id: string; kind: string }) =>
           o.kind === "component-instance" &&
-          o.id === originalWire.attachments.start.instanceId,
+          (!originalWire || o.id === originalWire.attachments.start.instanceId),
       );
       expect(originalPart).toBeTruthy();
       await page
@@ -6020,14 +6025,16 @@ for (const template of [
         ref: "EDIT-" + originalPart.ref,
         x: originalPart.x + 7,
       });
-      expect(
-        edited.data.objects.find(
-          (o: { id: string }) => o.id === originalWire.id,
-        ),
-      ).toMatchObject({
-        attachments: originalWire.attachments,
-        x1: originalWire.x1 + 7,
-      });
+      if (originalWire) {
+        expect(
+          edited.data.objects.find(
+            (o: { id: string }) => o.id === originalWire.id,
+          ),
+        ).toMatchObject({
+          attachments: originalWire.attachments,
+          x1: originalWire.x1 + 7,
+        });
+      }
       expect(edited.data.crossSheetConnections).toMatchObject(
         originals.data.crossSheetConnections,
       );
