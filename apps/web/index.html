@@ -2240,7 +2240,8 @@
     const def=obj.kind==='component-instance'?window.AdigunCADEngine.component(obj.componentId):null;
     if(!def || def.generic){
       host.innerHTML='<div class="inspector-title">Drawing object · '+escapeHtml(def?def.name:(symbolNames[obj.symbolId]||symbolNames[obj.kind]||obj.kind))+'</div>'+panelPlacementInfo(obj)+drawOrderField(obj)+drawingStyleFields(obj)
-        +(def?.family==='generic-plc'?'<p class="notice">'+escapeHtml(def.symbol.numberingNote)+'</p>'+plcIoFields(obj,def):'')
+        +(def?.family==='generic-plc'?'<p class="notice">'+escapeHtml(def.symbol.numberingNote)+'</p>':'')
+        +(def?plcIoFields(obj,def):'')
         +(def&&def.generic?'<label class="property-row"><span>Reference</span><input class="component-edit" data-component-property="ref" data-component-object="'+escapeHtml(obj.id)+'" maxlength="32" value="'+escapeHtml(obj.ref)+'"></label>'+componentInstanceFields(obj,def):'')
         +importedPlanFields(obj)
         +floorRouteFields(obj)
