@@ -3720,16 +3720,33 @@
       queueReview();
     });
     scheduleBotReview=queueReview;queueReview();
+    const request=add('form','');
+    const label=add('label','Schematic request',request);
+    const prompt=add('input','',label);
+    prompt.required=true;prompt.maxLength=120;prompt.placeholder='Draw a DC motor control circuit';
+    const reviewRequest=add('button','Preview requested schematic',request);
+    reviewRequest.type='submit';reviewRequest.className='command-item';
     const preview=add('section','');preview.setAttribute('aria-label','Proposed schematic');
+    request.addEventListener('submit',event=>{
+      event.preventDefault();
+      const text=prompt.value.trim().toLowerCase().replace(/[.?!]+$/,'').replace(/\s+/g,' ');
+      if(/^(?:(?:draw|create|show|preview) (?:me )?(?:an? )?)?(?:dc )?motor[- ]control (?:circuit|schematic)$/.test(text)){
+        previewCircuit('DC motor control circuit',()=>engine.createMotorControlProposal());
+      }else{
+        preview.replaceChildren();message.textContent='Try “Draw a DC motor control circuit” or choose one of the listed circuits.';
+      }
+    });
     for(const [id,name] of [['indicator','Indicator circuit'],['relay','Relay control circuit']]){
       const button=add('button','Preview '+name);button.className='command-item';
-      button.addEventListener('click',()=>{
+      button.addEventListener('click',()=>previewCircuit(name,()=>engine.createExample(id)));
+    }
+    function previewCircuit(name,build){
         preview.replaceChildren();
         if(!editableEmptySchematic()){message.textContent='Open an empty schematic sheet before previewing a circuit.';return;}
         const sheet=state.sheet,project=state.projectId,owner=workspaceEpoch,navigation=botSheetEpoch;
         const target=sheetLabel(sheet).join(' · '), projectName=state.projectName;
         const existing=collectProjectObjects();
-        const source=engine.createExample(id), devices=new Map();
+        const source=build(), devices=new Map();
         const proposed=source.objects.map(object=>{
           const copy={...object,id:crypto.randomUUID(),sheetId:sheet};
           if(object.kind==='component-instance'){
@@ -3768,7 +3785,6 @@
         });
         const cancel=add('button','Dismiss proposal',preview);cancel.className='command-item';
         cancel.addEventListener('click',()=>{preview.replaceChildren();message.textContent='Proposal dismissed.';});
-      });
     }
   }
   function editableEmptySchematic(){
