@@ -2301,7 +2301,7 @@
     }
     for(const [name,label] of fields){
       const row=document.createElement('label'),caption=document.createElement('span'),input=document.createElement('input');
-      row.className='property-row';caption.textContent=label;input.dataset.componentProperty=name;input.dataset.componentObject=object.id;
+      row.className='property-row';caption.textContent=label;input.dataset.quickProperty=name;input.dataset.componentObject=object.id;
       if(name==='ref'){input.value=object.ref;input.maxLength=32;input.autofocus=true;}
       else{const rule=definition.instanceProperties[name];input.type='number';input.step='any';input.min=rule.minimum;input.max=rule.maximum;input.value=object.properties[name]??'';}
       row.append(caption,input);popover.append(row);
@@ -2322,18 +2322,18 @@
   let activeComponentEdit=null;
   $('#inspectorContent').addEventListener('change',function(event){const field=event.target.closest('[data-component-displayname]');if(!field)return;const obj=state.objects.find(function(o){return o.id===field.dataset.componentDisplayname;});if(!obj)return;pushUndo();obj.displayName=field.value.slice(0,80);renderObjects();persist();});
   document.addEventListener('focusin',function(e){
-    const field=e.target.closest('[data-component-property]');
+    const field=e.target.closest('[data-component-property],[data-quick-property]');
     if(field)activeComponentEdit={field:field,snapshot:JSON.stringify(state.objects),historyRecorded:false};
   });
   document.addEventListener('focusout',function(e){
     if(activeComponentEdit&&activeComponentEdit.field===e.target)activeComponentEdit=null;
   });
   document.addEventListener('input',function(e){
-    const field=e.target.closest('#inspectorContent [data-component-property],#quickComponentProperties [data-component-property]');
+    const field=e.target.closest('#inspectorContent [data-component-property],#quickComponentProperties [data-quick-property]');
     if(!field)return;
     const obj=state.objects.find(function(item){return item.id===field.dataset.componentObject;});
     if(!obj||obj.kind!=='component-instance')return;
-    const name=field.dataset.componentProperty;
+    const name=field.dataset.componentProperty??field.dataset.quickProperty;
     let nextValue,currentValue;
     if(name==='ref'){nextValue=field.value.slice(0,32);currentValue=obj.ref;}
     else if(Object.prototype.hasOwnProperty.call(window.AdigunCADEngine.component(obj.componentId).instanceProperties,name)){

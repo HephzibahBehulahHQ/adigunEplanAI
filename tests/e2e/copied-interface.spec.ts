@@ -3831,6 +3831,9 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
   await page.locator('[data-draw="select"]').click();
   const pick = await sheetPoint(page, 680, 309);
   await page.mouse.dblclick(pick.x, pick.y);
+  await page
+    .getByRole("button", { name: "Full properties", exact: true })
+    .click();
   await page.locator('[data-object-coordinate="x"]').fill("740");
   await page.locator('[data-object-coordinate="x"]').press("Tab");
   const corner = await page
