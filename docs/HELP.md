@@ -248,9 +248,14 @@ and **Restore** to change the view, or press **Escape** to close it.
 The browser remembers your last layout. On a narrow screen, the window
 uses the viewport while retaining the desktop layout for wider screens.
 
-On an empty A2
-schematic, choose **Preview Indicator circuit** or **Preview Relay control
-circuit** to see the exact terminal pairs. **Insert reviewed circuit** adds
+On an empty A2 schematic, choose **Preview Indicator circuit** or **Preview
+Relay control circuit** to see the exact terminal pairs. For a momentary DC
+motor sketch, enter `Draw a DC motor control circuit` under **Schematic
+request** and choose **Preview requested schematic**. The preview shows the
+supply and return boundaries, fuse, normally open pushbutton, and motor. Supply,
+fuse, switch, and motor ratings require separate selection.
+
+**Insert reviewed circuit** adds
 editable symbols and attached wires as one undo step. Dismissing the proposal
 leaves the drawing untouched. The preview identifies the project and sheet.
 Switching sheets invalidates the preview, even if you return to the original
@@ -262,6 +267,12 @@ The Studio BOT's **Live wiring review** uses the active drawing's native
 connectivity checks. It updates after editing pauses and offers a shortcut to
 **Electrical Checks** for open ends or unconnected terminals. Suggestions
 appear at most once every 25 seconds and can be dismissed or paused.
+
+For cited product help, sign in and use **Hosted AI help** in the Studio BOT
+window. The hosted request sends the question. The local schematic request
+above builds its proposal in Studio and requires confirmation before insertion.
+
+### BOT in the legacy workspace
 
 Open **Adigun BOT** from its launcher or AI Tools. It is a nonmodal window: the
 workspace remains usable. Drag the title bar to move it; the title remains within
