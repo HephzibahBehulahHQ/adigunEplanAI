@@ -23,6 +23,7 @@ const editorExampleIds = [
   "auxiliary-din-panel",
   "dc-coil-suppression",
   "emergency-lighting-plan",
+  "remote-sensor-cable",
 ];
 
 // Keep editor regression tests independent of the live account provider.
@@ -6031,10 +6032,14 @@ for (const template of ["", ...editorExampleIds]) {
       ? await saveDrawing(page, "example-original")
       : null;
     if (originals) {
-      const originalWire = originals.data.objects.find(
-        (o: { kind: string; attachments?: { start?: object; end?: object } }) =>
-          o.kind === "wire" && o.attachments?.start && o.attachments?.end,
+      const authoredWires = originals.data.objects.filter(
+        (o: { kind: string; attachments?: { start?: object } }) =>
+          o.kind === "wire" && o.attachments?.start,
       );
+      const originalWire =
+        authoredWires.find(
+          (o: { attachments: { end?: object } }) => o.attachments.end,
+        ) ?? authoredWires[0];
       if (
         ["residential-ground-floor", "emergency-lighting-plan"].includes(
           template,
