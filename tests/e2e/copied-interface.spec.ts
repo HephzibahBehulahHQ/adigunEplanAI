@@ -5779,16 +5779,14 @@ test("voltage divider example recalculates from edited native resistors and reop
   await page.getByRole("button", { name: "Run DC simulation" }).click();
   await expect(result).toContainText("R2 6 V / 6 mA");
 
-  await page.getByRole("button", { name: "Stop DC simulation" }).click();
-  await page.getByRole("button", { name: "Restore full workstation" }).click();
   await page
     .locator('[data-object="divider-r2"] .component-hit-target')
-    .click();
-  const resistance = page.locator('[data-component-property="resistanceOhm"]');
-  await resistance.fill("2000");
-  await resistance.press("Tab");
-  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
-  await page.getByRole("button", { name: "Run DC simulation" }).click();
+    .dblclick();
+  const quick = page.getByRole("dialog", {
+    name: "Quick component properties",
+  });
+  await quick.getByRole("spinbutton", { name: "Resistance (Ω)" }).fill("2000");
+  await page.keyboard.press("Escape");
   await expect(result).toContainText("R2 9 V / 4.5 mA");
   await page.getByRole("button", { name: "Restore full workstation" }).click();
   const saved = await saveDrawing(page, "edited-voltage-divider");

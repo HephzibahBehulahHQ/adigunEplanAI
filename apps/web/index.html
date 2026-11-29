@@ -1385,7 +1385,20 @@
     if(!window.AdigunCADEngine.validAutomationNote(next)||JSON.stringify(next)===JSON.stringify(note.automationNote))return;
     pushUndo();note.automationNote=next;persist();
   });
-  drawing.addEventListener('dblclick',function(event){if(event.target.closest('#sheetTextEditor')||state.tool!=='select')return;if(state.sheet){const p=svgPoint(event),b=titleBlockGeometry().bounds;if(p.x>=b.x&&p.x<=b.x+b.width&&p.y>=b.y&&p.y<=b.y+b.height){event.preventDefault();editTitleBlock();return;}}const obj=state.objects.find(function(item){return item.id===state.selected&&item.kind==='text';});if(!obj)return;const el=Array.from(userDrawings.querySelectorAll('[data-object]')).find(function(item){return item.dataset.object===obj.id;});if(!el)return;const box=el.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)return;event.preventDefault();openInspector('Properties');editSheetText(obj);});
+  drawing.addEventListener('dblclick',function(event){
+    if(event.target.closest('#sheetTextEditor')||state.tool!=='select')return;
+    // Selection redraws the SVG nodes between clicks. Resolve the live hit if the double-click bubbles from their common ancestor.
+    const hit=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-object]');
+    if(hit&&userDrawings.contains(hit)&&state.objects.some(item=>item.id===hit.dataset.object&&item.kind==='component-instance')){
+      handleObjectDoubleClick(event,hit.dataset.object);
+      return;
+    }
+    if(state.sheet){const p=svgPoint(event),b=titleBlockGeometry().bounds;if(p.x>=b.x&&p.x<=b.x+b.width&&p.y>=b.y&&p.y<=b.y+b.height){event.preventDefault();editTitleBlock();return;}}
+    const obj=state.objects.find(function(item){return item.id===state.selected&&item.kind==='text';});if(!obj)return;
+    const el=Array.from(userDrawings.querySelectorAll('[data-object]')).find(function(item){return item.dataset.object===obj.id;});if(!el)return;
+    const box=el.getBoundingClientRect();if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)return;
+    event.preventDefault();openInspector('Properties');editSheetText(obj);
+  });
   function editSheetText(obj){
     if(obj.locked)return;
     const previous=$('#sheetTextEditor');if(previous)previous.querySelector('textarea').blur();
