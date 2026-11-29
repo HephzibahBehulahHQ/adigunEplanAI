@@ -21,6 +21,7 @@ type Props = {
 export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
   const [mode, setMode] = useState<"signIn" | "register" | "reset">("signIn");
   const [codePending, setCodePending] = useState(false);
+  const [waitingForSignIn, setWaitingForSignIn] = useState(false);
   const [credentialEmail, setCredentialEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<MessageKey | null>(null);
@@ -43,6 +44,21 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
       if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
     };
   }, []);
+  useEffect(() => {
+    if (!waitingForSignIn) return;
+    if (account.verified) {
+      setWaitingForSignIn(false);
+      dialog.current?.close();
+    } else if (account.error && !account.checking) {
+      setWaitingForSignIn(false);
+    }
+  }, [
+    account.checking,
+    account.error,
+    account.verified,
+    dialog,
+    waitingForSignIn,
+  ]);
   const perform = async (
     operation: () => Promise<void | MessageKey>,
     success: MessageKey | null,
@@ -76,18 +92,28 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
       if (active.current) setBusy(false);
     }
   };
+  const modeLabel =
+    mode === "signIn"
+      ? "accountSignIn"
+      : mode === "register"
+        ? "accountRegister"
+        : "accountReset";
   return (
     <dialog ref={dialog} className="account-dialog" aria-label={t("account")}>
       <header>
-        <h2>{t("account")}</h2>
+        <h2>{t(account.user ? "account" : modeLabel)}</h2>
         <button type="button" onClick={() => dialog.current?.close()}>
           {t("close")}
         </button>
       </header>
       <p>{t("accountLocalScope")}</p>
-      {(account.checking || account.error) && (
+      {(account.checking || waitingForSignIn || account.error) && (
         <p role="status">
-          {t(account.checking ? "accountChecking" : "accountFailure")}
+          {t(
+            account.checking || waitingForSignIn
+              ? "accountChecking"
+              : "accountFailure",
+          )}
         </p>
       )}
       {message && <p role="status">{t(message)}</p>}
@@ -111,11 +137,13 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
               );
               setCodePending(false);
               setMode("signIn");
+              if (result === "signed-in") {
+                setWaitingForSignIn(true);
+                return;
+              }
               return result === "registered"
                 ? "accountRegistered"
-                : result === "password-reset"
-                  ? "accountPasswordSaved"
-                  : "accountSignedIn";
+                : "accountPasswordSaved";
             }, null);
           }}
         >
@@ -145,7 +173,7 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
             </button>
           </div>
         </form>
-      ) : account.user ? (
+      ) : account.checking || waitingForSignIn ? null : account.user ? (
         <>
           <p>{account.user.email}</p>
           {!account.verified && <p>{t("accountOffline")}</p>}
@@ -295,12 +323,13 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
         </>
       ) : (
         <>
-          <div className="account-actions">
+          <div className="account-actions account-modes">
             {(["signIn", "register", "reset"] as const).map((value) => (
               <button
                 key={value}
                 type="button"
                 aria-pressed={mode === value}
+                disabled={busy}
                 onClick={() => {
                   setMode(value);
                   setMessage(null);
@@ -363,8 +392,11 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
                 }
               />
             </label>
-            <button disabled={busy || account.checking}>
-              {t("accountContinue")}
+            <button
+              className="account-primary"
+              disabled={busy || account.checking}
+            >
+              {t(modeLabel)}
             </button>
           </form>
         </>

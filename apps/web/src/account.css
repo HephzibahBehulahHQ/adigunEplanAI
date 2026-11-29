@@ -61,6 +61,7 @@
   width: min(42rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow: auto;
+  padding: clamp(1rem, 4vw, 1.5rem);
 }
 .account-dialog > header {
   display: flex;
@@ -102,6 +103,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
+}
+.account-dialog .account-modes button,
+.account-dialog .account-primary {
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #61788a;
+  border-radius: 6px;
+  color: #eaf6ff;
+}
+.account-dialog .account-modes button[aria-pressed="true"],
+.account-dialog .account-primary {
+  background: #14627c;
+  border-color: #73def5;
+  font-weight: 700;
 }
 .account-cloud {
   border-top: 1px solid var(--line);
