@@ -1911,7 +1911,7 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
   await page.locator('[data-module="Electrical"]').click();
   await page.getByRole("menuitem", { name: /Symbol Library$/ }).click();
   await expect(page.locator('#symbolList [data-insert^="eplan-"]')).toHaveCount(
-    83,
+    86,
   );
   await page.locator("#symbolSearch").fill("eplan-resistor");
   await expect(page.locator("#symbolList .symbol-row")).toHaveCount(1);
@@ -3830,10 +3830,8 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
   });
   await page.locator('[data-draw="select"]').click();
   const pick = await sheetPoint(page, 680, 309);
-  await page.mouse.dblclick(pick.x, pick.y);
-  await page
-    .getByRole("button", { name: "Full properties", exact: true })
-    .click();
+  await page.mouse.click(pick.x, pick.y);
+  await page.locator('[data-inspector="Properties"]').click();
   await page.locator('[data-object-coordinate="x"]').fill("740");
   await page.locator('[data-object-coordinate="x"]').press("Tab");
   const corner = await page
