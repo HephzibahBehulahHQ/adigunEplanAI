@@ -5638,6 +5638,48 @@ test("a terminal wire joins the middle of an existing wire and persists its junc
   expect(remainingBranch).toMatchObject({ x2: branch.x2, y2: branch.y2 });
 });
 
+test("compact wire junctions snap to an interior grid point", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#createProject").click();
+  await addSectionSheet(page);
+  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  const terminal = page
+    .getByRole("toolbar", { name: "Canvas component palette" })
+    .getByRole("button", { name: "Terminal", exact: true });
+  async function clickAt(x: number, y: number) {
+    const point = await sheetPoint(page, x, y);
+    await page.mouse.click(point.x, point.y);
+  }
+  for (const [x, y] of [
+    [240, 280],
+    [640, 280],
+    [440, 480],
+  ]) {
+    await terminal.click();
+    await clickAt(x, y);
+  }
+  await clickAt(240, 280);
+  await clickAt(640, 280);
+  await clickAt(440, 480);
+  await clickAt(447, 280);
+  await expect(page.locator("[data-junction]")).toHaveCount(1);
+  await page.getByRole("button", { name: "Restore full workstation" }).click();
+  const saved = await saveDrawing(page, "compact-grid-junction");
+  const [host, branch] = saved.data.objects.filter(
+    (object: { kind: string }) => object.kind === "wire",
+  );
+  expect(branch).toMatchObject({
+    junctionWireId: host.id,
+    junctionGrid: true,
+    x2: 440,
+    y2: 280,
+  });
+});
+
 test("CAD shortcuts rotate, mirror, duplicate, and redo a native component", async ({
   page,
 }) => {
