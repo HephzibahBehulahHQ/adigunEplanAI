@@ -2442,6 +2442,7 @@
   function terminalDragPoint(event,hitKind){
     if(!state.osnap)return null;
     const matrix=drawing.getScreenCTM(),scale=Math.hypot(matrix.a,matrix.b);
+    if(compactSchematic())return terminalAt(svgPoint(event),14/scale);
     return terminalAt(svgPoint(event),hitKind?Math.min(hitKind==='wire'?1.75:4,4/scale):14/scale);
   }
   const terminalHalo=document.createElementNS('http://www.w3.org/2000/svg','circle');
