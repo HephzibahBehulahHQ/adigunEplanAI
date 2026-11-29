@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { createPortal } from "react-dom";
 import {
   dictionaries,
   isLanguage,
@@ -17,6 +18,7 @@ import "./compactComponentLibrary.ts";
 import { rasterizeDrawingSvg } from "./drawingPng.ts";
 import { compactDrawingDxf } from "./compactDrawingDxf.ts";
 import { requestGuestTrial, useAccount } from "./useAccount";
+import { StudioHostedHelp } from "./StudioHostedHelp";
 import "./account.css";
 import "./copiedInterfaceAccount.css";
 
@@ -51,6 +53,13 @@ const createStudioCloud = (
 
 function WorkspaceAccount() {
   const account = useAccount();
+  const [helpHost, setHelpHost] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const onHelp = (event: Event) =>
+      setHelpHost((event as CustomEvent<HTMLElement | null>).detail);
+    window.addEventListener("adigun-studio-bot-help", onHelp);
+    return () => window.removeEventListener("adigun-studio-bot-help", onHelp);
+  }, []);
   const [studioStarted, setStudioStarted] = useState(() =>
     document.documentElement.hasAttribute("data-studio"),
   );
@@ -137,6 +146,15 @@ function WorkspaceAccount() {
   }, [access, account.checking, account.user?.id, account.verified, allowed]);
   return (
     <>
+      {helpHost &&
+        createPortal(
+          <StudioHostedHelp
+            key={account.verified ? account.user?.id : "guest"}
+            owner={account.verified ? account.user?.id : undefined}
+            session={account.cloudSession}
+          />,
+          helpHost,
+        )}
       {!allowed && (
         <section id="eplan-workspace-gate" aria-label={t("account")}>
           <div>
