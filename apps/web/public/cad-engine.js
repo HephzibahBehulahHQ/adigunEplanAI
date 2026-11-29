@@ -2304,6 +2304,23 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
     instance.rotation = next;
     return instance;
   }
+  const compactScaleByDefinition = new WeakMap();
+  const standardCompactSymbols = new Set(['eplan-resistor','eplan-battery','eplan-capacitor','eplan-inductor','eplan-diode']);
+  function compactPlacementScale(componentId) {
+    const definition=component(componentId);
+    if(!definition||definition.connectionClass==='mechanical'||definition.symbol.pins.length<2)return 1;
+    const cached=compactScaleByDefinition.get(definition);
+    if(cached!==undefined)return cached;
+    const pins=definition.symbol.pins,squaredTarget=standardCompactSymbols.has(componentId)?120**2:22**2;
+    let closest=Infinity;
+    for(let i=0;i<pins.length;i++)for(let j=0;j<i;j++){
+      const distance=(pins[i].x-pins[j].x)**2+(pins[i].y-pins[j].y)**2;
+      if(distance>0&&distance<closest)closest=distance;
+    }
+    const scale=Math.min(12,Math.max(1,Math.sqrt(squaredTarget/closest)));
+    compactScaleByDefinition.set(definition,scale);
+    return scale;
+  }
   function worldPins(instance) {
     const result = validateInstance(instance);
     if (!result.valid) return [];
@@ -4897,6 +4914,7 @@ function createPumpStarterDocumentation(name) {
     rotateInstance: rotateInstance,
     validateInstance: validateInstance,
     worldPins: worldPins,
+    compactPlacementScale: compactPlacementScale,
     validateProject: validateProject,
     titleBlockValues: titleBlockValues,
     titleBlockBounds: titleBlockBounds,
