@@ -7647,6 +7647,43 @@ test("floor cable ampacity compares explicit inputs and reopens them", async ({
   ).toEqual(["missing-inputs", "missing-inputs", "missing-inputs"]);
 });
 
+test("analog loopback signal edits persist in the PLC register and preserve the peer terminal", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#projectTemplate").selectOption("analog-io-loopback");
+  await page.locator("#createProject").click();
+  const sheet = page.locator(
+    '#projectTree [data-sheet="analog-loopback-schematic"]',
+  );
+  const selectInput = async () => {
+    await sheet.click();
+    await page.locator('#userDrawings > [data-object="loopback-AI1"]').click();
+    await page.getByText("PLC I/O assignments", { exact: true }).click();
+  };
+  const signal = page.locator(
+    '[data-plc-pin="IN0_plus"][data-plc-field="signal"]',
+  );
+  await selectInput();
+  await expect(signal).toHaveValue("Loopback channel 1 plus");
+  await signal.fill("Bench feedback positive");
+  await signal.press("Tab");
+  const saved = await saveDrawing(page, "loopback-edited-channel");
+  await reopenStudio(page);
+  await page.locator("#openFile").setInputFiles(saved.path);
+  await selectInput();
+  await expect(signal).toHaveValue("Bench feedback positive");
+  const pending = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Export PLC I/O register", exact: true })
+    .click();
+  const csv = fs.readFileSync((await (await pending).path())!, "utf8");
+  expect(csv).toContain(
+    '"Bench feedback positive","","loop-0-plus","AO1:OUT0_plus"',
+  );
+});
+
 test("floor plan equipment uses native devices and preserves terminal wiring", async ({
   page,
 }) => {
