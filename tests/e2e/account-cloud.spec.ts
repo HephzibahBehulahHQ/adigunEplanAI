@@ -790,6 +790,59 @@ test("cached sessions never produce a green status for a server-reported anonymo
   ).toBe(true);
 });
 
+test("Studio uploads previews and removes an avatar through owner-scoped storage @current-studio-account", async ({
+  page,
+}) => {
+  const mock = await mockBackend(page);
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, JSON.stringify(value)),
+    { key: authKey, value: mock.sessions.get(a) },
+  );
+  await page.route(
+    "**/rest/v1/rpc/adiguneplanai_has_verified_product_session",
+    (route) => route.fulfill({ json: true }),
+  );
+  await page.goto("/#studio");
+  const dialog = await openAccount(page);
+  const form = dialog.getByRole("form", { name: "Upload avatar", exact: true });
+  const preview = form.locator(".account-avatar-preview");
+  await form.getByLabel("Avatar image", { exact: true }).setInputFiles({
+    name: "avatar.png",
+    mimeType: "image/png",
+    buffer: Buffer.from(avatarImages.png, "base64"),
+  });
+  await expect(preview).toHaveAttribute("src", /^blob:/);
+  await form
+    .getByRole("button", { name: "Upload avatar", exact: true })
+    .click();
+  await expect(
+    dialog.getByText("Avatar uploaded.", { exact: true }),
+  ).toBeVisible();
+  const [path] = mock.avatars.keys();
+  expect(path).toMatch(new RegExp(`^${a}/`));
+  expect(mock.avatars.size).toBe(1);
+  await expect(preview).toHaveAttribute(
+    "src",
+    new RegExp(`/adiguneplanai-avatars/${a}/`),
+  );
+  await expect
+    .poll(() =>
+      preview.evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await form
+    .getByRole("button", { name: "Remove avatar", exact: true })
+    .click();
+  await expect(
+    dialog.getByText("Avatar removed.", { exact: true }),
+  ).toBeVisible();
+  await expect(preview).toHaveCount(0);
+  expect(mock.avatars.size).toBe(0);
+  expect(mock.users.get(a)?.user_metadata.other_product.display_name).toBe(
+    "Preserve me",
+  );
+});
+
 test("avatar previews validate image content and upload/remove only in the verified owner's private bucket", async ({
   page,
 }) => {
