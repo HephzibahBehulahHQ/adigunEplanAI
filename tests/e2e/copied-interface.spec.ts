@@ -5477,7 +5477,19 @@ test("compact HUD solves a wired battery and resistor and clears the result on r
     await quick.getByRole("spinbutton", { name: field }).fill(value);
     await page.keyboard.press("Escape");
   }
-  await clickAt(240, 300);
+  const start = await sheetPoint(page, 240, 300);
+  const nearStart = { x: start.x + 10, y: start.y };
+  expect(
+    await page.evaluate(
+      ({ x, y }) =>
+        Boolean(document.elementFromPoint(x, y)?.closest("[data-object]")),
+      nearStart,
+    ),
+  ).toBe(true);
+  await page.mouse.move(nearStart.x, nearStart.y);
+  await expect(page.locator("[data-terminal-halo]")).toBeVisible();
+  await page.mouse.click(nearStart.x, nearStart.y);
+  await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(1);
   const left = await sheetPoint(page, 620, 500);
   await page.mouse.move(left.x, left.y);
   await page.keyboard.press("Space");
