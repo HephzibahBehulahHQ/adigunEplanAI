@@ -32,10 +32,12 @@ The published residential source `8012b5227e332934f2e59b179e5a24ba5448b999`
 contains 12 Studio examples. The prior live matrix covered ENG-0601, the
 indicator and relay circuits, five manufacturer bench examples, and the
 two-floor workshop. Separate live checks covered the voltage divider,
-parallel DC loads, and residential plan. The merged PV source
-`93e5a1d880574e5792908583d39e1cda33edd38d` contains 13 examples. The built
-PV branch passed the full 13-example editor matrix and the picker coverage
-check. Production verification of the PV source was pending at this checkpoint.
+parallel DC loads, and residential plan. Cloudflare published PV source
+`93e5a1d880574e5792908583d39e1cda33edd38d` with 13 examples. The live PV editor
+test passed, including wiring and local save and reopen. The combined build
+from `cf88e95` passed all 16 example cases, the picker coverage check,
+analog I/O register edit and export, and DIN panel preview and OBJ export.
+That build includes the pending analog, DIN-panel, and coil examples.
 
 The matrix exercises native component edits, part placement, wire recoloring,
 rerouting and reconnection, and local save and reopen for each example. The
