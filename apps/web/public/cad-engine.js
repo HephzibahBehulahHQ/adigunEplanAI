@@ -3848,12 +3848,38 @@ function createPumpStarterDocumentation(name) {
     return [{id:'eng0601',name:'ENG-0601 · Pump starter example',description:'Editable A1–A4 educational project with a connected motor feeder and controls, cabinet and terminal layouts, and engineering reports. Physical installation requires separate site design and verification.'},
       {id:'indicator',name:'Indicator circuit',description:'Terminal → fuse → contact → lamp → return terminal. Generic schematic; no supply rating or simulation.'},
       {id:'relay',name:'Relay control circuit',description:'Terminal → fuse → contact → relay coil → return terminal. Generic schematic; no protection sizing or simulation.'},
+      {id:'dc-voltage-divider',name:'DC voltage divider',description:'Editable 18 V source and two resistors. In compact canvas, select Run to read the voltage across R2, then change either resistance and compare the result.'},
       {id:'hardware-plc-input',hardware:true,name:'PLC digital input bench',description:'Siemens CPU 1212C DC/DC/DC with Schneider NO pushbutton, 24 V supply/return and functional-earth boundaries. No PLC program or simulation; protection, bonding and unused channels require engineering.'},
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
       {id:'hardware-sensor',hardware:true,name:'PNP proximity sensor terminal wiring',description:'ifm IFS204 pin 1 supply, pin 3 return and pin 4 output with Phoenix Contact terminals. External supply/PLC boundaries.'},
       {id:'hardware-sitop',hardware:true,name:'SITOP 24 V terminal distribution',description:'Siemens PSU100C output distribution through Phoenix Contact terminals. Input supply, bonding and protection require engineering.'},
       {id:'two-floor-workshop',name:'Two-floor workshop electrical plan',description:'Editable educational floor plans with rooms, lighting and socket circuits, a measured feeder riser and 1:50 print layouts. The feeder route records length and floor destination. Loads and demand factors are illustrative inputs.'}];
+  }
+  function createVoltageDividerExample(example, name) {
+    const sheetId='example-dc-voltage-divider';
+    const battery=createInstance('eplan-battery',500,420,'U1');
+    const upper=createInstance('eplan-resistor',360,260,'R1');
+    const lower=createInstance('eplan-resistor',640,260,'R2');
+    lower.id='divider-r2';
+    battery.properties.voltageV=18;
+    upper.properties.resistanceOhm=2000;
+    lower.properties.resistanceOhm=1000;
+    const parts=[battery,upper,lower];
+    parts.forEach(part=>{part.sheetId=sheetId;});
+    function connect(id,from,fromPin,to,toPin,laneX) {
+      const start=worldPins(from).find(pin=>pin.id===fromPin);
+      const end=worldPins(to).find(pin=>pin.id===toPin);
+      const wire={id:id,sheetId:sheetId,kind:'wire',x:start.x,y:start.y,x1:start.x,y1:start.y,x2:end.x,y2:end.y,rotation:0,stroke:'#164eac'};
+      if(laneX!==undefined)wire.waypoints=[{x:laneX,y:start.y},{x:laneX,y:end.y}];
+      return attachWire(wire,Object.assign({},start,{attachment:{instanceId:from.id,pinId:fromPin}}),
+        Object.assign({},end,{attachment:{instanceId:to.id,pinId:toPin}}));
+    }
+    const wires=[connect('divider-supply',battery,'positive',upper,'1',240),
+      connect('divider-output',upper,'2',lower,'1'),connect('divider-return',lower,'2',battery,'negative',760)];
+    return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,
+      sheets:[{id:sheetId,sectionId:'A2',name:example.name,number:'A2/000',showPrintFrame:false}],objects:parts.concat(wires),
+      metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
   }
   function createWorkshopExample(example, name) {
     const ground='workshop-ground', upper='workshop-upper';
@@ -3951,6 +3977,7 @@ function createPumpStarterDocumentation(name) {
     if(id==='eng0601')return createPumpStarterDocumentation(name);
     const example=projectExamples().find(function(item){return item.id===id;});
     if(!example)throw new Error('Unknown project example.');
+    if(id==='dc-voltage-divider')return createVoltageDividerExample(example,name);
     if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
     return createSeriesCircuitExample(example,name,id==='indicator'?'lamp':'coil',id==='indicator'?'H1':'K1','contact');
