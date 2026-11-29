@@ -1,9 +1,25 @@
 import assert from "node:assert/strict";
 import { test, mock } from "node:test";
-import gateway from "../../apps/account-worker/index.mjs";
+import { createProductWorker } from "../../apps/account-worker/index.mjs";
 import worker from "../../apps/account-worker/account.mjs";
+import { createBotHandler } from "../../apps/bot-worker/handler.mjs";
 
 const origin = "https://preview.example.com";
+const gateway = createProductWorker({ fetch: createBotHandler("") });
+
+test("hosted help is dispatched to the API and requires authentication", async () => {
+  const url = "https://adiguneplanai.hephzibahbehulah.com";
+  const response = await gateway.fetch(
+    new Request(`${url}/api/adigun-bot/help`, {
+      method: "POST",
+      headers: { Origin: url },
+    }),
+    {},
+  );
+  assert.equal(response.status, 401);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.deepEqual(await response.json(), { code: "signedOut" });
+});
 
 test("release entry and manifest bypass caches while versioned assets retain caching", async () => {
   const assetEnvironment = {
