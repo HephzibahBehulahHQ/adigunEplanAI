@@ -1,6 +1,6 @@
 # Native symbol-family coverage
 
-This records drawing/interface coverage for MASTER_SPECIFICATION.md Part 5.2. The engineering library has 69 original definitions, in addition to the nine native drawing primitives. Original artwork is not copied from a standards database or manufacturer datasheet. No IEC/ANSI version compliance, manufacturer pinout, equipment rating or operating simulation is certified by this table.
+This records drawing/interface coverage for MASTER_SPECIFICATION.md Part 5.2. The engineering library has 74 original definitions, in addition to the nine native drawing primitives. Original artwork is not copied from a standards database or manufacturer datasheet. No IEC/ANSI version compliance, manufacturer pinout, equipment rating or operating simulation is certified by this table.
 
 | Group | Native drawing coverage | Scope limits |
 |---|---|---|

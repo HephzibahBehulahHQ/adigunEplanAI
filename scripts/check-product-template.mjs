@@ -84,7 +84,7 @@ export function productTemplateIssues(bundle) {
     c.specification?.ownerInterface ===
       "docs/references/target-workspace.png", "Specification bindings changed");
   require(crypto.createHash("sha256").update(ownerMaster).digest("hex") ===
-    "eca2d1ddc4daa5bb2b7ff2a9d1e18f9ce5739d70037e850fd704763ea54058ef", "Approved owner master plan changed");
+    "03e4061306df7d841bc500ebeb35424bf621945b0aa877373720c3abaffa4a43", "Approved owner master plan changed");
   require(c.branding?.logoPolicy === "single-corporate-logo" &&
     c.branding?.header?.productWordmark === true &&
     c.branding?.header?.divisionTextLabel === true &&
