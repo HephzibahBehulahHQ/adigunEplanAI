@@ -3953,7 +3953,17 @@ function createPumpStarterDocumentation(name) {
     if(!example)throw new Error('Unknown project example.');
     if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
-    const sheetId='example-'+id, kinds=['terminal','fuse','contact',id==='indicator'?'lamp':'coil','terminal'], refs=['X1','F1','S1',id==='indicator'?'H1':'K1','X2'];
+    return createSeriesCircuitExample(example,name,id==='indicator'?'lamp':'coil',id==='indicator'?'H1':'K1','contact');
+  }
+
+  function createMotorControlProposal() {
+    return createSeriesCircuitExample({id:'dc-motor-control',name:'DC motor control circuit',
+      description:'Educational momentary DC motor circuit. Supply, fuse, switch and motor ratings require separate selection. No speed control or safety function.'},
+      undefined,'motor','M1','pushbutton-no');
+  }
+
+  function createSeriesCircuitExample(example,name,load,loadRef,switchKind) {
+    const id=example.id, sheetId='example-'+id, kinds=['terminal','fuse',switchKind,load,'terminal'], refs=['X1','F1','S1',loadRef,'X2'];
     const instances=kinds.map(function(kind,index){const instance=createInstance('eplan-'+kind,200+index*160,300,refs[index]);instance.sheetId=sheetId;instance.properties.comment=index===0?'Supply boundary: assign the actual supply and rating':index===4?'Return boundary: assign the actual return':example.description;return instance;});
     const wires=[];
     for(let i=0;i<instances.length-1;i++){
@@ -4953,6 +4963,7 @@ function createPumpStarterDocumentation(name) {
     nextReference: nextReference,
     projectExamples: projectExamples,
     createExample: createExample,
+    createMotorControlProposal: createMotorControlProposal,
     replaceComponent: replaceComponent,
     removeDrawingObjects: removeDrawingObjects,
     componentSchemaVersion: COMPONENT_SCHEMA_VERSION,
