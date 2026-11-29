@@ -224,6 +224,11 @@ sheet. If a proposed device reference is now in use, preview again to see
 the newly assigned references. The starter circuits are local examples with
 external supply boundaries.
 
+The Studio inspector's **Live wiring review** uses the active drawing's native
+connectivity checks. It updates after editing pauses and offers a shortcut to
+**Electrical Checks** for open ends or unconnected terminals. Suggestions
+appear at most once every 25 seconds and can be dismissed or paused.
+
 Open **Adigun BOT** from its launcher or AI Tools. It is a nonmodal window: the
 workspace remains usable. Drag the title bar to move it; the title remains within
 the viewport. Drag the corner to resize. The title and resize handle also accept

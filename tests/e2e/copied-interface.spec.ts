@@ -314,6 +314,42 @@ test("BOT previews native terminal connections before inserting one undoable cir
   await expect(objects).toHaveCount(9);
 });
 
+test("BOT wiring review follows drawing changes and can be paused or dismissed", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#createProject").click();
+  await addSectionSheet(page);
+  await page.locator('[data-panel="symbols"]').click();
+  await page.locator("#symbolSearch").fill("eplan-terminal");
+  await page.locator('[data-insert="eplan-terminal"]').click();
+  const point = await sheetPoint(page, 250, 250);
+  await page.mouse.click(point.x, point.y);
+  await page.locator(".floating-bot").click();
+  const review = page.getByRole("region", { name: "Live wiring review" });
+  await expect(review).toContainText("1 components, 0 wires");
+  await expect(review).toContainText("Review unconnected terminals.");
+  await review
+    .getByRole("button", { name: "Dismiss wiring suggestion" })
+    .click();
+  await page.locator('[data-action="undo"]').click();
+  await expect(review).toContainText("0 components, 0 wires");
+  await review
+    .getByRole("button", { name: "Pause live wiring review" })
+    .click();
+  await page.locator('[data-action="redo"]').click();
+  await expect(review).toContainText("Live wiring review paused.");
+  await review
+    .getByRole("button", { name: "Resume live wiring review" })
+    .click();
+  await expect(review).toContainText("1 components, 0 wires");
+  await expect(
+    review.getByRole("button", { name: "Dismiss wiring suggestion" }),
+  ).toHaveCount(0);
+  await expect(page.locator("#userDrawings [data-object]")).toHaveCount(1);
+});
+
 test("sourced feeder parts use the existing library and preserve editable settings", async ({
   page,
 }) => {

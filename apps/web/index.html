@@ -241,7 +241,8 @@
   });
   const menuCommands=[['Horizontal Line','draw-horizontal',''],['Vertical Line','draw-vertical',''],['Junction','draw-junction',''],['Trim','draw-trim',''],['Extend','draw-extend',''],['Offset','offset',''],['Align','align-left',''],['Distribute','distribute-horizontal',''],['Rotate 90°','rotate-selection',''],['Mirror','mirror',''],['Show Print Frame','show-print-frame',''],['Electrical Checks','checks',''],['Draw mounting plate','draw-mounting-plate',''],['Draw DIN rail','draw-din-rail',''],['Draw cable duct','draw-cable-duct',''],['Draw terminal rail','draw-terminal-rail',''],['Draw panel door','draw-panel-door',''],['Draw panel compartment','draw-panel-compartment',''],['Preview panel in 3D','preview-panel-3d',''],['Engineering calculations','engineering-calculations',''],['Import SVG or DXF floor plan','import-floor-plan',''],['Draw room outline','draw-room',''],['Draw electrical zone','draw-electrical-zone',''],['Draw distribution zone','draw-distribution-zone',''],['Draw electrical zone polygon','draw-electrical-zone-polygon',''],['Draw distribution zone polygon','draw-distribution-zone-polygon',''],['Draw floor cable route','draw-floor-route',''],['Export room equipment schedule','export-room-equipment',''],['Export floor circuit schedule','export-floor-circuits',''],['Export floor cable schedule','export-floor-cables',''],['Export building protection review','export-building-protection',''],['Export floor panel schedule','export-floor-panels',''],['Export floor protective earth schedule','export-floor-pe',''],['Export selected riser elevation','export-riser-elevation',''],['Export building riser diagram','export-building-risers',''],['Export selected board single-line','export-board-single-line',''],['Draw wall','draw-wall',''],['Draw dimension line','draw-dimension',''],['Save project locally','save','Ctrl S'],['Open SVG drawing','open','Ctrl O'],['Export complete drawing as SVG','export-svg',''],['Export complete drawing as PNG','export-png',''],['Export drawing geometry as DXF','export-dxf',''],['Export drawing register CSV','export-drawing-register',''],['Export revision register CSV','export-revision-register',''],['Export selection as SVG','export-selection-svg',''],['Export print frame as SVG','export-frame-svg',''],['Print drawing','print','Ctrl P'],['Fit drawing to view','fit','F'],['Fit selection','fit-selection',''],['Fit print frame','fit-frame',''],['Go to drawing origin','go-to-origin',''],['Toggle dark drawing paper','theme',''],['Toggle compact canvas','maximize',''],['Insert electrical symbol','symbol-picker','S'],['Show object properties','inspector',''],['Adigun BOT service status','assistant','']];
   function notify(message){toast.textContent=message;toast.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>toast.classList.remove('show'),2600);status.textContent=message;}
-  function persist(){if(!initializing)dirty=true;const preview=$('[data-panel-body-preview]');if(preview)renderPanelBodyPreview(preview);}
+  let scheduleBotReview,lastBotSuggestion=0;
+  function persist(){if(!initializing)dirty=true;const preview=$('[data-panel-body-preview]');if(preview)renderPanelBodyPreview(preview);scheduleBotReview?.();}
   function setZoom(value){state.zoom=Math.max(10,Math.min(500,Math.round(value/5)*5));$('#zoomValue').textContent=`${state.zoom}%`;const scale=100/state.zoom;const w=1200*scale,h=760*scale,cx=state.view.x+state.view.w/2,cy=state.view.y+state.view.h/2;state.view={x:cx-w/2,y:cy-h/2,w,h};applyView();persist();}
   function setDrawingViewport(svg,{x,y,w,h}){
     svg.setAttribute("viewBox",[x,y,w,h].join(" "));
@@ -3383,6 +3384,43 @@
     add('h3','Adigun BOT');
     add('p','Local schematic proposals use the native component library. External supply and protection still need engineering inputs.');
     const message=add('p','Choose a circuit to review.');message.setAttribute('role','status');
+    const review=add('section','');review.setAttribute('aria-label','Live wiring review');
+    const liveToggle=add('button','Pause live wiring review',review);liveToggle.className='command-item';
+    const summary=add('p','',review);
+    const suggestion=add('div','',review);
+    let live=true, timer, dismissed, shown;
+    function updateReview(){
+      if(!live||!review.isConnected||!$('#rightPanel').classList.contains('open'))return;
+      if(state.drawing||state.pan||objectDrag||resizeDrag||terminalDrag||wireDraft||
+          document.activeElement?.matches('input,textarea,[contenteditable=true]')){queueReview();return;}
+      if(!state.sheet){summary.textContent='Open a drawing sheet to review its wiring.';suggestion.replaceChildren();return;}
+      const report=engine.analyze(state.objects);
+      summary.textContent=sheetLabel(state.sheet).join(' · ')+' — '+report.componentCount+' components, '+report.wireCount+' wires, '+
+        report.openEndpointCount+' open wire ends, '+report.unconnectedPinCount+' unconnected terminals.';
+      const finding=report.openEndpointCount?'Review open wire ends.':report.unconnectedPinCount?'Review unconnected terminals.':'';
+      const key=state.projectId+'|'+state.sheet+'|'+finding;
+      if(!finding||dismissed===key){suggestion.replaceChildren();shown=undefined;return;}
+      if(shown===key)return;
+      suggestion.replaceChildren();shown=undefined;
+      const remaining=25000-(Date.now()-lastBotSuggestion);
+      if(remaining>0){queueReview(remaining);return;}
+      shown=key;lastBotSuggestion=Date.now();
+      add('p',finding+' Check the intended circuit before connecting spare terminals.',suggestion);
+      const check=add('button','Open Electrical Checks',suggestion);check.className='command-item';
+      check.addEventListener('click',()=>openInspector('Electrical checks'));
+      const dismiss=add('button','Dismiss wiring suggestion',suggestion);dismiss.className='command-item';
+      dismiss.addEventListener('click',()=>{dismissed=key;suggestion.replaceChildren();shown=undefined;});
+    }
+    function queueReview(delay=400){
+      clearTimeout(timer);
+      if(live&&review.isConnected)timer=setTimeout(updateReview,delay);
+    }
+    liveToggle.addEventListener('click',()=>{
+      live=!live;liveToggle.textContent=live?'Pause live wiring review':'Resume live wiring review';
+      if(!live){summary.textContent='Live wiring review paused.';suggestion.replaceChildren();shown=undefined;}
+      queueReview();
+    });
+    scheduleBotReview=queueReview;queueReview();
     const preview=add('section','');preview.setAttribute('aria-label','Proposed schematic');
     for(const [id,name] of [['indicator','Indicator circuit'],['relay','Relay control circuit']]){
       const button=add('button','Preview '+name);button.className='command-item';
