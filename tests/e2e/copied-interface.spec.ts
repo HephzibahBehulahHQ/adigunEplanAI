@@ -6112,6 +6112,40 @@ for (const template of [
   });
 }
 
+test("exports both workshop floor plans and the linked riser after reopening", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#projectTemplate").selectOption("two-floor-workshop");
+  await page.locator("#createProject").click();
+  const saved = await saveDrawing(page, "workshop-print-source");
+  await reopenStudio(page);
+  await page.locator("#openFile").setInputFiles(saved.path);
+
+  const exportDrawing = async (name: string) => {
+    await page.locator("#openCommands").click();
+    await page.locator("#commandSearch").fill(name);
+    const pending = page.waitForEvent("download");
+    await page.locator("#commandList").getByText(name, { exact: true }).click();
+    return fs.readFileSync((await (await pending).path())!, "utf8");
+  };
+  const [ground, upper] = saved.data.sheets;
+  for (const [sheet, objectId] of [
+    [ground, "workshop-feeder-route"],
+    [upper, "studio-room"],
+  ]) {
+    await page.locator(`#projectTree [data-sheet="${sheet.id}"]`).click();
+    const print = await exportDrawing("Export print frame as SVG");
+    expect(print).toContain('width="277mm"');
+    expect(print).toContain('height="190mm"');
+    expect(print).toContain(`data-object="${objectId}"`);
+  }
+  const riser = await exportDrawing("Export building riser diagram");
+  expect(riser).toContain("W-FEED-01");
+  expect(riser).toContain("3200 mm vertical");
+});
+
 test("drafts across the full viewport with a signed, pointer-centered camera", async ({
   page,
 }) => {

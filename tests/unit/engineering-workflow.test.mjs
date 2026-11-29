@@ -2918,6 +2918,23 @@ test("workshop example preserves floor scales, loads and riser through native sa
   const reopened = engine.parseProject(
     engine.serializeProject(original),
   ).project;
+  const [ground, upper] = reopened.sheets;
+  const feeder = reopened.objects.find(
+    (object) => object.floorRouteTag === "W-FEED-01",
+  );
+  assert.equal(feeder.sheetId, ground.id);
+  assert.equal(feeder.riserTargetSheetId, upper.id);
+  assert.deepEqual(
+    { ...feeder.floorCircuit },
+    {
+      boardId: "workshop-db",
+      circuitId: "upper-feeder",
+    },
+  );
+  const riser = engine.buildingRiserDiagramSvg(reopened, ground.id);
+  assert.match(riser, /W-FEED-01/);
+  assert.match(riser, /Elevation 3200 mm/);
+  assert.match(riser, /3200 mm vertical/);
   const schedules = engine.floorPanelScheduleCsv(reopened);
   assert.match(schedules, /"DB1","Workshop","","2","1","600","0","450","0"/);
   assert.match(schedules, /"DB2","Design studio","","1","1","40","0","40","0"/);
