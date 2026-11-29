@@ -3033,6 +3033,10 @@ function removeDrawingObjects(objects,ids){
     const selected=new Set(ids),removed=(objects||[]).filter(function(o){return selected.has(o.id);}),result=clone((objects||[]).filter(function(o){return !selected.has(o.id);})),detached=[];
     result.forEach(function(object){
       if(selected.has(object.roomId))delete object.roomId;
+      if(object.kind==='wire'&&selected.has(object.junctionWireId)){
+        delete object.junctionWireId;
+        delete object.junctionFraction;
+      }
       if(selected.has(object.floorCircuit?.boardId))delete object.floorCircuit;
       const zone=object.floorZone;
       if(zone?.roomIds)zone.roomIds=zone.roomIds.filter(id=>!selected.has(id));
