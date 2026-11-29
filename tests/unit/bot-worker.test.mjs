@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createBotHandler } from "../../apps/bot-worker/handler.mjs";
 
 const origin = "https://adiguneplanai.hephzibahbehulah.com";
@@ -112,6 +113,44 @@ test("hosted help enforces quota and rejects fabricated source IDs", async () =>
     429,
   );
   assert.equal(calls, 0);
-  assert.equal((await handler(request(), env)).status, 502);
+  const fallback = await handler(request(), env);
+  assert.equal(fallback.status, 200);
+  assert.deepEqual(
+    (await fallback.json()).sources.map(({ title }) => title),
+    ["DXF import"],
+  );
   assert.equal(calls, 1);
+});
+
+test("a provider outage still returns the documented Studio wiring workflow", async () => {
+  const markdown = await readFile(
+    new URL("../../docs/HELP.md", import.meta.url),
+    "utf8",
+  );
+  const handler = createBotHandler(markdown, async () => Response.json(user));
+  const env = bindings(async () => {
+    throw new Error("inference unavailable");
+  });
+  const result = await handler(
+    request(
+      JSON.stringify({
+        question:
+          "How do I connect two component terminals with a wire and add a bend in Studio?",
+      }),
+    ),
+    env,
+  );
+  assert.equal(result.status, 200);
+  const { sources } = await result.json();
+  assert.equal(
+    sources[0].title,
+    "Place components and connect terminals in Studio",
+  );
+  assert.equal(sources[0].document, "HELP.md");
+  assert.match(sources[0].excerpt, /set intermediate bends/);
+  const noMatch = await handler(
+    request(JSON.stringify({ question: "quantum bananas" })),
+    env,
+  );
+  assert.deepEqual((await noMatch.json()).sources, []);
 });
