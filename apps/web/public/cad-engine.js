@@ -3849,6 +3849,7 @@ function createPumpStarterDocumentation(name) {
       {id:'indicator',name:'Indicator circuit',description:'Terminal → fuse → contact → lamp → return terminal. Generic schematic; no supply rating or simulation.'},
       {id:'relay',name:'Relay control circuit',description:'Terminal → fuse → contact → relay coil → return terminal. Generic schematic; no protection sizing or simulation.'},
       {id:'dc-voltage-divider',name:'DC voltage divider',description:'Editable 18 V source and two resistors. In compact canvas, select Run to read the voltage across R2, then change either resistance and compare the result.'},
+      {id:'dc-parallel-loads',name:'Parallel DC loads',description:'Two editable load branches share a 12 V source through native junctions. In compact canvas, select Run to compare branch currents and the total source current.'},
       {id:'hardware-plc-input',hardware:true,name:'PLC digital input bench',description:'Siemens CPU 1212C DC/DC/DC with Schneider NO pushbutton, 24 V supply/return and functional-earth boundaries. No PLC program or simulation; protection, bonding and unused channels require engineering.'},
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
@@ -3867,18 +3868,44 @@ function createPumpStarterDocumentation(name) {
     lower.properties.resistanceOhm=1000;
     const parts=[battery,upper,lower];
     parts.forEach(part=>{part.sheetId=sheetId;});
-    function connect(id,from,fromPin,to,toPin,laneX) {
-      const start=worldPins(from).find(pin=>pin.id===fromPin);
-      const end=worldPins(to).find(pin=>pin.id===toPin);
-      const wire={id:id,sheetId:sheetId,kind:'wire',x:start.x,y:start.y,x1:start.x,y1:start.y,x2:end.x,y2:end.y,rotation:0,stroke:'#164eac'};
-      if(laneX!==undefined)wire.waypoints=[{x:laneX,y:start.y},{x:laneX,y:end.y}];
-      return attachWire(wire,Object.assign({},start,{attachment:{instanceId:from.id,pinId:fromPin}}),
-        Object.assign({},end,{attachment:{instanceId:to.id,pinId:toPin}}));
-    }
-    const wires=[connect('divider-supply',battery,'positive',upper,'1',240),
-      connect('divider-output',upper,'2',lower,'1'),connect('divider-return',lower,'2',battery,'negative',760)];
+    const wires=[connectExampleTerminals('divider-supply',battery,'positive',upper,'1',240),
+      connectExampleTerminals('divider-output',upper,'2',lower,'1'),
+      connectExampleTerminals('divider-return',lower,'2',battery,'negative',760)];
+    return createDcExampleProject(example,name,sheetId,parts.concat(wires));
+  }
+  function createParallelLoadsExample(example, name) {
+    const sheetId='example-dc-parallel-loads';
+    const battery=createInstance('eplan-battery',510,460,'U1');
+    const supply=createInstance('eplan-junction',300,320,'J1');
+    const returnNode=createInstance('eplan-junction',720,320,'J2');
+    const upper=createInstance('eplan-resistor',510,200,'R1');
+    const lower=createInstance('eplan-resistor',510,320,'R2');
+    lower.id='parallel-r2';
+    battery.properties.voltageV=12;
+    upper.properties.resistanceOhm=1000;
+    lower.properties.resistanceOhm=2000;
+    const parts=[battery,supply,returnNode,upper,lower];
+    parts.forEach(part=>{part.sheetId=sheetId;});
+    const wires=[connectExampleTerminals('parallel-supply',battery,'positive',supply,'1',300),
+      connectExampleTerminals('parallel-r1-in',supply,'1',upper,'1',300),
+      connectExampleTerminals('parallel-r1-out',upper,'2',returnNode,'1',720),
+      connectExampleTerminals('parallel-r2-in',supply,'1',lower,'1'),
+      connectExampleTerminals('parallel-r2-out',lower,'2',returnNode,'1'),
+      connectExampleTerminals('parallel-return',returnNode,'1',battery,'negative',720)];
+    return createDcExampleProject(example,name,sheetId,parts.concat(wires));
+  }
+  function connectExampleTerminals(id,from,fromPin,to,toPin,laneX) {
+    const start=worldPins(from).find(pin=>pin.id===fromPin);
+    const end=worldPins(to).find(pin=>pin.id===toPin);
+    const wire={id:id,sheetId:from.sheetId,kind:'wire',x:start.x,y:start.y,x1:start.x,y1:start.y,x2:end.x,y2:end.y,rotation:0,stroke:'#164eac'};
+    if(laneX!==undefined)wire.waypoints=[{x:laneX,y:start.y},{x:laneX,y:end.y}]
+      .filter(point=>(point.x!==start.x||point.y!==start.y)&&(point.x!==end.x||point.y!==end.y));
+    return attachWire(wire,Object.assign({},start,{attachment:{instanceId:from.id,pinId:fromPin}}),
+      Object.assign({},end,{attachment:{instanceId:to.id,pinId:toPin}}));
+  }
+  function createDcExampleProject(example,name,sheetId,objects) {
     return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,
-      sheets:[{id:sheetId,sectionId:'A2',name:example.name,number:'A2/000',showPrintFrame:false}],objects:parts.concat(wires),
+      sheets:[{id:sheetId,sectionId:'A2',name:example.name,number:'A2/000',showPrintFrame:false}],objects:objects,
       metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
   }
   function createWorkshopExample(example, name) {
@@ -3978,6 +4005,7 @@ function createPumpStarterDocumentation(name) {
     const example=projectExamples().find(function(item){return item.id===id;});
     if(!example)throw new Error('Unknown project example.');
     if(id==='dc-voltage-divider')return createVoltageDividerExample(example,name);
+    if(id==='dc-parallel-loads')return createParallelLoadsExample(example,name);
     if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
     const sheetId='example-'+id, kinds=['terminal','fuse','contact',id==='indicator'?'lamp':'coil','terminal'], refs=['X1','F1','S1',id==='indicator'?'H1':'K1','X2'];

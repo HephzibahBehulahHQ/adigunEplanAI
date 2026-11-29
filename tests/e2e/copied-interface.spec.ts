@@ -2098,7 +2098,7 @@ test("Project Explorer exposes searchable examples and opens an editable copy", 
   await expect(page.locator("#projectPanel")).toBeVisible();
   await expect(page.locator("#symbolsPanel")).toBeVisible();
   const examples = page.locator("#projectTree [data-project-example]");
-  await expect(examples).toHaveCount(10);
+  await expect(examples).toHaveCount(11);
   await expect(examples.first()).toBeVisible();
   await page.locator("#projectSearch").fill("PLC digital input");
   const plc = page.locator('[data-project-example="hardware-plc-input"]');
@@ -5796,6 +5796,45 @@ test("voltage divider example recalculates from edited native resistors and reop
   await page.getByRole("button", { name: "Toggle compact canvas" }).click();
   await page.getByRole("button", { name: "Run DC simulation" }).click();
   await expect(result).toContainText("R2 9 V / 4.5 mA");
+});
+
+test("parallel DC loads keep independent branch currents through edit and reopen", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#projectTemplate").selectOption("dc-parallel-loads");
+  await page.locator("#createProject").click();
+  const sheet = page.locator(
+    '#projectTree [data-sheet="example-dc-parallel-loads"]',
+  );
+  await sheet.click();
+  await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(11);
+  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  await page.getByRole("button", { name: "Run DC simulation" }).click();
+  const result = page.locator("#dcSimulationResult");
+  await expect(result).toHaveText(
+    "12 V · 18 mA source · R1 12 V / 12 mA · R2 12 V / 6 mA",
+  );
+
+  await page
+    .locator('[data-object="parallel-r2"] .component-hit-target')
+    .dblclick();
+  const quick = page.getByRole("dialog", {
+    name: "Quick component properties",
+  });
+  await quick.getByRole("spinbutton", { name: "Resistance (Ω)" }).fill("4000");
+  await page.keyboard.press("Escape");
+  const expected = "12 V · 15 mA source · R1 12 V / 12 mA · R2 12 V / 3 mA";
+  await expect(result).toHaveText(expected);
+  await page.getByRole("button", { name: "Restore full workstation" }).click();
+  const saved = await saveDrawing(page, "edited-parallel-loads");
+  await reopenStudio(page);
+  await page.locator("#openFile").setInputFiles(saved.path);
+  await sheet.click();
+  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  await page.getByRole("button", { name: "Run DC simulation" }).click();
+  await expect(result).toHaveText(expected);
 });
 
 test("terminal clicks auto-route and manual bends survive moving both connected parts", async ({
