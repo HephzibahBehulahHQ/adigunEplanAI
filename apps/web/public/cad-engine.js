@@ -3855,6 +3855,7 @@ function createPumpStarterDocumentation(name) {
       {id:'residential-ground-floor',name:'Residential ground-floor plan',description:'Editable two-room plan with walls, one board, and lighting and socket schedules. Circuit assignments and illustrative loads are documented separately from physical wiring.'},
       {id:'pv-conversion-interface',name:'PV conversion interface',description:'Educational single-phase conversion topology with native DC, AC and protective-earth terminal connections, plus a sheet of unassigned design inputs.'},
       {id:'analog-io-loopback',name:'Analog I/O loopback bench',description:'Editable two-channel analog loopback with paired signal terminals and named I/O. Select compatible modules and signal modes before physical use.'},
+      {id:'auxiliary-din-panel',name:'Auxiliary supply DIN panel',description:'Editable auxiliary DC distribution and a linked DIN-rail panel layout with sourced body envelopes and an authored service space. Supply, bonding and installation require separate engineering.'},
       {id:'hardware-plc-input',hardware:true,name:'PLC digital input bench',description:'Siemens CPU 1212C DC/DC/DC with Schneider NO pushbutton, 24 V supply/return and functional-earth boundaries. No PLC program or simulation; protection, bonding and unused channels require engineering.'},
       {id:'hardware-plc-io',hardware:true,name:'PLC input and output indication',description:'Editable Siemens PLC input and indicator output wiring with separate supply boundary terminals, signal documentation and a wiring review note.'},
       {id:'hardware-relay',hardware:true,name:'24 V momentary relay control',description:'Phoenix Contact relay and terminals with Schneider start/stop buttons. External supply/load boundaries; no seal-in or safety function.'},
@@ -4059,6 +4060,33 @@ function createPumpStarterDocumentation(name) {
       objects:[outputSupply,outputCommon,inputSupply,inputCommon,output,input,...wires],
       metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
   }
+  function createAuxiliaryPanelExample(example,name) {
+    const schematic='auxiliary-dc-schematic', panel='auxiliary-din-layout';
+    const supply=Object.assign(createInstance('siemens-sitop-psu100c-6ep1332-5ba00',330,300,'PS1'),{id:'aux-ps1',sheetId:schematic});
+    const positive=Object.assign(createInstance('phoenix-contact-3004362',680,280,'X1'),{id:'aux-x1',sheetId:schematic});
+    const common=Object.assign(createInstance('phoenix-contact-3044076',680,390,'X2'),{id:'aux-x2',sheetId:schematic});
+    supply.properties.comment='Supply and bonding terminals are external design inputs. This sheet documents the DC distribution interface.';
+    positive.properties.comment='Positive distribution terminal.';
+    common.properties.comment='DC return terminal.';
+    const objects=[supply,positive,common,
+      connectExampleTerminals('aux-positive',supply,'output-positive',positive,'connection-1',530),
+      connectExampleTerminals('aux-return',supply,'output-negative',common,'connection-1',575)];
+    const sheets=[{id:schematic,name:'Auxiliary DC distribution',sectionId:'A2',number:'A2/000',showPrintFrame:false},
+      {id:panel,name:'DIN layout and service space',sectionId:'A3',number:'A3/001',showPrintFrame:false,
+        cabinetBounds:{x:100,y:105,width:350,height:250,depth:190}}];
+    const scale=2, railId='aux-din-support';
+    objects.push({id:railId,kind:'rect',sheetId:panel,x:110*scale,y:212.5*scale,x2:440*scale,y2:247.5*scale,
+      stroke:'#48627a',fill:'none',panelStructure:{kind:'din-rail',z:0,depth:7.5}});
+    const devices=[supply,positive,common];
+    for(const [index,x] of [176,329,355].entries()){
+      const device=devices[index];
+      const placement=createPanelPlacement({sheets:sheets,objects:objects},device.id,panel,x*scale,230*scale,scale);
+      Object.assign(placement,{id:'aux-body-'+device.ref,mountingDepthMm:7.5,mountingRailId:railId,accessDirection:'front',accessClearanceMm:40});
+      objects.push(placement);
+    }
+    return parseProject(serializeProject({project:name||example.name,activeSection:'A2',activeSheet:null,
+      sheets:sheets,objects:objects,metadata:{issueStatus:'Educational example'},example:{id:example.id,description:example.description}})).project;
+  }
   function createHardwareExample(example, name) {
     const sheetId='example-'+example.id,objects=[],byRef={};
     function device(id,ref,x,y,comment){const instance=createInstance(id,x,y,ref);instance.sheetId=sheetId;instance.properties.comment=comment||'';objects.push(instance);byRef[ref]=instance;return instance;}
@@ -4113,6 +4141,7 @@ function createPumpStarterDocumentation(name) {
     if(id==='residential-ground-floor')return createResidentialPlanExample(example,name);
     if(id==='pv-conversion-interface')return createPvConversionExample(example,name);
     if(id==='analog-io-loopback')return createAnalogLoopbackExample(example,name);
+    if(id==='auxiliary-din-panel')return createAuxiliaryPanelExample(example,name);
     if(id==='two-floor-workshop')return createWorkshopExample(example,name);
     if(example.hardware)return createHardwareExample(example,name);
     return createSeriesCircuitExample(example,name,id==='indicator'?'lamp':'coil',id==='indicator'?'H1':'K1','contact');
