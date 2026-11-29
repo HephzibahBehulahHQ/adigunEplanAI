@@ -337,7 +337,7 @@
     if(w>0)state.zoom=120000/w;
     const width=drawing.clientWidth,height=drawing.clientHeight;
     if(width&&height){
-      const scale=Math.min(width/w,height/h);
+      const scale=compactSchematic()?1200/w:Math.min(width/w,height/h);
       const visibleWidth=width/scale,visibleHeight=height/scale;
       setDrawingViewport(drawing,{x:x+(w-visibleWidth)/2,y:y+(h-visibleHeight)/2,w:visibleWidth,h:visibleHeight});
       updateDrawingGrid(scale);
@@ -1041,7 +1041,7 @@
   function fitWorldBounds(bounds){
     const width=drawing.clientWidth,height=drawing.clientHeight;
     if(!width||!height)return;
-    const base=Math.min(width/1200,height/760);
+    const base=compactSchematic()?1:Math.min(width/1200,height/760);
     const scale=Math.min(width/Math.max(30,(bounds.right-bounds.left)*1.15),height/Math.max(30,(bounds.bottom-bounds.top)*1.15));
     state.zoom=Math.min(500,100*scale/base);
     const w=120000/state.zoom,h=76000/state.zoom;

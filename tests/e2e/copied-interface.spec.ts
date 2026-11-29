@@ -5387,6 +5387,12 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   await addSectionSheet(page);
   await page.getByRole("button", { name: "Toggle compact canvas" }).click();
   const canvas = (await page.locator("#canvasStage").boundingBox())!;
+  const scale = () =>
+    page.locator<SVGSVGElement>("#drawing").evaluate((drawing) => {
+      const { a, b } = drawing.getScreenCTM()!;
+      return Math.hypot(a, b);
+    });
+  await expect.poll(scale).toBeCloseTo(1, 5);
   expect(canvas.width * canvas.height).toBeGreaterThan(1440 * 900 * 0.9);
   const tools = page.getByRole("toolbar", { name: "Canvas shortcuts" });
   const dock = page.getByRole("toolbar", { name: "Canvas component palette" });
@@ -5417,6 +5423,15 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   }
   await expect(page.locator("#userDrawings [data-object]")).toHaveCount(4);
   await expect(page.locator("#rightPanel")).not.toHaveClass(/open/);
+  const anchor = await sheetPoint(page, 810, 400);
+  await page.mouse.move(anchor.x, anchor.y);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(scale).toBeCloseTo(1.1, 5);
+  const zoomedAnchor = await sheetPoint(page, 810, 400);
+  expect(zoomedAnchor.x).toBeCloseTo(anchor.x, 3);
+  expect(zoomedAnchor.y).toBeCloseTo(anchor.y, 3);
+  await page.mouse.wheel(0, 100);
+  await expect.poll(scale).toBeCloseTo(1, 5);
   await tools.getByRole("button", { name: "Restore full workstation" }).click();
   await expect(tools).toBeHidden();
   await expect(
@@ -5443,6 +5458,7 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   ]);
   await page.setViewportSize({ width: 390, height: 720 });
   await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  await expect.poll(scale).toBeCloseTo(1, 5);
   const mobileTools = (await tools.boundingBox())!;
   const mobileStatus = (await page.locator(".canvas-status").boundingBox())!;
   expect(mobileStatus.x + mobileStatus.width).toBeLessThan(mobileTools.x);
