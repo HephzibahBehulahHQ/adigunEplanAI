@@ -2782,6 +2782,28 @@ test("compact placement sizes every registered electrical symbol from its native
       assert.equal(scale, 1, item.id);
       continue;
     }
+    const instance = engine.createInstance(item.id, 120, 140, "T1");
+    Object.assign(instance, {
+      displayScale: scale,
+      gridTerminals: true,
+      rotation: 90,
+      mirrorX: true,
+    });
+    const aligned = engine.worldPins(instance);
+    assert.deepEqual(
+      aligned.map((pin) => pin.id),
+      pins.map((pin) => pin.id),
+      item.id,
+    );
+    assert.ok(
+      aligned.every(({ x, y }) => x % 20 === 0 && y % 20 === 0),
+      item.id,
+    );
+    assert.equal(
+      new Set(aligned.map(({ x, y }) => `${x},${y}`)).size,
+      pins.length,
+      item.id,
+    );
     if (!definition.generic && scale > 1) enlargedVerified++;
     for (let i = 0; i < pins.length; i++) {
       for (let j = 0; j < i; j++) {
