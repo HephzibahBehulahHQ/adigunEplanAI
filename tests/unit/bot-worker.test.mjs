@@ -30,6 +30,7 @@ function request(
 }
 function bindings(run) {
   return {
+    SUPABASE_URL: "https://fqcbfnktdvqojyezxeis.supabase.co",
     SUPABASE_PUBLISHABLE_KEY: "test-key",
     AI: { run },
     BOT_USER_LIMIT: {
@@ -41,7 +42,7 @@ function bindings(run) {
 
 test("hosted help returns approved source excerpts instead of provider text", async () => {
   const handler = createBotHandler(help, async (url, options) => {
-    assert.match(url, sessionRpc);
+    assert.match(url.href, sessionRpc);
     assert.equal(options.headers.Authorization, token);
     assert.equal(options.method, "POST");
     assert.equal(options.body, "{}");
@@ -71,7 +72,7 @@ test("hosted help returns approved source excerpts instead of provider text", as
 test("hosted help calls the runtime fetch with its receiver", async (t) => {
   t.mock.method(globalThis, "fetch", async function (url) {
     assert.equal(this, globalThis);
-    assert.match(url, sessionRpc);
+    assert.match(url.href, sessionRpc);
     return Response.json({}, { status: 403 });
   });
   const handler = createBotHandler(help);
