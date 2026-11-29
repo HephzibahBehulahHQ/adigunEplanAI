@@ -165,7 +165,7 @@ export function useAccount() {
             );
             if (!alive.current || epoch.current !== version) return;
             if (!productVerified) {
-              setState({ user: null, checking: false, error: false });
+              setState({ user: null, checking: false, error: true });
               return;
             }
             verified.current = {

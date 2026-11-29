@@ -62,12 +62,18 @@ test("expired guests can open Eplan registration and enter an email code", async
   await expect(page.locator("#app")).toHaveAttribute("inert", "");
   await page.locator("#eplan-workspace-gate button").click();
   const dialog = page.getByRole("dialog", { name: "Account" });
-  await dialog.getByRole("button", { name: "Register" }).click();
+  await dialog
+    .locator(".account-modes")
+    .getByRole("button", { name: "Register" })
+    .click();
   await dialog.locator('input[name="email"]').fill("eplan-test@example.test");
   await dialog
     .locator('input[name="password"]')
     .fill("A synthetic preview password");
-  await dialog.getByRole("button", { name: "Continue" }).click();
+  await dialog
+    .getByRole("form", { name: "Account credentials" })
+    .getByRole("button", { name: "Register", exact: true })
+    .click();
   expect(intent).toBe("register");
   await dialog
     .getByRole("textbox", { name: "Email verification code" })
@@ -179,21 +185,24 @@ test("compact workspace keeps guest and verified account drafts isolated", async
       await (
         (await gate.isVisible()) ? gate : page.locator("#eplan-account-button")
       ).click();
-    await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
+    await dialog
+      .locator(".account-modes")
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click();
     await dialog.locator('input[name="email"]').fill(address);
     await dialog
       .locator('input[name="password"]')
       .fill("Synthetic sign-in password");
-    await dialog.getByRole("button", { name: "Continue" }).click();
+    await dialog
+      .getByRole("form", { name: "Account credentials" })
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click();
     await dialog
       .getByRole("textbox", { name: "Email verification code" })
       .fill("12345678");
     await dialog.getByRole("button", { name: "Verify code" }).click();
-    await expect(
-      dialog.getByRole("button", { name: "Sign out of this app" }),
-    ).toBeVisible();
+    await expect(dialog).toBeHidden();
     await expect(workspace).not.toHaveAttribute("inert", "");
-    await page.keyboard.press("Escape");
   }
   async function signOut() {
     await page.locator("#eplan-account-button").click();
