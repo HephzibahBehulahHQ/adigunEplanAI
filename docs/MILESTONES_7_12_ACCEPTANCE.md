@@ -117,11 +117,28 @@ coverage are retained gates. The German DIN/VDE and IEC profile records
 identify the declared documentation basis. The protection methods use the
 limits and evidence supplied for the design.
 
+### M7 and M8 verification on the account-fix release
+
+On Cloudflare source `3e49832d12a8c97e5406e5721bef9b6b6d457ac9`, Chrome
+verified placement and wire edits on a fresh Two-floor workshop copy,
+including reconnection and persistence. Reopening the native project allowed
+export of both 1:50 print-frame SVGs and the feeder riser with its 3,200 mm
+vertical run. A separate browser case verified circuit assignments, terminal
+wiring, and schedule exports in an authored floor project. The corresponding
+local engineering workflow suite passed all 90 cases.
+
+### M8 compact calculation verification
+
 The compact editor opens all 26 registry methods through **Engineering
 calculations** in the command palette. The inspector converts input units
 and exports calculation results with version, inputs and evidence as JSON or CSV.
 Named calculation records save with compact projects and replay their
 versioned method from saved inputs, units and evidence after reopening.
+All 35 calculation unit tests passed, including the independent reference
+fixtures. On the same Cloudflare source, a Chrome case verified unit
+conversion, saved calculation replay, and JSON and CSV exports. Independent
+engineering review and applicable licensed reference data remain required for
+engineering acceptance.
 
 ### M9 compact panel preview
 
