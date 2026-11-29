@@ -151,9 +151,10 @@ async function mockBackend(page: Page) {
     expect(request.headers().apikey).toMatch(/^sb_publishable_/);
     expect(request.headers()["accept-profile"]).toBe("adiguneplanai");
     expect(url.searchParams.get("owner_id")).toBe(`eq.${owner}`);
-    const id =
-      url.searchParams.get("native_project_id")?.replace(/^eq\./, "") ??
-      String(body?.native_project_id ?? "");
+    const idFilter = url.searchParams.get("native_project_id");
+    const id = idFilter?.startsWith("eq.")
+      ? idFilter.slice(3)
+      : String(body?.native_project_id ?? "");
     const key = `${owner}:${id}`;
     if (url.pathname.endsWith("project_history")) {
       const wanted = url.searchParams.get("revision")?.replace(/^eq\./, "");
@@ -249,7 +250,7 @@ const stored = (
     accountStorageKey(owner),
   );
 
-test("Studio BOT sends only the signed-in question and shows cited help", async ({
+test("Studio BOT sends only the signed-in question and shows cited help @current-studio-account", async ({
   page,
 }) => {
   await mockBackend(page);
@@ -294,6 +295,63 @@ test("Studio BOT sends only the signed-in question and shows cited help", async 
   await expect(bot.getByText("Terminal wiring", { exact: true })).toBeVisible();
   await expect(bot.getByText("HELP.md", { exact: true })).toBeVisible();
   expect(requests).toBe(1);
+});
+
+test("current Studio saves and reopens a cloud snapshot and recovers a failed save @current-studio-account", async ({
+  page,
+}) => {
+  const backend = await mockBackend(page);
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, JSON.stringify(value)),
+    { key: authKey, value: session(a) },
+  );
+  await page.route(
+    "**/rest/v1/rpc/adiguneplanai_has_verified_product_session",
+    (route) => route.fulfill({ json: true }),
+  );
+  await page.goto("/#studio");
+  const projectName = "Cloud recovery test project";
+  await page.getByRole("button", { name: "New project", exact: true }).click();
+  await page.locator("#newProjectName").fill(projectName);
+  await page.locator("#createProject").click();
+  const account = await openAccount(page);
+  const save = account.getByRole("button", {
+    name: "Save project to cloud",
+    exact: true,
+  });
+  await save.click();
+  await expect(
+    account.getByText("Project snapshot saved to cloud."),
+  ).toBeVisible();
+  expect(
+    [...backend.rows.values()].map(({ owner_id, revision }) => [
+      owner_id,
+      revision,
+    ]),
+  ).toEqual([[a, 1]]);
+  await account.getByRole("button", { name: "List cloud projects" }).click();
+  const open = account.getByRole("button", {
+    name: new RegExp("Open .*" + projectName),
+  });
+  page.once("dialog", (dialog) => dialog.accept());
+  await open.click();
+  await expect(
+    account.getByText("Cloud project opened locally."),
+  ).toBeVisible();
+  backend.control.failNextWrite = true;
+  await save.click();
+  await expect(
+    account.getByRole("button", { name: "Reopen last failed save" }),
+  ).toBeVisible();
+  expect([...backend.rows.values()][0].revision).toBe(1);
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.reload();
+  await openAccount(page);
+  await expect(save).toBeDisabled();
+  await account
+    .getByRole("button", { name: "Reopen last failed save" })
+    .click();
+  await expect(page.locator("#projectTree")).toContainText(projectName);
 });
 
 test("guest, A and B keep local projects and undo histories isolated; stale cloud loads cannot cross sign-out", async ({
