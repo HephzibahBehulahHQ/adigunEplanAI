@@ -24,6 +24,7 @@ const editorExampleIds = [
   "dc-coil-suppression",
   "emergency-lighting-plan",
   "remote-sensor-cable",
+  "two-winding-transformer-interface",
 ];
 
 // Keep editor regression tests independent of the live account provider.
