@@ -422,6 +422,102 @@ test("Studio distinguishes account modes and waits for OTP sign-in verification 
   await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
 });
 
+test("Studio account switching isolates the open draft and cloud list @current-studio-account", async ({
+  page,
+}) => {
+  const mock = await mockBackend(page);
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, JSON.stringify(value)),
+    { key: authKey, value: mock.sessions.get(a) },
+  );
+  await page.route(
+    "**/rest/v1/rpc/adiguneplanai_has_verified_product_session",
+    (route) => route.fulfill({ json: true }),
+  );
+  await page.route("**/api/account", async (route) => {
+    const request = route.request().postDataJSON();
+    if (request.step === "guest")
+      return route.fulfill({ json: { step: "guest", remainingMs: 0 } });
+    if (request.step === "begin") {
+      expect(request).toMatchObject({
+        mode: "sign-in",
+        email: "b@example.invalid",
+      });
+      return route.fulfill({ json: { step: "verify" } });
+    }
+    expect(request).toMatchObject({ step: "verify", code: "123456" });
+    return route.fulfill({
+      json: { step: "signed-in", session: mock.sessions.get(b) },
+    });
+  });
+  await page.goto("/#studio");
+
+  const createDraft = async (name: string) => {
+    await page
+      .getByRole("button", { name: "New project", exact: true })
+      .click();
+    await page.locator("#newProjectName").fill(name);
+    await page.locator("#createProject").click();
+    await expect(page.locator("#projectTree")).toContainText(name);
+  };
+  const account = page.getByRole("dialog", { name: "Account", exact: true });
+  const save = account.getByRole("button", { name: "Save project to cloud" });
+  const list = account.getByRole("button", { name: "List cloud projects" });
+  await createDraft("First owner's private draft");
+  await openAccount(page);
+  await save.click();
+  await expect(
+    account.getByText("Project snapshot saved to cloud."),
+  ).toBeVisible();
+  await list.click();
+  const firstProject = account.getByRole("button", {
+    name: /Open .*First owner's private draft/,
+  });
+  await expect(firstProject).toBeVisible();
+  await account.getByRole("button", { name: "Sign out of this app" }).click();
+  await expect(firstProject).toHaveCount(0);
+
+  const credentials = account.getByRole("form", {
+    name: "Account credentials",
+  });
+  await credentials
+    .getByLabel("Email", { exact: true })
+    .fill("b@example.invalid");
+  await credentials
+    .getByLabel("Password", { exact: true })
+    .fill("mock-password-123");
+  await credentials
+    .getByRole("button", { name: "Sign in", exact: true })
+    .click();
+  const code = account.getByRole("form", { name: "Email verification code" });
+  await code.getByLabel("Email verification code").fill("123456");
+  await code.getByRole("button", { name: "Verify code" }).click();
+  await expect(account).toBeHidden();
+  await expect(page.locator("#projectTree")).not.toContainText(
+    "First owner's private draft",
+  );
+  await openAccount(page);
+  await expect(save).toBeDisabled();
+  await account.getByRole("button", { name: "Close", exact: true }).click();
+  await createDraft("Second owner's private draft");
+  await openAccount(page);
+  await save.click();
+  await expect(
+    account.getByText("Project snapshot saved to cloud."),
+  ).toBeVisible();
+  await list.click();
+  await expect(
+    account.getByRole("button", {
+      name: /Open .*Second owner's private draft/,
+    }),
+  ).toBeVisible();
+  await expect(firstProject).toHaveCount(0);
+  expect([...mock.rows.values()].map(({ owner_id }) => owner_id)).toEqual([
+    a,
+    b,
+  ]);
+});
+
 test("guest, A and B keep local projects and undo histories isolated; stale cloud loads cannot cross sign-out", async ({
   page,
 }) => {
