@@ -131,7 +131,7 @@
   #backToOverview{display:flex;align-items:center;flex-shrink:0;white-space:nowrap;padding:4px 8px;border:1px solid #415470;border-radius:6px;background:#142439;font-size:11px}
   @media(max-width:760px){.overview-hero,.overview-cards{grid-template-columns:1fr}.overview-hero{padding:64px 0 32px}#backToOverview{font-size:10px;padding:3px 5px}}
 </style>
-<style>
+<style id="studio-bot-window-styles">
   #studioBotWindow{position:fixed;z-index:110;inset:auto;margin:0;padding:0;box-sizing:border-box;color:#dbe8f4;background:#111d2d;border:1px solid #344960;border-radius:8px;box-shadow:0 10px 32px #0008;overflow:hidden;max-width:none;max-height:none}
   #studioBotWindow[open]{display:flex;flex-direction:column}
   #studioBotWindow header{display:flex;align-items:center;gap:6px;min-height:42px;padding:0 8px;background:#18283b;cursor:move;touch-action:none}
@@ -3626,7 +3626,11 @@
       if(workspaceOwner===owner){saveLayout();if(trigger?.isConnected)trigger.focus();}
     });
     window.addEventListener('resize',layout);
-    host.show();layout();saveLayout();if(focusWindow)header.focus();
+    const previouslyFocused=document.activeElement;
+    host.show();layout();saveLayout();
+    if(focusWindow)header.focus();
+    else if(previouslyFocused===document.body)document.activeElement?.blur();
+    else previouslyFocused?.focus({preventScroll:true});
     const add=(tag,text,parent=block)=>{const element=document.createElement(tag);element.textContent=text;parent.append(element);return element;};
     add('p','Local schematic proposals use the native component library. External supply and protection still need engineering inputs.');
     const message=add('p','Choose a circuit to review.');message.setAttribute('role','status');
@@ -3948,7 +3952,6 @@
   window.addEventListener('adigun-workspace-owner',event=>{
     const owner=event.detail;
     if(owner===workspaceOwner)return;
-    const initialOwner=workspaceOwner===undefined&&owner!==undefined;
     workspaceEpoch++;
     resetDcSimulation();
     closeQuickComponentProperties();
@@ -3979,14 +3982,14 @@
     if(state.sheet)setSheet(state.sheet);else showEmptyProjectSheet();
     setTool('select');applyView();updateHistoryButtons();dirty=previous?.dirty??false;
     notify(state.projectName?'Workspace draft restored.':'No active project.');
-    if(initialOwner){
-      let restore=false;
-      try{restore=Boolean(JSON.parse(localStorage.getItem('adiguneplanai.bot-window.'+(owner??'guest')))?.open);}catch{}
-      if(restore)requestAnimationFrame(()=>{
-        if(workspaceOwner===owner&&!app.inert&&document.documentElement.hasAttribute('data-studio'))
-          openAssistant($('.floating-bot'),false);
-      });
-    }
+  });
+  let restoredBotWindow=false;
+  window.addEventListener('adigun-studio-ready',()=>{
+    if(restoredBotWindow||workspaceOwner===undefined||app.inert||!document.documentElement.hasAttribute('data-studio'))return;
+    restoredBotWindow=true;
+    let restore=false;
+    try{restore=Boolean(JSON.parse(localStorage.getItem('adiguneplanai.bot-window.'+(workspaceOwner??'guest')))?.open);}catch{}
+    if(restore)openAssistant($('.floating-bot'),false);
   });
   window.addEventListener('beforeunload',e=>{if(!dirty&&![...ownerWorkspaces.values()].some(item=>item.dirty))return;e.preventDefault();e.returnValue='';});
 })();</script>

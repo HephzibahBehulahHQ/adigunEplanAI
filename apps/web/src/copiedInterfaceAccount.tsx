@@ -125,6 +125,7 @@ function WorkspaceAccount() {
               : undefined,
         }),
       );
+      if (allowed) window.dispatchEvent(new Event("adigun-studio-ready"));
     }
     if (!allowed) {
       for (const open of document.querySelectorAll<HTMLDialogElement>(
