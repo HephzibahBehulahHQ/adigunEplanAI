@@ -350,6 +350,74 @@ test("BOT wiring review follows drawing changes and can be paused or dismissed",
   await expect(page.locator("#userDrawings [data-object]")).toHaveCount(1);
 });
 
+test("Studio BOT moves and resizes without changing the canvas layout", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await page.goto("/#studio");
+  const launcher = page.locator(".floating-bot");
+  await launcher.click();
+  const bot = page.getByRole("dialog", { name: "Adigun BOT" });
+  const initial = (await bot.boundingBox())!;
+  const canvas = page.locator("#drawing");
+  const canvasBounds = await canvas.boundingBox();
+  const header = (await bot.locator("header").boundingBox())!;
+  await page.mouse.move(header.x + 20, header.y + 15);
+  await page.mouse.down();
+  await page.mouse.move(header.x - 80, header.y + 45, { steps: 8 });
+  await page.mouse.up();
+  const moved = (await bot.boundingBox())!;
+  expect(moved.x).toBeLessThan(initial.x);
+  expect(moved.y).toBeGreaterThan(initial.y);
+  const resize = bot.getByRole("button", { name: "Resize BOT window" });
+  await resize.focus();
+  await resize.press("ArrowRight");
+  const enlarged = (await bot.boundingBox())!;
+  expect(enlarged.width).toBeGreaterThan(moved.width);
+  await bot.getByRole("button", { name: "Maximize" }).click();
+  expect((await bot.boundingBox())!.width).toBeGreaterThan(enlarged.width);
+  await bot.getByRole("button", { name: "Restore size" }).click();
+  expect(await bot.boundingBox()).toEqual(enlarged);
+  await bot.getByRole("button", { name: "Minimize" }).click();
+  await expect(
+    bot.getByRole("region", { name: "Live wiring review" }),
+  ).toBeHidden();
+  await bot.getByRole("button", { name: "Restore height" }).click();
+  expect(await canvas.boundingBox()).toEqual(canvasBounds);
+  await bot.getByRole("button", { name: "Close", exact: true }).press("Escape");
+  await expect(bot).toHaveCount(0);
+  await expect(launcher).toBeFocused();
+  await launcher.click();
+  expect(await bot.boundingBox()).toEqual(enlarged);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(
+            localStorage.getItem("adiguneplanai.bot-window.guest") ?? "{}",
+          ).open,
+      ),
+    )
+    .toBe(true);
+  await page.reload();
+  await expect(bot).toBeVisible();
+  await expect(bot.locator(":focus")).toHaveCount(0);
+  expect(await bot.boundingBox()).toEqual(enlarged);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await expect
+    .poll(() => bot.boundingBox())
+    .toEqual({
+      x: 0,
+      y: 0,
+      width: 390,
+      height: 700,
+    });
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await expect.poll(() => bot.boundingBox()).toEqual(enlarged);
+  await bot.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(bot).toHaveCount(0);
+});
+
 test("sourced feeder parts use the existing library and preserve editable settings", async ({
   page,
 }) => {
