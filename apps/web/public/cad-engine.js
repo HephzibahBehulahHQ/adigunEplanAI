@@ -1191,7 +1191,7 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
       const fixedX=object.x-xDirection*width*previous/2,fixedY=object.y-yDirection*height*previous/2;
       const dx=(point.x-fixedX)*xDirection,dy=(point.y-fixedY)*yDirection;
       if(dx<=0||dy<=0)return false;
-      const scale=Math.max(0.25,Math.min(4,(dx*width+dy*height)/(width*width+height*height)));
+      const scale=Math.max(0.25,Math.min(12,(dx*width+dy*height)/(width*width+height*height)));
       object.displayScale=scale;
       object.x=fixedX+xDirection*width*scale/2;
       object.y=fixedY+yDirection*height*scale/2;
@@ -1235,7 +1235,22 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
     return true;
   }
 
-  const EPLAN_COMPONENTS = Object.freeze(Object.fromEntries((root.AdigunEplanSymbols || []).map(function(def) {
+  const passiveSchematicSymbols=[
+    ['capacitor','Capacitor','C','M-10 0H-2M-2 -5V5M2 -5V5M2 0H10','capacitanceF',1e9],
+    ['inductor','Inductor','L','M-10 0H-8Q-6 -7 -4 0Q-2 -7 0 0Q2 -7 4 0Q6 -7 8 0H10','inductanceH',1e9],
+    ['diode','Diode','D','M-10 0H-4M-4 -5L4 0L-4 5ZM4 -5V5M4 0H10','forwardVoltageV',1e6],
+  ].map(function([id,name,prefix,path,value,maximum]){
+    return {schemaVersion:COMPONENT_SCHEMA_VERSION,id:'eplan-'+id,name,model:name,generic:true,
+      manufacturer:'Not assigned',manufacturerPartNumber:'Not assigned',family:'eplan-original',
+      category:'Eplan · core electrical',referencePrefix:prefix,connectionClass:'electrical',
+      symbol:{id:'library-'+id,view:'schematic',unit:'mm',width:20,height:12,
+        artwork:[{kind:'path',d:path}],internalConnections:[],
+        pins:[-10,10].map((x,index)=>({id:String(index+1),localNumber:String(index+1),
+          name:id==='diode'?index?'Cathode':'Anode':String(index+1),x,y:0,electricalType:'passive',connectionType:'schematic'}))},
+      specifications:{},instanceProperties:{comment:{type:'string',default:'',maximumLength:160},
+        [value]:{type:'number',default:null,minimum:0,maximum}},sources:[]};
+  });
+  const EPLAN_COMPONENTS = Object.freeze(Object.fromEntries([...(root.AdigunEplanSymbols || []),...passiveSchematicSymbols].map(function(def) {
     const settings={
       'eplan-resistor':{resistanceOhm:{type:'number',default:null,minimum:0,maximum:1e15}},
       'eplan-battery':{voltageV:{type:'number',default:null,minimum:0,maximum:1e9}}
@@ -2246,7 +2261,7 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
     if (!def) errors.push('Component ID has no verified definition.');
     if(instance.plcIo!==undefined&&!validPlcIo(def,instance.plcIo))errors.push('PLC I/O requires valid signal terminals and unique configured addresses per CPU.');
     if (!finite(instance.x) || !finite(instance.y)) errors.push('Component position is invalid.');
-    if(instance.displayScale!==undefined&&(!finite(instance.displayScale)||instance.displayScale<0.25||instance.displayScale>4))errors.push('Component drawing scale must be between 0.25 and 4.');
+    if(instance.displayScale!==undefined&&(!finite(instance.displayScale)||instance.displayScale<0.25||instance.displayScale>12))errors.push('Component drawing scale must be between 0.25 and 12.');
     if (![0, 90, 180, 270].includes(instance.rotation)) errors.push('Component rotation must be 0, 90, 180, or 270 degrees.');
     if(instance.mirrorX!==undefined&&typeof instance.mirrorX!=='boolean')errors.push('Component mirror flag must be boolean.');
     if (typeof instance.id !== 'string' || !instance.id || instance.id.length > 100) errors.push('Component instance ID is invalid.');
@@ -2939,6 +2954,31 @@ const siemensMaintenanceIsolatorDefinition=deepFreeze({
       });
     }
     if(previous.size)avoidNewWireContacts(wires,previous);
+    const byId=new Map(wires.map(wire=>[wire.id,wire]));
+    const resolved=new Set();
+    function updateJunctionEnd(wire,visiting){
+      if(resolved.has(wire.id))return true;
+      if(visiting.has(wire.id)||visiting.size>=128)return false;
+      const target=byId.get(wire.junctionWireId);
+      if(!target||wire.attachments?.end||!finite(wire.junctionFraction)||wire.junctionFraction<=0||wire.junctionFraction>=1||
+        wire.sheetId&&target.sheetId&&wire.sheetId!==target.sheetId)return true;
+      visiting.add(wire.id);
+      if(!updateJunctionEnd(target,visiting))return false;
+      visiting.delete(wire.id);
+      const points=wireRoute(target),lengths=points.slice(1).map((point,index)=>Math.hypot(point.x-points[index].x,point.y-points[index].y));
+      let remaining=lengths.reduce((sum,length)=>sum+length,0)*wire.junctionFraction;
+      for(let index=0;index<lengths.length;index++){
+        const length=lengths[index];
+        if(!length)continue;
+        if(remaining<=length){
+          const a=points[index],b=points[index+1],fraction=remaining/length;
+          wire.x2=a.x+(b.x-a.x)*fraction;wire.y2=a.y+(b.y-a.y)*fraction;break;
+        }
+        remaining-=length;
+      }
+      resolved.add(wire.id);return true;
+    }
+    for(const wire of wires)if(wire.junctionWireId)updateJunctionEnd(wire,new Set());
     return wireAttachmentIssues(selectedIds?objects.filter(obj=>selectedIds.has(obj.id)):objects);
   }
   function attachWire(wire, start, end) {
@@ -3853,11 +3893,82 @@ function createPumpStarterDocumentation(name) {
     return parseProject(serializeProject(project)).project;
   }
 
+  function dcOperatingPoint(objects) {
+    if(objects.length>1000)throw new Error('DC analysis supports at most 1,000 drawing objects per sheet.');
+    const kinds=new Set(['eplan-battery','eplan-resistor','eplan-terminal','eplan-junction']);
+    const devices=objects.filter(object=>object.kind==='component-instance');
+    if(devices.some(device=>!kinds.has(device.componentId)))throw new Error('DC analysis supports batteries, resistors, terminals and junctions.');
+    const sources=devices.filter(device=>device.componentId==='eplan-battery');
+    const resistors=devices.filter(device=>device.componentId==='eplan-resistor');
+    if(sources.length!==1||!resistors.length)throw new Error('Place one battery and at least one resistor.');
+    const source=sources[0],voltage=source.properties.voltageV;
+    if(!finite(voltage)||voltage<0)throw new Error('Enter the battery voltage.');
+    if(resistors.some(device=>!finite(device.properties.resistanceOhm)||device.properties.resistanceOhm<=0))
+      throw new Error('Enter a positive resistance for each resistor.');
+    const report=analyze(objects);
+    if(report.errors.length||report.openEndpointCount||report.unconnectedPinCount)
+      throw new Error('Connect every device terminal and repair open or invalid wires before running DC analysis.');
+    const netByPin=new Map();
+    report.nets.forEach(net=>net.pins.forEach(pin=>netByPin.set(pin.instanceId+':'+pin.pinId,net.id)));
+    const net=(device,pin)=>netByPin.get(device.id+':'+pin);
+    const positive=net(source,'positive'), negative=net(source,'negative');
+    if(!positive||!negative||positive===negative)throw new Error('The battery terminals need distinct connected nets.');
+    const known=new Map([[positive,voltage],[negative,0]]);
+    const branches=resistors.map(device=>({
+      ref:device.ref,a:net(device,'1'),b:net(device,'2'),resistance:device.properties.resistanceOhm,
+    }));
+    if(branches.some(branch=>!branch.a||!branch.b))throw new Error('A resistor needs two connected terminals.');
+    const unknown=[...new Set(branches.flatMap(branch=>[branch.a,branch.b]))].filter(id=>!known.has(id));
+    if(unknown.length>200)throw new Error('DC analysis supports at most 200 unknown node voltages per sheet.');
+    const indices=new Map(unknown.map((id,index)=>[id,index])), count=unknown.length;
+    const matrix=unknown.map(()=>Array(count+1).fill(0));
+    for(const {a,b,resistance} of branches){
+      if(a===b)continue;
+      const conductance=1/resistance;
+      for(const [node,peer] of [[a,b],[b,a]]){
+        const row=indices.get(node);
+        if(row===undefined)continue;
+        matrix[row][row]+=conductance;
+        if(known.has(peer))matrix[row][count]+=conductance*known.get(peer);
+        else matrix[row][indices.get(peer)]-=conductance;
+      }
+    }
+    for(let column=0;column<count;column++){
+      let pivot=column;
+      for(let row=column+1;row<count;row++)if(Math.abs(matrix[row][column])>Math.abs(matrix[pivot][column]))pivot=row;
+      [matrix[column],matrix[pivot]]=[matrix[pivot],matrix[column]];
+      const divisor=matrix[column][column],scale=Math.max(...matrix[column].slice(0,count).map(Math.abs));
+      if(!finite(divisor)||Math.abs(divisor)<=Number.EPSILON*scale*count)throw new Error('The circuit contains a floating network or cannot be solved reliably.');
+      for(let k=column;k<=count;k++)matrix[column][k]/=divisor;
+      for(let row=0;row<count;row++){
+        if(row===column)continue;
+        const factor=matrix[row][column];
+        for(let k=column;k<=count;k++)matrix[row][k]-=factor*matrix[column][k];
+      }
+    }
+    unknown.forEach((id,index)=>known.set(id,matrix[index][count]));
+    let sourceCurrent=0;
+    const results=branches.map(({ref,a,b,resistance})=>{
+      const volts=known.get(a)-known.get(b),amps=volts/resistance;
+      if(a===positive)sourceCurrent+=amps;
+      if(b===positive)sourceCurrent-=amps;
+      if(!finite(volts)||!finite(amps))throw new Error('DC analysis exceeded its numerical range.');
+      return {ref,volts,amps};
+    });
+    if(!finite(sourceCurrent))throw new Error('DC analysis exceeded its numerical range.');
+    return {voltage,sourceCurrent,branches:results};
+  }
   function wireRoute(wire) {
     const start={x:wire.x1,y:wire.y1},end={x:wire.x2,y:wire.y2},route=wire.route;
     if(wire.waypoints!==undefined){
       if(route!==undefined||!Array.isArray(wire.waypoints)||!wire.waypoints.length||!wire.waypoints.every(function(p){return p&&finite(p.x)&&finite(p.y);}))throw new Error('Manual wire routes require finite bend coordinates and cannot also use a route lane.');
-      return [start,...wire.waypoints.map(function(p){return {x:p.x,y:p.y};}),end];
+      const vertices=[start,...wire.waypoints.map(function(p){return {x:p.x,y:p.y};}),end];
+      if(!wire.orthogonalWaypoints)return vertices;
+      return vertices.flatMap(function(point,index){
+        if(!index)return [point];
+        const previous=vertices[index-1];
+        return previous.x!==point.x&&previous.y!==point.y?[{x:point.x,y:previous.y},point]:[point];
+      });
     }
     if(route!==undefined&&(!route||!['x','y'].includes(route.axis)||!finite(route.coordinate)))throw new Error('Wire route requires an x/y axis and finite coordinate.');
     if(!route)return [start,{x:end.x,y:start.y},end];
@@ -4810,6 +4921,7 @@ function createPumpStarterDocumentation(name) {
     buildingRiserDiagramSvg: buildingRiserDiagramSvg,
     floorBoardSingleLineSvg: floorBoardSingleLineSvg,
     wireRoute: wireRoute,
+    dcOperatingPoint: dcOperatingPoint,
     wireRouteLength: wireRouteLength,
     floorRouteLength: floorRouteLength,
     floorRiserLength: floorRiserLength,

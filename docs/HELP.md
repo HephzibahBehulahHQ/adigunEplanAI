@@ -166,6 +166,24 @@ If an already verified account loses its connection, local editing can continue 
 
 ## Engineering ribbon and compact workspace
 
+Use **Toggle compact canvas** for the full-viewport drafting view, then
+**Restore full workstation** to return to the docked tools. The compact view
+provides a bottom component palette and uses a 20-unit snap grid on schematic
+sheets. Its common two-terminal symbols place with a 120-unit pin span.
+Existing drawings retain their saved scale.
+
+Double-click a component to edit its designator and supported engineering
+values beside the pointer. **Full properties** opens the complete inspector.
+A wire can end on an existing segment to create a junction. Tap **Space**
+while previewing an automatic wire to switch the elbow. Hold **Space** and
+drag to pan during routing.
+
+Compact canvas **Run** solves a DC operating point for one ideal battery
+and a resistor network on the current sheet. Enter the battery voltage and
+each resistance, and connect all terminals before running. **Stop** freezes
+the reading and **Reset** clears it. This solver covers steady-state linear
+DC. Other component models require a compatible solver.
+
 The ribbon opens existing native workflows: File/Home/Project manage projects;
 Insert places original symbols; Edit uses native clipboard, transforms and undo;
 Electrical/Connections select wiring tools and native rule checks; Components
