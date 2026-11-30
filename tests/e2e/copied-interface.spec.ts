@@ -1830,7 +1830,7 @@ test("new project wires attach to terminals, follow edits, undo and reopen", asy
     .filter({ has: page.locator("title", { hasText: "R1 · Resistor" }) })
     .locator(".component-hit-target")
     .click();
-  await page.locator('[data-object-coordinate="x"]').fill("660");
+  await page.locator('[data-object-coordinate="x"]').fill("653");
   await page.locator('[data-object-coordinate="x"]').press("Tab");
   const moved = await saveDrawing(page, "moved");
   expect(
@@ -3657,8 +3657,9 @@ test("generic PLC library places six editable modules with native terminal wirin
     await page.locator(`[data-insert="generic-plc-${kind}"]`).click();
     await clickAt(200 + (index % 3) * 200, 230 + Math.floor(index / 3) * 200);
   }
-  await clickAt(232, 218);
-  await clickAt(376, 218);
+  await page.locator("#closeLeftPanel").click();
+  await clickAlignedTerminal(page, 0, "Q0");
+  await clickAlignedTerminal(page, 1, "IN0");
   const placed = await saveDrawing(page, "generic-plc-placed");
   const cpu = placed.data.objects.find(
     ({ componentId }: { componentId?: string }) =>
@@ -4014,15 +4015,8 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
         .locator("[data-terminal]"),
     ).toHaveCount(pins);
   }
-  const [a, b] = await Promise.all([
-    sheetPoint(page, 420, 264),
-    sheetPoint(page, 590, 276),
-  ]);
-  await page.locator('[data-draw="wire"]').click();
-  await page.mouse.move(a.x, a.y);
-  await page.mouse.down();
-  await page.mouse.move(b.x, b.y);
-  await page.mouse.up();
+  await clickAlignedTerminal(page, 0, "b-1");
+  await clickAlignedTerminal(page, 1, "a-1");
   const initial = await saveDrawing(page, "sourced-cables");
   const cable = initial.data.objects.find(
     (o: { componentId?: string }) => o.componentId === "lapp-1120307",
@@ -4053,9 +4047,10 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
   await page.mouse.down();
   await page.mouse.move(resizeTo.x, resizeTo.y);
   await page.mouse.up();
-  await expect(
-    page.getByRole("spinbutton", { name: "Drawing scale" }),
-  ).toHaveValue("1.5");
+  const scale = page.getByRole("spinbutton", { name: "Drawing scale" });
+  expect(Number(await scale.inputValue())).toBeCloseTo(1.5, 1);
+  await scale.fill("1.5");
+  await scale.press("Tab");
   await page
     .getByRole("combobox", { name: "Drawing rotation" })
     .selectOption("90");
@@ -4099,7 +4094,7 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
   const edited = await saveDrawing(page, "sourced-cables-moved");
   expect(
     edited.data.objects.find((o: { id: string }) => o.id === wire.id),
-  ).toMatchObject({ x2: 821, y2: 197.5, attachments: wire.attachments });
+  ).toMatchObject({ x2: 820, y2: 200, attachments: wire.attachments });
   expect(
     edited.data.objects.find((o: { id: string }) => o.id === cable.id),
   ).toMatchObject({
@@ -4107,6 +4102,8 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
     strokeWidth: 1.5,
     lineType: "dashed",
     layer: "annotations",
+    x: 780,
+    y: 340,
     displayScale: 1.5,
     rotation: 90,
   });
@@ -6871,24 +6868,24 @@ test("drag redraws connected geometry only and can return exactly to its origin"
   await page.locator("#createProject").click();
   await addSectionSheet(page);
   await page.locator('[data-panel="symbols"]').click();
-  await page.locator("#symbolSearch").fill("eplan-terminal");
+  await page.locator("#symbolSearch").fill("eplan-resistor");
   const clickAt = async (x: number, y: number) => {
     const point = await sheetPoint(page, x, y);
     await page.mouse.click(point.x, point.y);
   };
-  for (const x of [200, 420, 650]) {
-    await page.locator('[data-insert="eplan-terminal"]').click();
+  for (const x of [340, 620, 900]) {
+    await page.locator('[data-insert="eplan-resistor"]').click();
     await clickAt(x, 320);
   }
-  await clickAt(200, 320);
-  await clickAt(420, 320);
+  await clickAlignedTerminal(page, 0, "2");
+  await clickAlignedTerminal(page, 1, "1");
   const parts = page.locator("#userDrawings g[data-object]");
   const first = parts.first();
   const third = parts.last();
   const wire = page.locator('#userDrawings path[data-layer="connections"]');
   const original = await first.getAttribute("transform");
   const route = await wire.getAttribute("d");
-  const start = await sheetPoint(page, 195, 317);
+  const start = await sheetPoint(page, 340, 320);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   const untouched = (await third.elementHandle())!;

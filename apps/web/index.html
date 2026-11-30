@@ -798,10 +798,14 @@
   function updateObjectCoordinate(id,axis,value){
     const obj=state.objects.find(function(item){return item.id===id;});
     if(!obj||!['x','y'].includes(axis))return;
-    const next=Number(value)*unitFactor();
-    if(value===''||!Number.isFinite(next))return;
+    const requested=Number(value)*unitFactor();
+    if(value===''||!Number.isFinite(requested))return;
+    const next=obj.gridTerminals&&compactSchematic()?snapObjectPoint({...obj,[axis]:requested})[axis]:requested;
     const current=Number(obj[axis])||0,delta=next-current;
-    if(Math.abs(delta)<1e-9)return;
+    if(Math.abs(delta)<1e-9){
+      if(next!==requested)refreshSelectedProperties();
+      return;
+    }
     const snapshot=JSON.stringify(state.objects);translateObjectGeometry(obj,axis==='x'?delta:0,axis==='y'?delta:0);
     pushUndo(snapshot);renderObjects();persist();refreshSelectedProperties();notify('Object position updated.');
   }
@@ -1271,7 +1275,14 @@
   function resizeDrawingGeometry(obj,corner,point,objects){
     const engine=window.AdigunCADEngine,oldPins=obj.kind==='component-instance'?engine.worldPins(obj):null;
     if(!engine.resizeGraphicObject(obj,corner,point))return false;
-    if(oldPins)remapConnectedWireEnds(oldPins,engine.worldPins(obj),objects);
+    if(oldPins){
+      if(obj.gridTerminals&&compactSchematic()){
+        const origin=snapObjectPoint(obj);
+        obj.x=origin.x;
+        obj.y=origin.y;
+      }
+      remapConnectedWireEnds(oldPins,engine.worldPins(obj),objects);
+    }
     return true;
   }
   function resizeCornerPoint(bounds,corner){return{x:corner.endsWith('w')?bounds.left:bounds.right,y:corner.startsWith('n')?bounds.top:bounds.bottom};}
