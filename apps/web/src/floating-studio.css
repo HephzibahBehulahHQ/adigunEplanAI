@@ -44,8 +44,8 @@
   .dark-paper #userDrawings [data-layer="connections"][stroke="#164eac"] {
     stroke: var(--studio-green);
   }
-  .dark-paper #userDrawings [data-layer="symbols"] [stroke="#164eac"],
-  .dark-paper #userDrawings [data-layer="symbols"][stroke="#164eac"] {
+  .dark-paper #userDrawings [data-layer="devices"] [stroke="#164eac"],
+  .dark-paper #userDrawings [data-layer="devices"][stroke="#164eac"] {
     stroke: #f3f7ff;
   }
 

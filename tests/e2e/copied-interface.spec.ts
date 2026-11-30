@@ -3,7 +3,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import DxfParser from "dxf-parser";
 import { calculateRecord } from "../../packages/engineering-core/calculations.ts";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 const editorExampleIds = [
   "eng0601",
@@ -533,7 +533,9 @@ test("sourced feeder parts use the existing library and preserve editable settin
       index + 1,
     );
     await page.locator('[data-draw="select"]').click();
-    await page.locator("#userDrawings .drawing-object").last().click();
+    const device = page.locator("#userDrawings .drawing-object").last();
+    await revealDrawingTarget(device);
+    await device.click();
     await page.locator('[data-inspector="Properties"]').click();
     if (id === "siemens-3ru2126-4bb0") {
       await page
@@ -590,7 +592,11 @@ test("example copy remains a native editable project through replacement and loc
   const select = async (id: string) => {
     await page.locator('[data-draw="select"]').click();
     await page.locator('[data-inspector="Properties"]').click();
-    await page.locator('[data-object="' + id + '"]').click();
+    const target = page.locator('[data-object="' + id + '"]');
+    await revealDrawingTarget(target);
+    await target.click();
+    if (!(await page.locator("#rightPanel").isVisible()))
+      await page.locator('[data-inspector="Properties"]').click();
   };
   const edit = async (selector: string, value: string) => {
     await page.locator(selector).fill(value);
@@ -632,6 +638,8 @@ test("example copy remains a native editable project through replacement and loc
   await page.locator("[data-delete-object]").click();
   const deleted = await saveDrawing(page, "editable-copy-deleted");
   expect(deleted.data.objects.length).toBe(initial.data.objects.length);
+  if (!(await page.locator("#projectPanel").isVisible()))
+    await page.locator('[data-panel="project"]').click();
   await page.locator('[data-sheet="eng0601-a2-1"]').first().click();
   const f2 = component("F2");
   await select(f2.id);
@@ -1224,19 +1232,19 @@ test("junction and symbol transforms preserve electrical intent through save and
   };
   await page.locator("#symbolSearch").fill("eplan-resistor");
   await page.locator('[data-insert="eplan-resistor"]').click();
-  await click(400, 330);
+  await click(400, 340);
   await page.locator('[data-insert="eplan-resistor"]').click();
-  await click(600, 330);
-  await click(410, 330);
-  await click(590, 330);
+  await click(600, 340);
+  await click(460, 340);
+  await click(540, 340);
   await page.locator('[data-draw="select"]').click();
-  await click(400, 330);
+  await click(400, 340);
   await page.getByRole("button", { name: "Mirror", exact: true }).click();
   const mirrored = await saveDrawing(page, "mirrored-drawing");
   const wire = mirrored.data.objects.find(
     (obj: { kind: string }) => obj.kind === "wire",
   );
-  expect(wire.x1).toBe(390);
+  expect(wire.x1).toBe(340);
   const device = mirrored.data.objects.find(
     (obj: { id: string }) => obj.id === wire.attachments.start.instanceId,
   );
@@ -1245,10 +1253,10 @@ test("junction and symbol transforms preserve electrical intent through save and
   const rotated = await saveDrawing(page, "rotated-drawing");
   expect(
     rotated.data.objects.find((obj: { id: string }) => obj.id === wire.id),
-  ).toMatchObject({ x1: 400, y1: 320, attachments: wire.attachments });
+  ).toMatchObject({ x1: 400, y1: 280, attachments: wire.attachments });
   for (const [x, y, x2, y2] of [
-    [330, 485, 590, 485],
-    [460, 440, 460, 550],
+    [340, 480, 600, 480],
+    [460, 440, 460, 560],
   ]) {
     await page.locator('[data-draw="wire"]').click();
     const a = await point(x, y),
@@ -1266,7 +1274,7 @@ test("junction and symbol transforms preserve electrical intent through save and
     );
   const beforeCount = await count(before.data.objects);
   await page.getByRole("button", { name: "Junction", exact: true }).click();
-  await click(460, 485);
+  await click(460, 480);
   await expect(page.locator("#userDrawings [data-junction]")).toHaveCount(1);
   const joined = await saveDrawing(page, "joined-crossing");
   expect(await count(joined.data.objects)).toBe(beforeCount - 1);
@@ -1436,7 +1444,9 @@ test("title block edits propagate shared fields and retain sheet overrides", asy
   await addSectionSheet(page, "A1");
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByRole("checkbox", { name: "Show print frame" }).check();
-  await page.locator("#customSheetFrame rect").last().dblclick();
+  const titleBlock = page.locator("#customSheetFrame rect").last();
+  await revealDrawingTarget(titleBlock);
+  await titleBlock.dblclick();
   await page
     .getByLabel("Project manager", { exact: true })
     .fill("Manager example");
@@ -1477,7 +1487,8 @@ test("title block edits propagate shared fields and retain sheet overrides", asy
   await expect(page.locator("#customSheetFrame")).toContainText(
     "Hephzibah Behulah",
   );
-  await page.locator("#customSheetFrame rect").last().dblclick();
+  await revealDrawingTarget(titleBlock);
+  await titleBlock.dblclick();
   const downloadRegister = async (type: "drawing" | "revision") => {
     const pending = page.waitForEvent("download");
     await page
@@ -1630,6 +1641,20 @@ async function saveDrawing(page: Page, name: string, timeout = 5000) {
   const path = test.info().outputPath(name + ".adigun.json");
   await download.saveAs(path);
   return { path, data: JSON.parse(fs.readFileSync(path, "utf8")) };
+}
+
+async function revealDrawingTarget(target: Locator) {
+  const panel = await target.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      bounds.x + bounds.width / 2,
+      bounds.y + bounds.height / 2,
+    );
+    return hit?.closest("#sidepanel, #rightPanel")?.id;
+  });
+  const page = target.page();
+  if (panel === "sidepanel") await page.locator("#closeLeftPanel").click();
+  if (panel === "rightPanel") await page.locator("#closeRightPanel").click();
 }
 
 async function clickAlignedTerminal(
@@ -1935,7 +1960,9 @@ test("manufacturer projects open, expose editable parts and preserve connections
       count,
     );
     await page.locator('[data-inspector="Properties"]').click();
-    await page.locator("#userDrawings .drawing-object").first().click();
+    const device = page.locator("#userDrawings .drawing-object").first();
+    await revealDrawingTarget(device);
+    await device.click();
     await expect(page.locator("#sheetDesignation")).toHaveText("A2/000");
     await expect(
       page.locator("#inspectorContent .inspector-block").first(),
@@ -2280,7 +2307,11 @@ test("integrated PLC example preserves its input and output wiring through edits
   expect(csv).toMatch(
     /"X12:3","DQ a.0","Indicator request","%Q0.0","wire-hardware-plc-io-\d+","H1:X1"/,
   );
-  await page.locator(`[data-object="${lamp.id}"]`).click();
+  const lampTarget = page.locator(`[data-object="${lamp.id}"]`);
+  await revealDrawingTarget(lampTarget);
+  await lampTarget.click();
+  if (!(await page.locator("#rightPanel").isVisible()))
+    await page.locator('[data-inspector="Properties"]').click();
   const x = page.locator('[data-object-coordinate="x"]');
   await x.fill(String(lamp.x + 10));
   await x.press("Tab");
@@ -2341,8 +2372,14 @@ test("integrated PLC example preserves its input and output wiring through edits
   await addPlacement.click();
   const terminal = component("X1");
   await page.locator(`#projectTree [data-sheet="${cpu.sheetId}"]`).click();
-  await page.locator(`[data-object="${terminal.id}"]`).click();
+  const terminalTarget = page.locator(`[data-object="${terminal.id}"]`);
+  await revealDrawingTarget(terminalTarget);
+  await terminalTarget.click();
+  if (!(await page.locator("#rightPanel").isVisible()))
+    await page.locator('[data-inspector="Properties"]').click();
   await addPlacement.click();
+  if (!(await page.locator("#projectPanel").isVisible()))
+    await page.locator('[data-panel="project"]').click();
   await cabinetSheet.click();
   const cabinet = await saveDrawing(page, "plc-with-cabinet");
   const placements = cabinet.data.objects.filter(
@@ -2879,9 +2916,9 @@ test("WINSTA DALI assemblies keep positive and negative channels on distinct ter
     await page.locator('[data-insert="' + id + '"]').click();
     await clickAt(x, 250);
   }
-  for (const y of [232, 268]) {
-    await clickAt(492, y);
-    await clickAt(608, y);
+  for (const terminal of ["positive", "negative"]) {
+    await clickAlignedTerminal(page, 0, "plug-" + terminal);
+    await clickAlignedTerminal(page, 1, "socket-" + terminal);
   }
   const saved = await saveDrawing(page, "winsta-dali");
   for (const terminal of ["positive", "negative"]) {
@@ -2959,9 +2996,9 @@ test("WINSTA four-pole assemblies expose exact ratings and separate switched con
       .click();
     await clickAt(x, 250);
   }
-  for (const y of [196, 232, 268, 304]) {
-    await clickAt(492, y);
-    await clickAt(608, y);
+  for (const terminal of ["n", "pe", "2-l", "1-l-prime"]) {
+    await clickAlignedTerminal(page, 0, "plug-" + terminal);
+    await clickAlignedTerminal(page, 1, "socket-" + terminal);
   }
   await clickAt(400, 250);
   await page.locator('[data-inspector="Properties"]').click();
@@ -3129,8 +3166,8 @@ for (const [firstCode, secondCode] of [
       await page.locator('[data-insert="wago-' + code + '"]').click();
       await clickAt(x, 250);
     }
-    await clickAt(656, 295);
-    await clickAt(388, 205);
+    await clickAlignedTerminal(page, 1, "pad-1-2");
+    await clickAlignedTerminal(page, 0, "clamp-1");
     await clickAt(650, 250);
     await page.locator('[data-inspector="Properties"]').click();
     await expect(page.locator("#inspectorContent")).toContainText("5.08 mm");
