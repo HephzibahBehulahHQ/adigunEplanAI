@@ -6131,6 +6131,7 @@ for (const template of ["", ...editorExampleIds]) {
       const hit = page.locator(
         '[data-object="' + originalPart.id + '"] .component-hit-target',
       );
+      await revealDrawingTarget(hit);
       const bounds = await hit.boundingBox();
       expect(bounds).toBeTruthy();
       await page.mouse.click(
@@ -6168,6 +6169,8 @@ for (const template of ["", ...editorExampleIds]) {
         originals.data.crossSheetConnections,
       );
     }
+    if (!(await page.locator("#projectPanel").isVisible()))
+      await page.locator('[data-panel="project"]').click();
     await addSectionSheet(page);
     await page.locator('[data-module="Electrical"]').click();
     await page.getByRole("menuitem", { name: "Symbol Library" }).click();
@@ -6196,32 +6199,25 @@ for (const template of ["", ...editorExampleIds]) {
     };
     await page.locator("#symbolSearch").fill("eplan-terminal");
     await page.locator('[data-insert="eplan-terminal"]').click();
-    const previewPoint = await sheetPoint(page, 200, 320);
+    const previewPoint = await sheetPoint(page, 340, 320);
     await page.mouse.move(previewPoint.x, previewPoint.y);
     await expect(page.locator('#drawing [opacity="0.55"]')).toBeVisible();
-    await clickAt(200, 320);
+    await clickAt(340, 320);
     await expect(page.locator("#userDrawings .selected-object")).toHaveCount(1);
     await labelPart("Bench input");
     await page.locator("#symbolSearch").fill("eplan-resistor");
     await page.locator('[data-insert="eplan-resistor"]').click();
-    await clickAt(200, 320);
+    await clickAt(340, 320);
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
-    await clickAt(390, 320);
+    await clickAt(540, 320);
     await labelPart("Bench resistor");
     await page.locator("#symbolSearch").fill("eplan-terminal");
-    const point = await sheetPoint(page, 650, 440);
-    const card = await page
-      .locator('[data-insert="eplan-terminal"]')
-      .boundingBox();
-    expect(card).toBeTruthy();
-    await page.mouse.move(
-      card!.x + card!.width / 2,
-      card!.y + card!.height / 2,
-    );
-    await page.mouse.down();
-    await page.mouse.move(point.x - 4, point.y, { steps: 10 });
-    await page.mouse.move(point.x, point.y, { steps: 3 });
-    await page.mouse.up();
+    const point = await sheetPoint(page, 760, 440);
+    const canvas = page.locator("#drawing");
+    const area = (await canvas.boundingBox())!;
+    await page.locator('[data-insert="eplan-terminal"]').dragTo(canvas, {
+      targetPosition: { x: point.x - area.x, y: point.y - area.y },
+    });
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(3);
     await labelPart("Bench output");
     if (template === "eng0601") {
@@ -6234,14 +6230,14 @@ for (const template of ["", ...editorExampleIds]) {
         "aria-pressed",
         "true",
       );
-      const source = await sheetPoint(page, 200, 320);
-      const destination = await sheetPoint(page, 380, 320);
+      const source = await sheetPoint(page, 340, 320);
+      const destination = await sheetPoint(page, 480, 320);
       await page.mouse.move(source.x, source.y);
       await page.mouse.down();
       await page.mouse.move(destination.x, destination.y, { steps: 8 });
       await expect(
         page.locator("[data-terminal-wire-preview]"),
-      ).toHaveAttribute("d", /M200 320 L380 320/);
+      ).toHaveAttribute("d", /M340 320 L480 320/);
       if (template === "eng0601") {
         await page.screenshot({
           path: test.info().outputPath("eng0601-terminal-drag.png"),
@@ -6250,15 +6246,15 @@ for (const template of ["", ...editorExampleIds]) {
       await page.mouse.up();
     } else {
       await page.locator('[data-draw="wire"]').click();
-      await clickAt(200, 320);
+      await clickAt(340, 320);
       await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(
         3,
       );
-      await clickAt(380, 320);
+      await clickAt(480, 320);
     }
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(4);
     await page.locator('[data-draw="select"]').click();
-    await clickAt(285, 320);
+    await clickAt(400, 320);
     const color = page.locator(
       'input[type="color"][data-drawing-style="stroke"]',
     );
@@ -6278,7 +6274,7 @@ for (const template of ["", ...editorExampleIds]) {
     expect(handle).toBeTruthy();
     await drag(
       { x: handle!.x + handle!.width / 2, y: handle!.y + handle!.height / 2 },
-      await sheetPoint(page, 650, 440),
+      await sheetPoint(page, 760, 440),
     );
     if (template === "eng0601") {
       await page.screenshot({
@@ -6295,19 +6291,24 @@ for (const template of ["", ...editorExampleIds]) {
     );
     expect(wire).toMatchObject({
       stroke: "#d94024",
-      route: { axis: "y", coordinate: 365 },
+      route: { axis: "y", coordinate: 360 },
       attachments: { end: { instanceId: terminal.id, pinId: "1" } },
     });
+    const snapTerminals = page.getByRole("button", {
+      name: "Snap to Terminals",
+    });
+    await snapTerminals.click();
+    await clickAt(880, 500);
     await drag(
-      await sheetPoint(page, 646, 437),
-      await sheetPoint(page, 659.7, 449.3),
+      await sheetPoint(page, 756, 437),
+      await sheetPoint(page, 796, 477),
     );
+    await snapTerminals.click();
     const saved = await saveDrawing(page, "workshop-complete");
     const moved = saved.data.objects.find(
       (o: { id: string }) => o.id === terminal.id,
     );
-    expect(Math.abs(moved.x - 663.7)).toBeLessThan(1);
-    expect(moved.x % 2.5).not.toBe(0);
+    expect(moved).toMatchObject({ x: 800, y: 480 });
     expect(
       saved.data.objects.find((o: { id: string }) => o.id === wire.id),
     ).toMatchObject({

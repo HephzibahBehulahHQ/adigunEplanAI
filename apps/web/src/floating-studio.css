@@ -262,7 +262,9 @@
   }
 }
 @media screen {
-  html[data-studio] #workspace.placing-component > .sidepanel,
+  html[data-studio]
+    #workspace.placing-component:not(.dragging-library-part)
+    > .sidepanel,
   html[data-studio] #workspace.placing-component #rightPanel {
     visibility: hidden;
     pointer-events: none;
