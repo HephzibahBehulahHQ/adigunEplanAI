@@ -1874,6 +1874,7 @@ test("existing New Project dialog opens both connected editable examples", async
     await page.locator("#createProject").click();
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(0);
     await page.locator("#projectTree [data-sheet]").first().click();
+    await page.locator("#closeLeftPanel").click();
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(9);
     await page.locator('[data-draw="select"]').click();
     await page.locator('[data-inspector="Properties"]').click();
@@ -1901,12 +1902,19 @@ test("existing New Project dialog opens both connected editable examples", async
     const existing = saved.data.objects.find(
       (o: { kind: string }) => o.kind === "wire",
     );
-    const middle = await sheetPoint(
-      page,
-      (existing.x1 + existing.x2) / 2,
-      existing.y1,
+    await page.keyboard.press("Escape");
+    const path = page.locator(
+      `#userDrawings path[data-object="${existing.id}"]`,
     );
+    await revealDrawingTarget(path);
+    const middle = await path.evaluate((element: SVGPathElement) => {
+      const point = element.getPointAtLength(element.getTotalLength() / 2);
+      const screen = point.matrixTransform(element.getScreenCTM()!);
+      return { x: screen.x, y: screen.y };
+    });
     await page.mouse.click(middle.x, middle.y);
+    if (!(await page.locator("#rightPanel").isVisible()))
+      await page.locator('[data-inspector="Properties"]').click();
     await page.locator('[data-delete-object="' + existing.id + '"]').click();
     await page.locator('[data-draw="wire"]').click();
     const start = await sheetPoint(page, existing.x1, existing.y1);
@@ -6131,6 +6139,8 @@ for (const template of ["", ...editorExampleIds]) {
       const hit = page.locator(
         '[data-object="' + originalPart.id + '"] .component-hit-target',
       );
+      if (await page.locator("#closeLeftPanel").isVisible())
+        await page.locator("#closeLeftPanel").click();
       await revealDrawingTarget(hit);
       const bounds = await hit.boundingBox();
       expect(bounds).toBeTruthy();
