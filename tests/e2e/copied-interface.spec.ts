@@ -1949,18 +1949,18 @@ test("existing New Project dialog opens both connected editable examples", async
   expect(errors).toEqual([]);
 });
 
-test("manufacturer projects open, expose editable parts and preserve connections on reopen", async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/#studio");
-  for (const [id, count, wireCount] of [
-    ["hardware-plc-input", 13, 6],
-    ["hardware-relay", 15, 6],
-    ["hardware-sensor", 9, 3],
-    ["hardware-sitop", 7, 2],
-  ] as const) {
+for (const [id, count, wireCount, expectedNets, title] of [
+  ["hardware-plc-input", 13, 6, 4, "PLC digital input bench"],
+  ["hardware-relay", 15, 6, 6, "24 V momentary relay control"],
+  ["hardware-sensor", 9, 3, 3, "PNP proximity sensor terminal wiring"],
+  ["hardware-sitop", 7, 2, 2, "SITOP 24 V terminal distribution"],
+] as const) {
+  test(`manufacturer projects open, expose editable parts and preserve connections on reopen [${id}]`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/#studio");
     await page.locator('[data-action="new"]').first().click();
     await page.locator("#newProjectName").fill(id + " bench");
     await page.locator("#projectTemplate").selectOption(id);
@@ -1977,15 +1977,7 @@ test("manufacturer projects open, expose editable parts and preserve connections
     await expect(page.locator("#sheetDesignation")).toHaveText("A2/000");
     await expect(
       page.locator("#inspectorContent .inspector-block").first(),
-    ).toContainText(
-      id === "hardware-plc-input"
-        ? "PLC digital input bench"
-        : id === "hardware-relay"
-          ? "24 V momentary relay control"
-          : id === "hardware-sensor"
-            ? "PNP proximity sensor terminal wiring"
-            : "SITOP 24 V terminal distribution",
-    );
+    ).toContainText(title);
     await expect(page.locator("#inspectorContent")).toContainText(
       /UK 5 N|UT 2,5|SITOP PSU100C/,
     );
@@ -2011,21 +2003,12 @@ test("manufacturer projects open, expose editable parts and preserve connections
     await expect(page.locator("#inspectorContent")).toContainText(
       "Geometry errors0",
     );
-    const expectedNets =
-      id === "hardware-plc-input"
-        ? 4
-        : id === "hardware-relay"
-          ? 6
-          : id === "hardware-sensor"
-            ? 3
-            : 2;
     await expect(page.locator("#inspectorContent")).toContainText(
       "Connected nets" + expectedNets,
     );
-    await page.locator("#closeRightPanel").click();
-  }
-  expect(errors).toEqual([]);
-});
+    expect(errors).toEqual([]);
+  });
+}
 
 test("imported sheet metadata overrides sample labels when opening properties", async ({
   page,
