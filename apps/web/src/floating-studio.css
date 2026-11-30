@@ -248,6 +248,10 @@
   html[data-studio] #app:has(#workspace.maximized) > .studio-simulation {
     bottom: 10px;
   }
+  html[data-studio] #app #workspace.maximized ~ .studio-simulation > button {
+    min-height: 34px;
+    padding-block: 4px;
+  }
   html[data-studio] #app:has(#workspace.maximized) > .studio-part-dock {
     bottom: 54px;
     padding: 2px 4px;
