@@ -841,6 +841,7 @@ test("ENG-0601 control and interlock notes edit and export without altering wire
   await page.locator('[data-sheet="eng0601-a2-6"]').first().click();
   const original = await saveDrawing(page, "eng0601-interlocks-original");
   const noteId = "eng0601-p12-r4";
+  await revealDrawingTarget(page.locator(`[data-object="${noteId}"]`));
   await page.locator(`[data-object="${noteId}"]`).click();
   await page.locator('[data-inspector="Properties"]').click();
   const category = page.getByLabel("Automation note category");
@@ -876,6 +877,7 @@ test("ENG-0601 control and interlock notes edit and export without altering wire
   await expect(page.locator("#statusText")).toContainText(
     "eng0601-interlocks-edited.adigun.json opened",
   );
+  await revealDrawingTarget(page.locator(`[data-object="${noteId}"]`));
   await page.locator(`[data-object="${noteId}"]`).click();
   await page.locator('[data-inspector="Properties"]').click();
   await expect(category).toHaveValue("sequence");
@@ -1662,11 +1664,12 @@ async function clickAlignedTerminal(
   deviceIndex: number,
   pinId: string,
 ) {
-  await page
+  const pin = page
     .locator("#userDrawings [data-object]:has([data-aligned-terminal])")
     .nth(deviceIndex)
-    .locator(`[data-aligned-terminal="${pinId}"]`)
-    .click();
+    .locator(`[data-aligned-terminal="${pinId}"]`);
+  await revealDrawingTarget(pin);
+  await pin.click();
 }
 
 async function addSectionSheet(page: Page, section = "A2") {
@@ -2553,7 +2556,7 @@ test("SIPROTEC exact order code places with marked terminals and saves supply wi
     const point = await sheetPoint(page, x, y);
     await page.mouse.click(point.x, point.y);
   };
-  for (const x of [400, 700]) {
+  for (const x of [360, 920]) {
     await part.click();
     await clickAt(x, 380);
   }
@@ -2562,8 +2565,8 @@ test("SIPROTEC exact order code places with marked terminals and saves supply wi
       .locator("#userDrawings .drawing-object")
       .getByText("D14", { exact: true }),
   ).toHaveCount(2);
-  await clickAt(504, 404);
-  await clickAt(804, 404);
+  await clickAlignedTerminal(page, 0, "l1");
+  await clickAlignedTerminal(page, 1, "l1");
   const { data } = await saveDrawing(page, "siprotec-wiring");
   expect(data.objects).toContainEqual(
     expect.objectContaining({
@@ -2765,7 +2768,7 @@ test("WAGO double-deck terminal exposes both levels and stays wired on reopen", 
   await search.fill("eplan-terminal");
   await page.locator('[data-insert="eplan-terminal"]').click();
   await clickAt(650, 223);
-  await clickAt(472, 223);
+  await clickAlignedTerminal(page, 0, "clamp-u2");
   await clickAt(650, 223);
   const native = await saveDrawing(page, "wago-deck-wired");
   const terminal = native.data.objects.find(
@@ -3119,11 +3122,13 @@ test("WAGO 231 long connectors expose both ends of a 24-pole row", async ({
       .click();
     await clickAt(x, 450);
   }
-  await page.locator('[data-action="fit"]').first().click();
-  for (const y of [36, 864]) {
-    await clickAt(472, y);
-    await clickAt(578, y);
+  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  await page.getByRole("button", { name: "Fit to Screen" }).click();
+  for (const pole of [1, 24]) {
+    await clickAlignedTerminal(page, 0, "contact-" + pole);
+    await clickAlignedTerminal(page, 1, "contact-" + pole);
   }
+  await page.getByRole("button", { name: "Restore full workstation" }).click();
   const saved = await saveDrawing(page, "wago-24-pole");
   const wires = saved.data.objects.filter(
     ({ kind }: { kind: string }) => kind === "wire",
@@ -3366,15 +3371,15 @@ test("WAGO MCS MAXI headers expose the third solder anchor and three drill rows"
   };
   for (const [code, x] of [
     ["831-1102", 400],
-    ["831-3642", 650],
+    ["831-3642", 820],
   ] as const) {
     await page.locator("#symbolSearch").fill(code);
     await page.locator('[data-insert="wago-' + code + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(578, 242);
-  await clickAt(472, 232);
-  await clickAt(650, 250);
+  await clickAlignedTerminal(page, 1, "solder-1-3");
+  await clickAlignedTerminal(page, 0, "clamp-1");
+  await clickAt(820, 260);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB drill centers (mm)", { exact: true }).click();
   await expect(
@@ -3537,8 +3542,8 @@ test("WAGO relay coils and contacts are independently wireable", async ({
     await page.locator('[data-insert="wago-' + code + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(484, 270);
-  await clickAt(616, 226);
+  await clickAlignedTerminal(page, 0, "contact-14");
+  await clickAlignedTerminal(page, 1, "coil-a1");
   await clickAt(350, 250);
   await page.locator('[data-inspector="Properties"]').click();
   await expect(page.locator("#inspectorContent")).toContainText("24 V DC");
@@ -4291,9 +4296,13 @@ test("linked panel placement preserves its canonical device on local reopen", as
       (o: Record<string, unknown>) => o.kind === "component-instance",
     ).length,
   );
-  await page
-    .locator('#userDrawings [data-object="' + placement.id + '"]')
-    .click();
+  const placementTarget = page.locator(
+    '#userDrawings [data-object="' + placement.id + '"]',
+  );
+  await revealDrawingTarget(placementTarget);
+  await placementTarget.click();
+  if (!(await page.locator("#rightPanel").isVisible()))
+    await page.locator('[data-inspector="Properties"]').click();
   await page.locator('[data-object-coordinate="x"]').fill("200");
   await page.locator('[data-object-coordinate="x"]').press("Tab");
   await page.locator('[data-object-coordinate="y"]').fill("330");
@@ -4455,6 +4464,8 @@ test("linked panel placement preserves its canonical device on local reopen", as
     await page.locator("#commandSearch").fill(name);
     await page.locator("#commandList").getByText(name, { exact: true }).click();
   };
+  if (await page.locator("#closeLeftPanel").isVisible())
+    await page.locator("#closeLeftPanel").click();
   for (const [command, x, y, width, height, depth] of [
     ["Draw mounting plate", 100, 150, 200, 70, "2"],
     ["Draw DIN rail", 120, 280, 100, 17.5, "7.5"],

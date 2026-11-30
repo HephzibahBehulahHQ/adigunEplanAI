@@ -470,7 +470,10 @@
   function undo(){if(!state.undo.length)return;state.redo.push(drawingHistorySnapshot());restoreDrawingHistory(state.undo.pop());renderObjects();refreshSelectedProperties();updateHistoryButtons();persist();notify('Drawing command undone.');}
   function redo(){if(!state.redo.length)return;state.undo.push(drawingHistorySnapshot());restoreDrawingHistory(state.redo.pop());renderObjects();refreshSelectedProperties();updateHistoryButtons();persist();notify('Drawing command restored.');}
   const defaultDrafting={units:'du',minor:10,major:10,snap:2.5};
-  function compactSchematic(){return (!activeDraftingSheet()?.drafting||activeDraftingSheet().drafting.units==='du');}
+  function compactSchematic(){
+    const sheet=activeDraftingSheet();
+    return sheet?.sectionId!=='A3'&&(!sheet?.drafting||sheet.drafting.units==='du');
+  }
   function draftingSettings(){
     const settings=state.sheets.find(sheet=>sheet.id===state.sheet)?.drafting||defaultDrafting;
     return settings.units==='du'&&compactSchematic()?{...settings,minor:10,major:20,snap:20}:settings;
