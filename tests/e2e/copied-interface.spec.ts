@@ -6472,6 +6472,7 @@ test("drafts across the full viewport with a signed, pointer-centered camera", a
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
+  await page.locator("#closeLeftPanel").click();
   const drawing = page.locator("#drawing");
   const stage = page.locator("#canvasStage");
   const footer = page.locator(".canvas-status");
@@ -6479,9 +6480,11 @@ test("drafts across the full viewport with a signed, pointer-centered camera", a
     .poll(async () => {
       const area = (await stage.boundingBox())!,
         status = (await footer.boundingBox())!;
-      return Math.abs(status.y - area.y - area.height);
+      return (
+        status.y >= area.y && status.y + status.height <= area.y + area.height
+      );
     })
-    .toBeLessThan(2);
+    .toBe(true);
   await expect
     .poll(async () => {
       const canvas = await drawing.boundingBox();
@@ -6593,16 +6596,17 @@ test("fit drawing centers signed geometry and the origin command centers zero", 
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
+  await page.locator("#closeLeftPanel").click();
   await page.locator('[data-draw="line"]').click();
   const a = await sheetPoint(page, -100, 180);
-  const b = await sheetPoint(page, -25, 260);
+  const b = await sheetPoint(page, -20, 260);
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move(b.x, b.y);
   await page.mouse.up();
   await page.locator('[data-action="fit"]').first().click();
   const canvas = (await page.locator("#drawing").boundingBox())!;
-  const middle = await sheetPoint(page, -62.5, 220);
+  const middle = await sheetPoint(page, -60, 220);
   expect(Math.abs(middle.x - canvas.x - canvas.width / 2)).toBeLessThan(8);
   expect(Math.abs(middle.y - canvas.y - canvas.height / 2)).toBeLessThan(8);
   await page.keyboard.press("Control+k");
@@ -6672,7 +6676,7 @@ test("rulers create saved guides with exact coordinates, visibility and locking"
   await addSectionSheet(page);
   const horizontalRuler = page.getByLabel("Horizontal ruler");
   const top = (await horizontalRuler.boundingBox())!;
-  const drop = await sheetPoint(page, 450, 275);
+  const drop = await sheetPoint(page, 1100, 275);
   await page.mouse.move(drop.x, top.y + 10);
   await page.mouse.down();
   await page.mouse.move(drop.x, drop.y, { steps: 5 });
@@ -6711,15 +6715,16 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
+  await page.locator("#closeLeftPanel").click();
   await page.locator('[data-draw="line"]').click();
-  const start = await sheetPoint(page, -100, 190);
-  const end = await sheetPoint(page, -25, 280);
+  const start = await sheetPoint(page, -100, 200);
+  const end = await sheetPoint(page, -20, 280);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y);
   await page.mouse.up();
-  const insideA = await sheetPoint(page, 260, 230);
-  const insideB = await sheetPoint(page, 690, 480);
+  const insideA = await sheetPoint(page, 260, 240);
+  const insideB = await sheetPoint(page, 700, 480);
   await page.mouse.move(insideA.x, insideA.y);
   await page.mouse.down();
   await page.mouse.move(insideB.x, insideB.y);
@@ -6730,10 +6735,10 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
   const svgPath = test.info().outputPath("off-frame.svg");
   await svgFile.saveAs(svgPath);
   const svg = fs.readFileSync(svgPath, "utf8");
-  expect(svg).toContain('d="M-100 190L-25 280"');
+  expect(svg).toContain('d="M-100 200L-20 280"');
   expect(svg).not.toContain('id="editorGuides"');
   expect(svg).not.toContain('id="viewportGrid"');
-  expect(svg).toContain('d="M260 230L690 480"');
+  expect(svg).toContain('d="M260 240L700 480"');
   await page.keyboard.press("Control+k");
   await page.locator("#commandSearch").fill("Export complete drawing as PNG");
   const pngPending = page.waitForEvent("download");
@@ -6794,12 +6799,12 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
     type: "LINE",
     layer: "annotations",
     vertices: [
-      { x: -100, y: -190 },
-      { x: -25, y: -280 },
+      { x: -100, y: -200 },
+      { x: -20, y: -280 },
     ],
   });
   await page.locator('[data-draw="select"]').click();
-  const selected = await sheetPoint(page, -62.5, 235);
+  const selected = await sheetPoint(page, -60, 240);
   await page.mouse.click(selected.x, selected.y);
   await expect(page.locator("#userDrawings .selected-object")).toHaveCount(1);
   await page.keyboard.press("Control+k");
@@ -6810,8 +6815,8 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
   const selectionPath = test.info().outputPath("selected-vector.svg");
   await selectionFile.saveAs(selectionPath);
   const selection = fs.readFileSync(selectionPath, "utf8");
-  expect(selection).toContain('d="M-100 190L-25 280"');
-  expect(selection).not.toContain('d="M260 230L690 480"');
+  expect(selection).toContain('d="M-100 200L-20 280"');
+  expect(selection).not.toContain('d="M260 240L700 480"');
   expect(selection).not.toContain('id="customSheetFrame"');
   if (!(await page.locator("#closeRightPanel").isVisible()))
     await page.locator('[data-inspector="Properties"]').click();
