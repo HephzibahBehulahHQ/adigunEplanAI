@@ -41,8 +41,12 @@
   #viewportMinorGrid .studio-grid-dot {
     fill: #21455b;
   }
-  .dark-paper #userDrawings .wire {
+  .dark-paper #userDrawings [data-layer="connections"][stroke="#164eac"] {
     stroke: var(--studio-green);
+  }
+  .dark-paper #userDrawings [data-layer="symbols"] [stroke="#164eac"],
+  .dark-paper #userDrawings [data-layer="symbols"][stroke="#164eac"] {
+    stroke: #f3f7ff;
   }
 
   html[data-studio] #app > :is(.topbar, .toolbar, .canvas-status),

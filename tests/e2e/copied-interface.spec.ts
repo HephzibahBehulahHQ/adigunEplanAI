@@ -1515,7 +1515,7 @@ test("paper sheets support multiline writing, formatting and saved editing", asy
   await page.locator("#createProject").click();
   await addSectionSheet(page, "A1");
   await page.locator('[data-draw="text"]').click();
-  const point = await sheetPoint(page, 220, 220);
+  const point = await sheetPoint(page, 400, 240);
   await page.mouse.click(point.x, point.y);
   const editor = page.getByRole("textbox", {
     name: "Write on sheet",
@@ -1776,8 +1776,8 @@ test("new project wires attach to terminals, follow edits, undo and reopen", asy
   await page.locator('[data-module="Electrical"]').click();
   await page.getByRole("menuitem", { name: /Symbol Library$/ }).click();
   for (const [id, x] of [
-    ["terminal", 200],
-    ["resistor", 350],
+    ["terminal", 320],
+    ["resistor", 560],
   ] as const) {
     await page.locator("#symbolSearch").fill("eplan-" + id);
     await page.locator(`[data-insert="eplan-${id}"]`).click();
@@ -1785,8 +1785,8 @@ test("new project wires attach to terminals, follow edits, undo and reopen", asy
     await page.mouse.click(point.x, point.y);
   }
   await page.locator('[data-draw="wire"]').click();
-  const start = await sheetPoint(page, 200, 300),
-    end = await sheetPoint(page, 340, 300);
+  const start = await sheetPoint(page, 320, 300),
+    end = await sheetPoint(page, 500, 300);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y);
@@ -1805,17 +1805,17 @@ test("new project wires attach to terminals, follow edits, undo and reopen", asy
     .filter({ has: page.locator("title", { hasText: "R1 · Resistor" }) })
     .locator(".component-hit-target")
     .click();
-  await page.locator('[data-object-coordinate="x"]').fill("450");
+  await page.locator('[data-object-coordinate="x"]').fill("660");
   await page.locator('[data-object-coordinate="x"]').press("Tab");
   const moved = await saveDrawing(page, "moved");
   expect(
     moved.data.objects.find((o: { kind: string }) => o.kind === "wire").x2,
-  ).toBe(440);
+  ).toBe(600);
   await page.locator('[data-action="undo"]').first().click();
   const undone = await saveDrawing(page, "undone");
   expect(
     undone.data.objects.find((o: { kind: string }) => o.kind === "wire").x2,
-  ).toBe(340);
+  ).toBe(500);
   await page.locator('[data-action="redo"]').first().click();
   await page.locator('[data-component-property="ref"]').fill("R7");
   await page.locator('[data-component-property="ref"]').press("Tab");
@@ -2090,7 +2090,7 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
   await expect(placed.locator("rect:not(.component-hit-target)")).toHaveCount(
     1,
   );
-  await expect(placed.locator("circle")).toHaveCount(2);
+  await expect(placed.locator("[data-aligned-terminal]")).toHaveCount(2);
   const downloadEvent = page.waitForEvent("download");
   await page.locator('[data-action="save"]').first().click();
   const download = await downloadEvent;
@@ -2099,7 +2099,7 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
   await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved);
   await expect(placed).toHaveCount(1);
-  await expect(placed.locator("title")).toContainText(
+  await expect(placed.locator(":scope > title")).toContainText(
     "manufacturer part not assigned",
   );
   expect(errors).toEqual([]);
@@ -2473,8 +2473,8 @@ test("PCB terminal blocks expose wire clamps and solder pins on the canvas", asy
     await entry.click();
     await clickAt(x, 250);
   }
-  await clickAt(412, 295);
-  await clickAt(638, 205);
+  await clickAlignedTerminal(page, 0, "pad-2");
+  await clickAlignedTerminal(page, 1, "clamp-1");
   await clickAt(400, 250);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB drill centers (mm)", { exact: true }).click();
