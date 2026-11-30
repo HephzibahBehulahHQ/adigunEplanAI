@@ -33,11 +33,16 @@ jobs:
       - run: npm run test:e2e
       - run: npm run test:e2e:production
       - name: Preserve rendered interface evidence
+        id: interface_evidence
         if: always()
+        continue-on-error: true
         uses: actions/upload-artifact@v4
         with:
           name: interface-evidence-${{ github.run_id }}
           path: test-results/**/*.png
           if-no-files-found: ignore
           retention-days: 7
+      - name: Report unavailable interface evidence
+        if: always() && steps.interface_evidence.outcome == 'failure'
+        run: echo "::warning::GitHub could not store the interface screenshots. Check the artifact upload log."
       - run: npm audit --omit=dev --audit-level=high

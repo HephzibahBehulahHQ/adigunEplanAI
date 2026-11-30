@@ -1,0 +1,276 @@
+/* MultiEditor canvas layout for the existing Eplan workstation. */
+@media screen {
+  html[data-studio] #app {
+    --studio-surface: #0b192aeb;
+    --studio-edge: #2b465c;
+    --studio-green: #09ed43;
+    --studio-toolbar-top: 82px;
+    --studio-status-top: 136px;
+    display: block;
+    position: relative;
+    isolation: isolate;
+    background: #070e1f;
+  }
+
+  html[data-studio] #workspace,
+  html[data-studio] #workspace > .editor,
+  html[data-studio] #canvasStage {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  html[data-studio] #workspace {
+    z-index: 1;
+    pointer-events: none;
+  }
+  html[data-studio] #canvasStage {
+    padding: 0;
+    pointer-events: auto;
+  }
+  html[data-studio] #drawingWrap {
+    width: 100%;
+    height: 100%;
+  }
+  html[data-studio] #drawingWrap.dark-paper .drawing {
+    background: #070e1f;
+  }
+  .studio-grid-dot {
+    fill: #2e6381;
+  }
+  #viewportMinorGrid .studio-grid-dot {
+    fill: #21455b;
+  }
+  .dark-paper #userDrawings [data-layer="connections"][stroke="#164eac"] {
+    stroke: var(--studio-green);
+  }
+  .dark-paper #userDrawings [data-layer="devices"] [stroke="#164eac"],
+  .dark-paper #userDrawings [data-layer="devices"][stroke="#164eac"] {
+    stroke: #f3f7ff;
+  }
+
+  html[data-studio] #app > :is(.topbar, .toolbar, .canvas-status),
+  html[data-studio] #workspace > :is(.rail, .sidepanel),
+  html[data-studio] :is(#rightPanel, #sheetTabs),
+  html[data-studio] #app > .studio-canvas-hud > button {
+    border: 1px solid var(--studio-edge);
+    border-radius: 10px;
+    background: var(--studio-surface);
+    box-shadow: 0 4px 16px #0004;
+  }
+
+  html[data-studio] #app > .topbar {
+    position: absolute;
+    top: 10px;
+    left: 18px;
+    right: 18px;
+    width: max-content;
+    max-width: calc(100% - 36px);
+    min-height: 56px;
+  }
+  html[data-studio] .topnav {
+    height: 54px;
+  }
+  html[data-studio] .topnav button {
+    white-space: nowrap;
+  }
+
+  html[data-studio] #app > .toolbar {
+    position: absolute;
+    z-index: 50;
+    top: var(--studio-toolbar-top);
+    left: 18px;
+    right: 170px;
+    display: flex;
+    justify-content: flex-start;
+    width: max-content;
+    max-width: calc(100% - 188px);
+    height: 44px;
+  }
+  html[data-studio] .toolbar-row {
+    flex: 1 1 auto;
+  }
+  html[data-studio] #workspace dialog {
+    pointer-events: auto;
+  }
+  html[data-studio] .toolbar-content [data-toolbar-overflow] {
+    visibility: visible;
+  }
+  html[data-studio] .toolbar-content {
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  html[data-studio] #app > .canvas-status {
+    position: absolute;
+    z-index: 40;
+    top: var(--studio-status-top);
+    left: 18px;
+    width: max-content;
+    max-width: calc(100% - 36px);
+    height: 34px;
+    padding: 0 10px;
+    pointer-events: none;
+  }
+  #zoomValue {
+    pointer-events: auto;
+  }
+  html[data-studio] #app > .studio-canvas-hud {
+    position: absolute;
+    z-index: 45;
+    display: flex;
+    top: var(--studio-toolbar-top);
+    right: 18px;
+    gap: 6px;
+    pointer-events: none;
+  }
+  html[data-studio] #app > .studio-part-dock {
+    top: auto;
+    right: auto;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: calc(100vw - 36px);
+    max-height: 76px;
+  }
+  html[data-studio] #app > .studio-simulation {
+    top: auto;
+    bottom: 24px;
+    align-items: center;
+  }
+  html[data-studio] #app #dcSimulationRun {
+    background: #0bd43d;
+    color: #031407;
+    font-weight: 750;
+  }
+  html[data-studio] #app .studio-canvas-hud button {
+    min-height: 40px;
+    pointer-events: auto;
+  }
+
+  html[data-studio] #workspace > .rail {
+    position: absolute;
+    top: 46%;
+    height: max-content;
+    pointer-events: auto;
+  }
+  html[data-studio] #workspace > .rail.left {
+    left: 4px;
+    width: auto;
+  }
+  html[data-studio] #workspace > .rail.right {
+    right: 4px;
+  }
+  html[data-studio] #workspace > .sidepanel,
+  html[data-studio] #rightPanel {
+    position: absolute;
+    top: 182px;
+    bottom: 78px;
+    width: min(270px, calc(100vw - 55px));
+  }
+  html[data-studio] #workspace > .sidepanel {
+    left: 43px;
+    z-index: 4;
+    pointer-events: auto;
+  }
+  html[data-studio] #workspace.left-sidebar-closed > .sidepanel {
+    pointer-events: none;
+  }
+  html[data-studio] #rightPanel {
+    left: auto;
+    right: 43px;
+    pointer-events: auto;
+  }
+  html[data-studio] #sheetTabs {
+    position: absolute;
+    z-index: 3;
+    left: 18px;
+    bottom: 24px;
+    max-width: min(34vw, 440px);
+    pointer-events: auto;
+  }
+  html[data-studio] .floating-bot {
+    bottom: 80px;
+    pointer-events: auto;
+  }
+  html[data-studio] .mobile-note {
+    display: none;
+  }
+
+  @media (max-width: 850px) {
+    html[data-studio] #workspace > .rail {
+      display: flex;
+      visibility: visible;
+    }
+    html[data-studio] #workspace.maximized > .rail {
+      display: none;
+    }
+    html[data-studio] #workspace.left-sidebar-open > .sidepanel {
+      display: grid;
+      visibility: visible;
+    }
+    html[data-studio] #workspace.maximized > .sidepanel {
+      display: none;
+    }
+    html[data-studio] #app > .studio-part-dock {
+      bottom: 74px;
+    }
+  }
+}
+
+@media screen {
+  html[data-studio] #app > .studio-part-dock {
+    padding: 5px 8px;
+    border: 1px solid var(--studio-edge);
+    border-radius: 12px;
+    background: var(--studio-surface);
+  }
+  html[data-studio] #app > .studio-part-dock > button {
+    border-color: transparent;
+    background: transparent;
+  }
+  html[data-studio] #app > .studio-part-dock > button:hover,
+  html[data-studio] #app > .studio-part-dock > button:focus-visible {
+    border-color: var(--studio-green);
+  }
+  .studio-part-dock svg {
+    width: 36px;
+    height: 25px;
+  }
+  html[data-studio]
+    #workspace:not(.maximized)
+    ~ .studio-canvas-hud
+    [data-action="maximize"] {
+    display: none;
+  }
+}
+@media screen and (max-width: 640px) {
+  html[data-studio] #app:has(#workspace.maximized) > .studio-simulation {
+    bottom: 10px;
+  }
+  html[data-studio] #app #workspace.maximized ~ .studio-simulation > button {
+    min-height: 34px;
+    padding-block: 4px;
+  }
+  html[data-studio] #app:has(#workspace.maximized) > .studio-part-dock {
+    bottom: 54px;
+    padding: 2px 4px;
+  }
+  html[data-studio] #app .studio-part-dock button {
+    min-height: 29px;
+    padding-block: 2px;
+  }
+  .studio-part-dock svg {
+    width: 21px;
+    height: 18px;
+  }
+}
+@media screen {
+  html[data-studio]
+    #workspace.placing-component:not(.dragging-library-part)
+    > .sidepanel,
+  html[data-studio] #workspace.placing-component #rightPanel {
+    visibility: hidden;
+    pointer-events: none;
+  }
+}

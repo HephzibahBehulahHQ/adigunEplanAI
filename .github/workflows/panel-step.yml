@@ -34,9 +34,16 @@ jobs:
           source=$(find test-results -name panel-solids.json -print -quit)
           test -n "$source"
           python3 scripts/convert-panel-step.py "$source" "$RUNNER_TEMP/cabinet.step"
-      - uses: actions/upload-artifact@v4
+          test -s "$RUNNER_TEMP/cabinet.step"
+      - name: Preserve verified STEP export
+        id: step_evidence
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
         with:
           name: verified-cabinet-step
           path: ${{ runner.temp }}/cabinet.step
           if-no-files-found: error
           retention-days: 7
+      - name: Report unavailable STEP evidence
+        if: steps.step_evidence.outcome == 'failure'
+        run: echo "::warning::GitHub could not store the verified STEP export. Check the artifact upload log."

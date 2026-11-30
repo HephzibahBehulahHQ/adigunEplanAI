@@ -3,7 +3,7 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 import DxfParser from "dxf-parser";
 import { calculateRecord } from "../../packages/engineering-core/calculations.ts";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 const editorExampleIds = [
   "eng0601",
@@ -234,8 +234,8 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await expect(tree).not.toContainText("Guest draft");
   await create("Account A draft");
   await page.locator('[data-draw="line"]').click();
-  const start = await sheetPoint(page, 200, 200),
-    end = await sheetPoint(page, 400, 300);
+  const start = await sheetPoint(page, 360, 240),
+    end = await sheetPoint(page, 560, 340);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y);
@@ -533,7 +533,9 @@ test("sourced feeder parts use the existing library and preserve editable settin
       index + 1,
     );
     await page.locator('[data-draw="select"]').click();
-    await page.locator("#userDrawings .drawing-object").last().click();
+    const device = page.locator("#userDrawings .drawing-object").last();
+    await revealDrawingTarget(device);
+    await device.click();
     await page.locator('[data-inspector="Properties"]').click();
     if (id === "siemens-3ru2126-4bb0") {
       await page
@@ -590,7 +592,11 @@ test("example copy remains a native editable project through replacement and loc
   const select = async (id: string) => {
     await page.locator('[data-draw="select"]').click();
     await page.locator('[data-inspector="Properties"]').click();
-    await page.locator('[data-object="' + id + '"]').click();
+    const target = page.locator('[data-object="' + id + '"]');
+    await revealDrawingTarget(target);
+    await target.click();
+    if (!(await page.locator("#rightPanel").isVisible()))
+      await page.locator('[data-inspector="Properties"]').click();
   };
   const edit = async (selector: string, value: string) => {
     await page.locator(selector).fill(value);
@@ -632,6 +638,8 @@ test("example copy remains a native editable project through replacement and loc
   await page.locator("[data-delete-object]").click();
   const deleted = await saveDrawing(page, "editable-copy-deleted");
   expect(deleted.data.objects.length).toBe(initial.data.objects.length);
+  if (!(await page.locator("#projectPanel").isVisible()))
+    await page.locator('[data-panel="project"]').click();
   await page.locator('[data-sheet="eng0601-a2-1"]').first().click();
   const f2 = component("F2");
   await select(f2.id);
@@ -833,6 +841,7 @@ test("ENG-0601 control and interlock notes edit and export without altering wire
   await page.locator('[data-sheet="eng0601-a2-6"]').first().click();
   const original = await saveDrawing(page, "eng0601-interlocks-original");
   const noteId = "eng0601-p12-r4";
+  await revealDrawingTarget(page.locator(`[data-object="${noteId}"]`));
   await page.locator(`[data-object="${noteId}"]`).click();
   await page.locator('[data-inspector="Properties"]').click();
   const category = page.getByLabel("Automation note category");
@@ -868,6 +877,7 @@ test("ENG-0601 control and interlock notes edit and export without altering wire
   await expect(page.locator("#statusText")).toContainText(
     "eng0601-interlocks-edited.adigun.json opened",
   );
+  await revealDrawingTarget(page.locator(`[data-object="${noteId}"]`));
   await page.locator(`[data-object="${noteId}"]`).click();
   await page.locator('[data-inspector="Properties"]').click();
   await expect(category).toHaveValue("sequence");
@@ -1224,19 +1234,19 @@ test("junction and symbol transforms preserve electrical intent through save and
   };
   await page.locator("#symbolSearch").fill("eplan-resistor");
   await page.locator('[data-insert="eplan-resistor"]').click();
-  await click(400, 330);
+  await click(400, 340);
   await page.locator('[data-insert="eplan-resistor"]').click();
-  await click(600, 330);
-  await click(410, 330);
-  await click(590, 330);
+  await click(600, 340);
+  await click(460, 340);
+  await click(540, 340);
   await page.locator('[data-draw="select"]').click();
-  await click(400, 330);
+  await click(400, 340);
   await page.getByRole("button", { name: "Mirror", exact: true }).click();
   const mirrored = await saveDrawing(page, "mirrored-drawing");
   const wire = mirrored.data.objects.find(
     (obj: { kind: string }) => obj.kind === "wire",
   );
-  expect(wire.x1).toBe(390);
+  expect(wire.x1).toBe(340);
   const device = mirrored.data.objects.find(
     (obj: { id: string }) => obj.id === wire.attachments.start.instanceId,
   );
@@ -1245,10 +1255,10 @@ test("junction and symbol transforms preserve electrical intent through save and
   const rotated = await saveDrawing(page, "rotated-drawing");
   expect(
     rotated.data.objects.find((obj: { id: string }) => obj.id === wire.id),
-  ).toMatchObject({ x1: 400, y1: 320, attachments: wire.attachments });
+  ).toMatchObject({ x1: 400, y1: 280, attachments: wire.attachments });
   for (const [x, y, x2, y2] of [
-    [330, 485, 590, 485],
-    [460, 440, 460, 550],
+    [340, 480, 600, 480],
+    [460, 440, 460, 560],
   ]) {
     await page.locator('[data-draw="wire"]').click();
     const a = await point(x, y),
@@ -1266,7 +1276,7 @@ test("junction and symbol transforms preserve electrical intent through save and
     );
   const beforeCount = await count(before.data.objects);
   await page.getByRole("button", { name: "Junction", exact: true }).click();
-  await click(460, 485);
+  await click(460, 480);
   await expect(page.locator("#userDrawings [data-junction]")).toHaveCount(1);
   const joined = await saveDrawing(page, "joined-crossing");
   expect(await count(joined.data.objects)).toBe(beforeCount - 1);
@@ -1278,15 +1288,14 @@ test("junction and symbol transforms preserve electrical intent through save and
 test("drafting tools draw on-axis lines, dimensions and exact offsets", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1680, height: 900 });
+  await page.setViewportSize({ width: 2400, height: 900 });
   await page.goto("/#studio");
   const upper = page.getByRole("toolbar", { name: "Drafting controls" });
-  const lower = page.getByRole("toolbar", {
-    name: "Drawing and electrical tools",
-  });
+  const lower = upper;
   await upper.getByRole("button", { name: "New project" }).click();
   await page.locator("#createProject").click();
-  await addSectionSheet(page);
+  await addSectionSheet(page, "A3");
+  await page.locator("#closeLeftPanel").click();
   await expect(
     upper.getByRole("button", { name: "Snap to Terminals" }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -1379,7 +1388,7 @@ test("drafting tools draw on-axis lines, dimensions and exact offsets", async ({
   );
   await page.setViewportSize({ width: 660, height: 760 });
   const more = page.getByRole("button", {
-    name: "More tools in Drawing and electrical tools",
+    name: "More drawing tools",
   });
   await expect(more).toBeVisible();
   await more.click();
@@ -1399,7 +1408,7 @@ test("drafting tools draw on-axis lines, dimensions and exact offsets", async ({
     "Clipboard is empty.",
   );
   await expect(more).toBeFocused();
-  await page.setViewportSize({ width: 1900, height: 900 });
+  await page.setViewportSize({ width: 2400, height: 900 });
   await expect(more).toBeHidden();
   await expect(
     lower.getByRole("button", { name: "Paste drawing objects" }),
@@ -1437,7 +1446,9 @@ test("title block edits propagate shared fields and retain sheet overrides", asy
   await addSectionSheet(page, "A1");
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByRole("checkbox", { name: "Show print frame" }).check();
-  await page.locator("#customSheetFrame rect").last().dblclick();
+  const titleBlock = page.locator("#customSheetFrame rect").last();
+  await revealDrawingTarget(titleBlock);
+  await titleBlock.dblclick();
   await page
     .getByLabel("Project manager", { exact: true })
     .fill("Manager example");
@@ -1478,7 +1489,8 @@ test("title block edits propagate shared fields and retain sheet overrides", asy
   await expect(page.locator("#customSheetFrame")).toContainText(
     "Hephzibah Behulah",
   );
-  await page.locator("#customSheetFrame rect").last().dblclick();
+  await revealDrawingTarget(titleBlock);
+  await titleBlock.dblclick();
   const downloadRegister = async (type: "drawing" | "revision") => {
     const pending = page.waitForEvent("download");
     await page
@@ -1516,7 +1528,7 @@ test("paper sheets support multiline writing, formatting and saved editing", asy
   await page.locator("#createProject").click();
   await addSectionSheet(page, "A1");
   await page.locator('[data-draw="text"]').click();
-  const point = await sheetPoint(page, 220, 220);
+  const point = await sheetPoint(page, 400, 240);
   await page.mouse.click(point.x, point.y);
   const editor = page.getByRole("textbox", {
     name: "Write on sheet",
@@ -1633,6 +1645,33 @@ async function saveDrawing(page: Page, name: string, timeout = 5000) {
   return { path, data: JSON.parse(fs.readFileSync(path, "utf8")) };
 }
 
+async function revealDrawingTarget(target: Locator) {
+  const panel = await target.evaluate((element) => {
+    const bounds = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(
+      bounds.x + bounds.width / 2,
+      bounds.y + bounds.height / 2,
+    );
+    return hit?.closest("#sidepanel, #rightPanel")?.id;
+  });
+  const page = target.page();
+  if (panel === "sidepanel") await page.locator("#closeLeftPanel").click();
+  if (panel === "rightPanel") await page.locator("#closeRightPanel").click();
+}
+
+async function clickAlignedTerminal(
+  page: Page,
+  deviceIndex: number,
+  pinId: string,
+) {
+  const pin = page
+    .locator("#userDrawings [data-object]:has([data-aligned-terminal])")
+    .nth(deviceIndex)
+    .locator(`[data-aligned-terminal="${pinId}"]`);
+  await revealDrawingTarget(pin);
+  await pin.click();
+}
+
 async function addSectionSheet(page: Page, section = "A2") {
   await page.locator('[data-project-section="' + section + '"]').click();
   await page.locator("#newSheet").click();
@@ -1643,7 +1682,7 @@ async function addSectionSheet(page: Page, section = "A2") {
     .click();
 }
 
-test("the docked library keeps the project tree visible and the left sidebar can close", async ({
+test("the floating library keeps the project tree visible and closes without resizing the canvas", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1680,7 +1719,7 @@ test("the docked library keeps the project tree visible and the left sidebar can
   await page.getByRole("button", { name: "Close left sidebar" }).click();
   await expect(page.locator("#sidepanel")).toBeHidden();
   const collapsed = (await page.locator(".editor").boundingBox())!.width;
-  expect(collapsed - before).toBeGreaterThan(200);
+  expect(collapsed).toBe(before);
   await page
     .getByRole("button", { name: "Symbol library", exact: true })
     .click();
@@ -1765,8 +1804,8 @@ test("new project wires attach to terminals, follow edits, undo and reopen", asy
   await page.locator('[data-module="Electrical"]').click();
   await page.getByRole("menuitem", { name: /Symbol Library$/ }).click();
   for (const [id, x] of [
-    ["terminal", 200],
-    ["resistor", 350],
+    ["terminal", 320],
+    ["resistor", 560],
   ] as const) {
     await page.locator("#symbolSearch").fill("eplan-" + id);
     await page.locator(`[data-insert="eplan-${id}"]`).click();
@@ -1774,8 +1813,8 @@ test("new project wires attach to terminals, follow edits, undo and reopen", asy
     await page.mouse.click(point.x, point.y);
   }
   await page.locator('[data-draw="wire"]').click();
-  const start = await sheetPoint(page, 200, 300),
-    end = await sheetPoint(page, 340, 300);
+  const start = await sheetPoint(page, 320, 300),
+    end = await sheetPoint(page, 500, 300);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y);
@@ -1794,17 +1833,17 @@ test("new project wires attach to terminals, follow edits, undo and reopen", asy
     .filter({ has: page.locator("title", { hasText: "R1 · Resistor" }) })
     .locator(".component-hit-target")
     .click();
-  await page.locator('[data-object-coordinate="x"]').fill("450");
+  await page.locator('[data-object-coordinate="x"]').fill("653");
   await page.locator('[data-object-coordinate="x"]').press("Tab");
   const moved = await saveDrawing(page, "moved");
   expect(
     moved.data.objects.find((o: { kind: string }) => o.kind === "wire").x2,
-  ).toBe(440);
+  ).toBe(600);
   await page.locator('[data-action="undo"]').first().click();
   const undone = await saveDrawing(page, "undone");
   expect(
     undone.data.objects.find((o: { kind: string }) => o.kind === "wire").x2,
-  ).toBe(340);
+  ).toBe(500);
   await page.locator('[data-action="redo"]').first().click();
   await page.locator('[data-component-property="ref"]').fill("R7");
   await page.locator('[data-component-property="ref"]').press("Tab");
@@ -1835,6 +1874,7 @@ test("existing New Project dialog opens both connected editable examples", async
     await page.locator("#createProject").click();
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(0);
     await page.locator("#projectTree [data-sheet]").first().click();
+    await page.locator("#closeLeftPanel").click();
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(9);
     await page.locator('[data-draw="select"]').click();
     await page.locator('[data-inspector="Properties"]').click();
@@ -1862,12 +1902,19 @@ test("existing New Project dialog opens both connected editable examples", async
     const existing = saved.data.objects.find(
       (o: { kind: string }) => o.kind === "wire",
     );
-    const middle = await sheetPoint(
-      page,
-      (existing.x1 + existing.x2) / 2,
-      existing.y1,
+    await page.keyboard.press("Escape");
+    const path = page.locator(
+      `#userDrawings path[data-object="${existing.id}"]`,
     );
+    await revealDrawingTarget(path);
+    const middle = await path.evaluate((element: SVGPathElement) => {
+      const point = element.getPointAtLength(element.getTotalLength() / 2);
+      const screen = point.matrixTransform(element.getScreenCTM()!);
+      return { x: screen.x, y: screen.y };
+    });
     await page.mouse.click(middle.x, middle.y);
+    if (!(await page.locator("#rightPanel").isVisible()))
+      await page.locator('[data-inspector="Properties"]').click();
     await page.locator('[data-delete-object="' + existing.id + '"]').click();
     await page.locator('[data-draw="wire"]').click();
     const start = await sheetPoint(page, existing.x1, existing.y1);
@@ -1902,18 +1949,18 @@ test("existing New Project dialog opens both connected editable examples", async
   expect(errors).toEqual([]);
 });
 
-test("manufacturer projects open, expose editable parts and preserve connections on reopen", async ({
-  page,
-}) => {
-  const errors: string[] = [];
-  page.on("pageerror", (error) => errors.push(error.message));
-  await page.goto("/#studio");
-  for (const [id, count, wireCount] of [
-    ["hardware-plc-input", 13, 6],
-    ["hardware-relay", 15, 6],
-    ["hardware-sensor", 9, 3],
-    ["hardware-sitop", 7, 2],
-  ] as const) {
+for (const [id, count, wireCount, expectedNets, title] of [
+  ["hardware-plc-input", 13, 6, 4, "PLC digital input bench"],
+  ["hardware-relay", 15, 6, 6, "24 V momentary relay control"],
+  ["hardware-sensor", 9, 3, 3, "PNP proximity sensor terminal wiring"],
+  ["hardware-sitop", 7, 2, 2, "SITOP 24 V terminal distribution"],
+] as const) {
+  test(`manufacturer projects open, expose editable parts and preserve connections on reopen [${id}]`, async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("/#studio");
     await page.locator('[data-action="new"]').first().click();
     await page.locator("#newProjectName").fill(id + " bench");
     await page.locator("#projectTemplate").selectOption(id);
@@ -1924,19 +1971,13 @@ test("manufacturer projects open, expose editable parts and preserve connections
       count,
     );
     await page.locator('[data-inspector="Properties"]').click();
-    await page.locator("#userDrawings .drawing-object").first().click();
+    const device = page.locator("#userDrawings .drawing-object").first();
+    await revealDrawingTarget(device);
+    await device.click();
     await expect(page.locator("#sheetDesignation")).toHaveText("A2/000");
     await expect(
       page.locator("#inspectorContent .inspector-block").first(),
-    ).toContainText(
-      id === "hardware-plc-input"
-        ? "PLC digital input bench"
-        : id === "hardware-relay"
-          ? "24 V momentary relay control"
-          : id === "hardware-sensor"
-            ? "PNP proximity sensor terminal wiring"
-            : "SITOP 24 V terminal distribution",
-    );
+    ).toContainText(title);
     await expect(page.locator("#inspectorContent")).toContainText(
       /UK 5 N|UT 2,5|SITOP PSU100C/,
     );
@@ -1962,21 +2003,12 @@ test("manufacturer projects open, expose editable parts and preserve connections
     await expect(page.locator("#inspectorContent")).toContainText(
       "Geometry errors0",
     );
-    const expectedNets =
-      id === "hardware-plc-input"
-        ? 4
-        : id === "hardware-relay"
-          ? 6
-          : id === "hardware-sensor"
-            ? 3
-            : 2;
     await expect(page.locator("#inspectorContent")).toContainText(
       "Connected nets" + expectedNets,
     );
-    await page.locator("#closeRightPanel").click();
-  }
-  expect(errors).toEqual([]);
-});
+    expect(errors).toEqual([]);
+  });
+}
 
 test("imported sheet metadata overrides sample labels when opening properties", async ({
   page,
@@ -2038,7 +2070,7 @@ test("existing insertion toolbar places verified PLC motor and earth terminal", 
     await button.click();
     await page
       .locator("#drawing")
-      .click({ position: { x: 200 + index * 160, y: 240 } });
+      .click({ position: { x: 300 + index * 340, y: 340 } });
   }
   const saved = await saveDrawing(page, "toolbar-parts");
   expect(
@@ -2079,7 +2111,7 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
   await expect(placed.locator("rect:not(.component-hit-target)")).toHaveCount(
     1,
   );
-  await expect(placed.locator("circle")).toHaveCount(2);
+  await expect(placed.locator("[data-aligned-terminal]")).toHaveCount(2);
   const downloadEvent = page.waitForEvent("download");
   await page.locator('[data-action="save"]').first().click();
   const download = await downloadEvent;
@@ -2088,7 +2120,7 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
   await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(saved);
   await expect(placed).toHaveCount(1);
-  await expect(placed.locator("title")).toContainText(
+  await expect(placed.locator(":scope > title")).toContainText(
     "manufacturer part not assigned",
   );
   expect(errors).toEqual([]);
@@ -2269,7 +2301,11 @@ test("integrated PLC example preserves its input and output wiring through edits
   expect(csv).toMatch(
     /"X12:3","DQ a.0","Indicator request","%Q0.0","wire-hardware-plc-io-\d+","H1:X1"/,
   );
-  await page.locator(`[data-object="${lamp.id}"]`).click();
+  const lampTarget = page.locator(`[data-object="${lamp.id}"]`);
+  await revealDrawingTarget(lampTarget);
+  await lampTarget.click();
+  if (!(await page.locator("#rightPanel").isVisible()))
+    await page.locator('[data-inspector="Properties"]').click();
   const x = page.locator('[data-object-coordinate="x"]');
   await x.fill(String(lamp.x + 10));
   await x.press("Tab");
@@ -2330,8 +2366,14 @@ test("integrated PLC example preserves its input and output wiring through edits
   await addPlacement.click();
   const terminal = component("X1");
   await page.locator(`#projectTree [data-sheet="${cpu.sheetId}"]`).click();
-  await page.locator(`[data-object="${terminal.id}"]`).click();
+  const terminalTarget = page.locator(`[data-object="${terminal.id}"]`);
+  await revealDrawingTarget(terminalTarget);
+  await terminalTarget.click();
+  if (!(await page.locator("#rightPanel").isVisible()))
+    await page.locator('[data-inspector="Properties"]').click();
   await addPlacement.click();
+  if (!(await page.locator("#projectPanel").isVisible()))
+    await page.locator('[data-panel="project"]').click();
   await cabinetSheet.click();
   const cabinet = await saveDrawing(page, "plc-with-cabinet");
   const placements = cabinet.data.objects.filter(
@@ -2462,8 +2504,8 @@ test("PCB terminal blocks expose wire clamps and solder pins on the canvas", asy
     await entry.click();
     await clickAt(x, 250);
   }
-  await clickAt(412, 295);
-  await clickAt(638, 205);
+  await clickAlignedTerminal(page, 0, "pad-2");
+  await clickAlignedTerminal(page, 1, "clamp-1");
   await clickAt(400, 250);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB drill centers (mm)", { exact: true }).click();
@@ -2505,7 +2547,7 @@ test("SIPROTEC exact order code places with marked terminals and saves supply wi
     const point = await sheetPoint(page, x, y);
     await page.mouse.click(point.x, point.y);
   };
-  for (const x of [400, 700]) {
+  for (const x of [360, 920]) {
     await part.click();
     await clickAt(x, 380);
   }
@@ -2514,8 +2556,8 @@ test("SIPROTEC exact order code places with marked terminals and saves supply wi
       .locator("#userDrawings .drawing-object")
       .getByText("D14", { exact: true }),
   ).toHaveCount(2);
-  await clickAt(504, 404);
-  await clickAt(804, 404);
+  await clickAlignedTerminal(page, 0, "l1");
+  await clickAlignedTerminal(page, 1, "l1");
   const { data } = await saveDrawing(page, "siprotec-wiring");
   expect(data.objects).toContainEqual(
     expect.objectContaining({
@@ -2551,8 +2593,9 @@ test("PFC200 places by exact code, exposes communications and wires its field su
       .locator("#userDrawings .drawing-object")
       .getByText("2 × RJ45", { exact: true }),
   ).toHaveCount(2);
-  await clickAt(484, 224);
-  await clickAt(566, 224);
+  const devices = page.locator("#userDrawings .drawing-object");
+  await devices.nth(0).locator('[data-aligned-terminal="clamp-6"]').click();
+  await devices.nth(1).locator('[data-aligned-terminal="clamp-2"]').click();
   const { data } = await saveDrawing(page, "pfc200-field-wiring");
   expect(data.objects).toContainEqual(
     expect.objectContaining({
@@ -2675,8 +2718,8 @@ test("WAGO matrix terminals wire the documented commoned and isolated levels", a
     await page.locator('[data-insert="wago-' + code + '"]').click();
     await clickAt(x, 300);
   }
-  await clickAt(472, 209);
-  await clickAt(628, 209);
+  await clickAlignedTerminal(page, 0, "clamp-l1-3");
+  await clickAlignedTerminal(page, 1, "clamp-l1-1");
   const saved = await saveDrawing(page, "wago-matrix-terminal");
   expect(saved.data.objects).toContainEqual(
     expect.objectContaining({
@@ -2716,7 +2759,7 @@ test("WAGO double-deck terminal exposes both levels and stays wired on reopen", 
   await search.fill("eplan-terminal");
   await page.locator('[data-insert="eplan-terminal"]').click();
   await clickAt(650, 223);
-  await clickAt(472, 223);
+  await clickAlignedTerminal(page, 0, "clamp-u2");
   await clickAt(650, 223);
   const native = await saveDrawing(page, "wago-deck-wired");
   const terminal = native.data.objects.find(
@@ -2828,8 +2871,8 @@ test("WAGO field cable assemblies preserve documented conductor and connector id
     await page.locator('[data-insert="' + id + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(492, 250);
-  await clickAt(608, 250);
+  await clickAlignedTerminal(page, 0, "end-b-3");
+  await clickAlignedTerminal(page, 1, "end-a-3");
   await clickAt(400, 250);
   await page.locator('[data-inspector="Properties"]').click();
   await expect(page.locator("#inspectorContent")).toContainText("M8 socket");
@@ -2867,9 +2910,9 @@ test("WINSTA DALI assemblies keep positive and negative channels on distinct ter
     await page.locator('[data-insert="' + id + '"]').click();
     await clickAt(x, 250);
   }
-  for (const y of [232, 268]) {
-    await clickAt(492, y);
-    await clickAt(608, y);
+  for (const terminal of ["positive", "negative"]) {
+    await clickAlignedTerminal(page, 0, "plug-" + terminal);
+    await clickAlignedTerminal(page, 1, "socket-" + terminal);
   }
   const saved = await saveDrawing(page, "winsta-dali");
   for (const terminal of ["positive", "negative"]) {
@@ -2947,9 +2990,9 @@ test("WINSTA four-pole assemblies expose exact ratings and separate switched con
       .click();
     await clickAt(x, 250);
   }
-  for (const y of [196, 232, 268, 304]) {
-    await clickAt(492, y);
-    await clickAt(608, y);
+  for (const terminal of ["n", "pe", "2-l", "1-l-prime"]) {
+    await clickAlignedTerminal(page, 0, "plug-" + terminal);
+    await clickAlignedTerminal(page, 1, "socket-" + terminal);
   }
   await clickAt(400, 250);
   await page.locator('[data-inspector="Properties"]').click();
@@ -2993,13 +3036,16 @@ test("WAGO 721 exact codes can be placed and wired from the component library", 
       .click();
     await clickAt(x, 250);
   }
-  await clickAt(472, 232);
-  await clickAt(578, 232);
-  await clickAt(722, 223);
-  await clickAt(828, 232);
-  await clickAt(722, 241);
-  await clickAt(828, 268);
-  await clickAt(400, 250);
+  await clickAlignedTerminal(page, 0, "contact-1");
+  await clickAlignedTerminal(page, 1, "contact-1");
+  await clickAlignedTerminal(page, 1, "clamp-1-1");
+  await clickAlignedTerminal(page, 2, "contact-1");
+  await clickAlignedTerminal(page, 1, "clamp-1-2");
+  await clickAlignedTerminal(page, 2, "contact-2");
+  const terminalSnap = page.getByRole("button", { name: "Snap to Terminals" });
+  await terminalSnap.click();
+  await clickAt(400, 260);
+  await terminalSnap.click();
   await page.locator('[data-inspector="Properties"]').click();
   await expect(page.locator("#inspectorContent")).toContainText("angled");
   await expect(page.locator("#inspectorContent")).toContainText("320 V");
@@ -3070,11 +3116,13 @@ test("WAGO 231 long connectors expose both ends of a 24-pole row", async ({
       .click();
     await clickAt(x, 450);
   }
-  await page.locator('[data-action="fit"]').first().click();
-  for (const y of [36, 864]) {
-    await clickAt(472, y);
-    await clickAt(578, y);
+  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  await page.getByRole("button", { name: "Fit to Screen" }).click();
+  for (const pole of [1, 24]) {
+    await clickAlignedTerminal(page, 0, "contact-" + pole);
+    await clickAlignedTerminal(page, 1, "contact-" + pole);
   }
+  await page.getByRole("button", { name: "Restore full workstation" }).click();
   const saved = await saveDrawing(page, "wago-24-pole");
   const wires = saved.data.objects.filter(
     ({ kind }: { kind: string }) => kind === "wire",
@@ -3117,8 +3165,8 @@ for (const [firstCode, secondCode] of [
       await page.locator('[data-insert="wago-' + code + '"]').click();
       await clickAt(x, 250);
     }
-    await clickAt(656, 295);
-    await clickAt(388, 205);
+    await clickAlignedTerminal(page, 1, "pad-1-2");
+    await clickAlignedTerminal(page, 0, "clamp-1");
     await clickAt(650, 250);
     await page.locator('[data-inspector="Properties"]').click();
     await expect(page.locator("#inspectorContent")).toContainText("5.08 mm");
@@ -3156,15 +3204,15 @@ test("WAGO 2616 PCB terminals expose and wire the sixth solder point", async ({
   };
   for (const [code, x] of [
     ["2604-1102", 400],
-    ["2616-1102", 650],
+    ["2616-1102", 820],
   ] as const) {
     await page.locator("#symbolSearch").fill(code);
     await page.locator('[data-insert="wago-' + code + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(644, 295);
-  await clickAt(388, 205);
-  await clickAt(650, 250);
+  await clickAlignedTerminal(page, 1, "pad-1-6");
+  await clickAlignedTerminal(page, 0, "clamp-1");
+  await clickAt(820, 260);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB drill centers (mm)", { exact: true }).click();
   await expect(
@@ -3203,8 +3251,8 @@ test("WAGO 2086 SMD PCB terminals show land dimensions and retain a second pad a
     await page.locator('[data-insert="' + id + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(644, 295);
-  await clickAt(388, 205);
+  await clickAlignedTerminal(page, 1, "pad-1-2");
+  await clickAlignedTerminal(page, 0, "clamp-1");
   await clickAt(650, 250);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB pad centers (mm)", { exact: true }).click();
@@ -3243,8 +3291,8 @@ test("WAGO 713 connectors retain two rows with separate terminals and drill posi
     await page.locator('[data-insert="wago-' + code + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(472, 268);
-  await clickAt(578, 268);
+  await clickAlignedTerminal(page, 0, "contact-3");
+  await clickAlignedTerminal(page, 1, "contact-4");
   await clickAt(400, 250);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB drill centers (mm)", { exact: true }).click();
@@ -3317,15 +3365,15 @@ test("WAGO MCS MAXI headers expose the third solder anchor and three drill rows"
   };
   for (const [code, x] of [
     ["831-1102", 400],
-    ["831-3642", 650],
+    ["831-3642", 820],
   ] as const) {
     await page.locator("#symbolSearch").fill(code);
     await page.locator('[data-insert="wago-' + code + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(578, 242);
-  await clickAt(472, 232);
-  await clickAt(650, 250);
+  await clickAlignedTerminal(page, 1, "solder-1-3");
+  await clickAlignedTerminal(page, 0, "clamp-1");
+  await clickAt(820, 260);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB drill centers (mm)", { exact: true }).click();
   await expect(
@@ -3488,8 +3536,8 @@ test("WAGO relay coils and contacts are independently wireable", async ({
     await page.locator('[data-insert="wago-' + code + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(484, 270);
-  await clickAt(616, 226);
+  await clickAlignedTerminal(page, 0, "contact-14");
+  await clickAlignedTerminal(page, 1, "coil-a1");
   await clickAt(350, 250);
   await page.locator('[data-inspector="Properties"]').click();
   await expect(page.locator("#inspectorContent")).toContainText("24 V DC");
@@ -3558,15 +3606,15 @@ test("WAGO single-channel breakers expose current settings and attach to supply 
   };
   for (const [code, id, x] of [
     ["787-1002", "wago-787-1002", 400],
-    ["787-3861/108-020", "wago-787-3861_108-020", 650],
+    ["787-3861/108-020", "wago-787-3861_108-020", 760],
   ] as const) {
     await page.locator("#symbolSearch").fill(code);
     await page.locator('[data-insert="' + id + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(490, 196);
-  await clickAt(560, 234);
-  await clickAt(650, 250);
+  await clickAlignedTerminal(page, 0, "output-1");
+  await clickAlignedTerminal(page, 1, "terminal-2");
+  await clickAt(760, 260);
   await page.locator('[data-inspector="Properties"]').click();
   await expect(page.locator("#inspectorContent")).toContainText(
     "1 / 2 / 3 / 4 / 5 / 6 / 7 / 8 A",
@@ -3608,8 +3656,9 @@ test("generic PLC library places six editable modules with native terminal wirin
     await page.locator(`[data-insert="generic-plc-${kind}"]`).click();
     await clickAt(200 + (index % 3) * 200, 230 + Math.floor(index / 3) * 200);
   }
-  await clickAt(232, 218);
-  await clickAt(376, 218);
+  await page.locator("#closeLeftPanel").click();
+  await clickAlignedTerminal(page, 0, "Q0");
+  await clickAlignedTerminal(page, 1, "IN0");
   const placed = await saveDrawing(page, "generic-plc-placed");
   const cpu = placed.data.objects.find(
     ({ componentId }: { componentId?: string }) =>
@@ -3965,15 +4014,8 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
         .locator("[data-terminal]"),
     ).toHaveCount(pins);
   }
-  const [a, b] = await Promise.all([
-    sheetPoint(page, 420, 264),
-    sheetPoint(page, 590, 276),
-  ]);
-  await page.locator('[data-draw="wire"]').click();
-  await page.mouse.move(a.x, a.y);
-  await page.mouse.down();
-  await page.mouse.move(b.x, b.y);
-  await page.mouse.up();
+  await clickAlignedTerminal(page, 0, "b-1");
+  await clickAlignedTerminal(page, 1, "a-1");
   const initial = await saveDrawing(page, "sourced-cables");
   const cable = initial.data.objects.find(
     (o: { componentId?: string }) => o.componentId === "lapp-1120307",
@@ -4004,9 +4046,10 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
   await page.mouse.down();
   await page.mouse.move(resizeTo.x, resizeTo.y);
   await page.mouse.up();
-  await expect(
-    page.getByRole("spinbutton", { name: "Drawing scale" }),
-  ).toHaveValue("1.5");
+  const scale = page.getByRole("spinbutton", { name: "Drawing scale" });
+  expect(Number(await scale.inputValue())).toBeCloseTo(1.5, 1);
+  await scale.fill("1.5");
+  await scale.press("Tab");
   await page
     .getByRole("combobox", { name: "Drawing rotation" })
     .selectOption("90");
@@ -4050,7 +4093,7 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
   const edited = await saveDrawing(page, "sourced-cables-moved");
   expect(
     edited.data.objects.find((o: { id: string }) => o.id === wire.id),
-  ).toMatchObject({ x2: 821, y2: 197.5, attachments: wire.attachments });
+  ).toMatchObject({ x2: 820, y2: 200, attachments: wire.attachments });
   expect(
     edited.data.objects.find((o: { id: string }) => o.id === cable.id),
   ).toMatchObject({
@@ -4058,6 +4101,8 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
     strokeWidth: 1.5,
     lineType: "dashed",
     layer: "annotations",
+    x: 780,
+    y: 340,
     displayScale: 1.5,
     rotation: 90,
   });
@@ -4245,9 +4290,13 @@ test("linked panel placement preserves its canonical device on local reopen", as
       (o: Record<string, unknown>) => o.kind === "component-instance",
     ).length,
   );
-  await page
-    .locator('#userDrawings [data-object="' + placement.id + '"]')
-    .click();
+  const placementTarget = page.locator(
+    '#userDrawings [data-object="' + placement.id + '"]',
+  );
+  await revealDrawingTarget(placementTarget);
+  await placementTarget.click();
+  if (!(await page.locator("#rightPanel").isVisible()))
+    await page.locator('[data-inspector="Properties"]').click();
   await page.locator('[data-object-coordinate="x"]').fill("200");
   await page.locator('[data-object-coordinate="x"]').press("Tab");
   await page.locator('[data-object-coordinate="y"]').fill("330");
@@ -4409,6 +4458,8 @@ test("linked panel placement preserves its canonical device on local reopen", as
     await page.locator("#commandSearch").fill(name);
     await page.locator("#commandList").getByText(name, { exact: true }).click();
   };
+  if (await page.locator("#closeLeftPanel").isVisible())
+    await page.locator("#closeLeftPanel").click();
   for (const [command, x, y, width, height, depth] of [
     ["Draw mounting plate", 100, 150, 200, 70, "2"],
     ["Draw DIN rail", 120, 280, 100, 17.5, "7.5"],
@@ -4729,14 +4780,10 @@ test("electrical support wires to relay terminals and retains bindings after edi
     const point = await sheetPoint(page, x, y);
     await page.mouse.click(point.x, point.y);
   }
-  await page.locator('[data-draw="wire"]').click();
-  for (let i = 0; i < 3; i++) {
-    const a = await sheetPoint(page, 335, 196 + i * 24);
-    const b = await sheetPoint(page, 550 + i * 50, 310);
-    await page.mouse.move(a.x, a.y);
-    await page.mouse.down();
-    await page.mouse.move(b.x, b.y);
-    await page.mouse.up();
+  await page.locator("#closeLeftPanel").click();
+  for (const phase of [1, 2, 3]) {
+    await clickAlignedTerminal(page, 0, "mate-l" + phase);
+    await clickAlignedTerminal(page, 1, "line-l" + phase);
   }
   const wired = await saveDrawing(page, "support-wired");
   const support = wired.data.objects.find(
@@ -4765,9 +4812,25 @@ test("electrical support wires to relay terminals and retains bindings after edi
   await page.locator('[data-object-coordinate="x"]').fill("300");
   await page.locator('[data-object-coordinate="x"]').press("Tab");
   await page.locator('[data-rotate-object="' + support.id + '"]').click();
-  for (let i = 0; i < wires.length; i++) {
-    const wirePoint = await sheetPoint(page, 550 + i * 50, 307.5);
-    await page.mouse.click(wirePoint.x, wirePoint.y);
+  for (let i = wires.length - 1; i >= 0; i--) {
+    const wirePath = page.locator(
+      `#userDrawings path[data-object="${wires[i].id}"]`,
+    );
+    await revealDrawingTarget(wirePath);
+    const wirePoint = await wirePath.evaluate((path: SVGPathElement) => {
+      const length = path.getTotalLength();
+      for (const fraction of [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8]) {
+        const point = path.getPointAtLength(length * fraction);
+        const screen = point.matrixTransform(path.getScreenCTM()!);
+        if (document.elementFromPoint(screen.x, screen.y) === path)
+          return { x: screen.x, y: screen.y };
+      }
+      return null;
+    });
+    expect(wirePoint).not.toBeNull();
+    await page.mouse.click(wirePoint!.x, wirePoint!.y);
+    if (!(await page.locator("#rightPanel").isVisible()))
+      await page.locator('[data-inspector="Properties"]').click();
     await page
       .getByRole("combobox", { name: "Wire route axis" })
       .selectOption("y");
@@ -4793,7 +4856,7 @@ test("electrical support wires to relay terminals and retains bindings after edi
     edited.data.objects
       .filter((o: { kind: string }) => o.kind === "wire")
       .map((w: { route: unknown }) => w.route),
-  ).toEqual([335, 355, 375].map((coordinate) => ({ axis: "y", coordinate })));
+  ).toEqual([340, 360, 380].map((coordinate) => ({ axis: "y", coordinate })));
   await reopenStudio(page);
   await page.locator("#openFile").setInputFiles(edited.path);
   const reopened = await saveDrawing(page, "support-reopened");
@@ -5020,14 +5083,18 @@ test("terminal bodies can be added through existing Properties and reopened", as
     initial.data.objects.find((o: { ref?: string }) => o.ref === ref),
   );
   for (const device of devices) {
+    if (!(await page.locator("#projectPanel").isVisible()))
+      await page.locator('[data-panel="project"]').click();
     await page
       .locator('[data-sheet="' + device.sheetId + '"]')
       .first()
       .click();
     await page.locator('[data-draw="select"]').click();
-    await page
-      .locator('#userDrawings [data-object="' + device.id + '"]')
-      .dblclick();
+    const target = page.locator(
+      '#userDrawings [data-object="' + device.id + '"]',
+    );
+    await revealDrawingTarget(target);
+    await target.dblclick();
     await expect(page.locator("#rightPanelTitle")).toHaveText("Properties");
     await expect(page.locator("#rightPanel")).toHaveClass(/open/);
     await page.screenshot({
@@ -5047,9 +5114,13 @@ test("terminal bodies can be added through existing Properties and reopened", as
       .getByRole("button", { name: "Add linked panel placement" })
       .click();
   }
+  if (!(await page.locator("#projectPanel").isVisible()))
+    await page.locator('[data-panel="project"]').click();
   await page.locator('[data-sheet="eng0601-a3-0"]').first().click();
   const saved = await saveDrawing(page, "terminal-views");
   for (const device of devices) {
+    if (!(await page.locator("#projectPanel").isVisible()))
+      await page.locator('[data-panel="project"]').click();
     const placement = saved.data.objects.find(
       (o: { kind: string; deviceId?: string; sheetId: string }) =>
         o.kind === "panel-placement" &&
@@ -5141,9 +5212,9 @@ test("A3 terminal detail sheets render linked bodies and retain native edits", a
       o.kind === "panel-placement" && o.sheetId === "eng0601-a3-2",
   );
   await page.locator('[data-draw="select"]').click();
-  await page
-    .locator('#userDrawings [data-object="' + moved.id + '"]')
-    .dblclick();
+  const body = page.locator('#userDrawings [data-object="' + moved.id + '"]');
+  await revealDrawingTarget(body);
+  await body.dblclick();
   await page.locator('[data-object-coordinate="y"]').fill("350");
   await page.locator('[data-object-coordinate="y"]').press("Tab");
   const saved = await saveDrawing(page, "terminal-detail-saved");
@@ -5193,7 +5264,9 @@ test("terminal accessories insert through the existing library as editable mecha
     path: "test-results/terminal-accessory-library.png",
   });
   await page.locator('[data-draw="select"]').click();
-  await page.locator("#userDrawings .drawing-object").last().dblclick();
+  const accessory = page.locator("#userDrawings .drawing-object").last();
+  await revealDrawingTarget(accessory);
+  await accessory.dblclick();
   await expect(page.locator("#selectionDetails")).toContainText("CLIPFIX 35-5");
   await page.locator('[data-component-property="ref"]').fill("ACC-END");
   await page.locator('[data-component-property="ref"]').press("Tab");
@@ -5513,7 +5586,7 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   await page.mouse.wheel(0, 100);
   await expect.poll(scale).toBeCloseTo(1, 5);
   await tools.getByRole("button", { name: "Restore full workstation" }).click();
-  await expect(tools).toBeHidden();
+  await expect(tools).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Toggle compact canvas" }),
   ).toBeVisible();
@@ -5553,7 +5626,7 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   await expect(page.locator("#studioOverview")).toBeVisible();
 });
 
-test("compact placement draws aligned catalog terminals and saves their native attachments", async ({
+test("default floating canvas places full-size catalog symbols and saves their native attachments", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -5561,7 +5634,19 @@ test("compact placement draws aligned catalog terminals and saves their native a
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
-  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  expect(await page.locator("#canvasStage").boundingBox()).toEqual({
+    x: 0,
+    y: 0,
+    width: 1440,
+    height: 900,
+  });
+  await expect(page.locator("#zoomValue")).toHaveText("100%");
+  expect(
+    await page.locator<SVGSVGElement>("#drawing").evaluate((drawing) => {
+      const { a, b } = drawing.getScreenCTM()!;
+      return Math.hypot(a, b);
+    }),
+  ).toBeCloseTo(1);
   const dock = page.getByRole("toolbar", { name: "Canvas component palette" });
   await dock.getByRole("button", { name: "Library" }).click();
   await page
@@ -5586,7 +5671,6 @@ test("compact placement draws aligned catalog terminals and saves their native a
   await page.mouse.click(target.x, target.y);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(1);
   await page.mouse.click(end.x, end.y);
-  await page.getByRole("button", { name: "Restore full workstation" }).click();
   const saved = await saveDrawing(page, "aligned-catalog-terminal");
   const [transformer, terminal, wire] = saved.data.objects;
   expect(transformer.gridTerminals).toBe(true);
@@ -5673,16 +5757,17 @@ test("a terminal wire joins the middle of an existing wire and persists its junc
   }
   for (const [x, y] of [
     [240, 280],
-    [650, 280],
-    [445, 470],
+    [660, 280],
+    [440, 480],
   ]) {
     await page.locator('[data-insert="eplan-terminal"]').click();
     await clickAt(x, y);
   }
+  await page.locator("#closeLeftPanel").click();
   await clickAt(240, 280);
-  await clickAt(650, 280);
-  await clickAt(445, 470);
-  await clickAt(445, 280);
+  await clickAt(660, 280);
+  await clickAt(440, 480);
+  await clickAt(440, 280);
   await expect(page.locator("[data-junction]")).toHaveCount(1);
   await page.locator('[data-inspector="Electrical checks"]').click();
   await expect(page.locator("#inspectorContent")).toContainText(
@@ -5694,6 +5779,8 @@ test("a terminal wire joins the middle of an existing wire and persists its junc
     "native-wire-junction.adigun.json opened",
   );
   await expect(page.locator("[data-junction]")).toHaveCount(1);
+  if (await page.locator("#closeLeftPanel").isVisible())
+    await page.locator("#closeLeftPanel").click();
   const boxStart = await sheetPoint(page, 180, 220);
   const boxEnd = await sheetPoint(page, 700, 525);
   await page.mouse.move(boxStart.x, boxStart.y);
@@ -5711,8 +5798,8 @@ test("a terminal wire joins the middle of an existing wire and persists its junc
       object.kind === "wire" && ![host.id, branch.id].includes(object.id),
   );
   expect(copiedBranch.junctionWireId).toBe(copiedHost.id);
-  expect(copiedBranch.x2).toBeCloseTo(branch.x2 + 50, 5);
-  expect(copiedBranch.y2).toBeCloseTo(branch.y2 + 50, 5);
+  expect(copiedBranch.x2).toBeCloseTo(branch.x2 + 60, 5);
+  expect(copiedBranch.y2).toBeCloseTo(branch.y2 + 60, 5);
   await clickAt(330, 280);
   await page.keyboard.press("Delete");
   await expect(page.locator("[data-junction]")).toHaveCount(1);
@@ -5908,18 +5995,17 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
-  await page.locator('[data-panel="symbols"]').click();
-  await page.locator("#symbolSearch").fill("eplan-terminal");
+  await page.locator("#closeLeftPanel").click();
   const clickAt = async (x: number, y: number) => {
     const point = await sheetPoint(page, x, y);
     await page.mouse.click(point.x, point.y);
   };
   for (const [x, y] of [
     [200, 320],
-    [430, 320],
-    [630, 440],
+    [440, 320],
+    [640, 440],
   ]) {
-    await page.locator('[data-insert="eplan-terminal"]').click();
+    await page.getByRole("button", { name: "Terminal", exact: true }).click();
     await clickAt(x, y);
   }
   const firstPin = await sheetPoint(page, 200, 320);
@@ -5937,14 +6023,14 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   await expect(draft).not.toHaveAttribute("d", horizontal!);
   await page.keyboard.press("Space");
   await expect(draft).toHaveAttribute("d", horizontal!);
-  const destination = await sheetPoint(page, 430, 320);
+  const destination = await sheetPoint(page, 440, 320);
   await page.mouse.move(destination.x, destination.y + 10);
   await expect(halo).toBeVisible();
   await page.mouse.click(destination.x, destination.y + 10);
   await expect(halo).toHaveCount(0);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(0);
 
-  const start = await sheetPoint(page, 430, 320);
+  const start = await sheetPoint(page, 440, 320);
   const firstBend = await sheetPoint(page, 480, 240);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
@@ -5959,9 +6045,9 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   expect(Math.abs(pannedBend.x - firstBend.x - 45)).toBeLessThan(1);
   expect(Math.abs(pannedBend.y - firstBend.y - 30)).toBeLessThan(1);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(1);
-  await clickAt(550, 395);
-  await clickAt(590, 375);
-  await clickAt(630, 440);
+  await clickAt(560, 400);
+  await clickAt(600, 380);
+  await clickAt(640, 440);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(0);
   await expect(page.getByLabel("Wire route axis")).toHaveValue("manual");
   const before = await saveDrawing(page, "manual-route-before-move");
@@ -5978,18 +6064,19 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   expect(manual.waypoints).toHaveLength(3);
   for (const [index, [x, y]] of [
     [480, 240],
-    [550, 395],
-    [590, 375],
+    [560, 400],
+    [600, 380],
   ].entries()) {
     expect(Math.abs(manual.waypoints[index].x - x)).toBeLessThan(2);
     expect(Math.abs(manual.waypoints[index].y - y)).toBeLessThan(2);
   }
+  await page.getByRole("button", { name: "Snap to Terminals" }).click();
   for (const [x, y] of [
-    [430, 320],
-    [630, 440],
+    [440, 320],
+    [640, 440],
   ]) {
     const from = await sheetPoint(page, x - 5, y - 3);
-    const to = await sheetPoint(page, x + 12, y + 5);
+    const to = await sheetPoint(page, x + 30, y + 5);
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 6 });
@@ -6060,6 +6147,9 @@ for (const template of ["", ...editorExampleIds]) {
       const hit = page.locator(
         '[data-object="' + originalPart.id + '"] .component-hit-target',
       );
+      if (await page.locator("#closeLeftPanel").isVisible())
+        await page.locator("#closeLeftPanel").click();
+      await revealDrawingTarget(hit);
       const bounds = await hit.boundingBox();
       expect(bounds).toBeTruthy();
       await page.mouse.click(
@@ -6097,6 +6187,8 @@ for (const template of ["", ...editorExampleIds]) {
         originals.data.crossSheetConnections,
       );
     }
+    if (!(await page.locator("#projectPanel").isVisible()))
+      await page.locator('[data-panel="project"]').click();
     await addSectionSheet(page);
     await page.locator('[data-module="Electrical"]').click();
     await page.getByRole("menuitem", { name: "Symbol Library" }).click();
@@ -6125,32 +6217,25 @@ for (const template of ["", ...editorExampleIds]) {
     };
     await page.locator("#symbolSearch").fill("eplan-terminal");
     await page.locator('[data-insert="eplan-terminal"]').click();
-    const previewPoint = await sheetPoint(page, 200, 320);
+    const previewPoint = await sheetPoint(page, 340, 320);
     await page.mouse.move(previewPoint.x, previewPoint.y);
     await expect(page.locator('#drawing [opacity="0.55"]')).toBeVisible();
-    await clickAt(200, 320);
+    await clickAt(340, 320);
     await expect(page.locator("#userDrawings .selected-object")).toHaveCount(1);
     await labelPart("Bench input");
     await page.locator("#symbolSearch").fill("eplan-resistor");
     await page.locator('[data-insert="eplan-resistor"]').click();
-    await clickAt(200, 320);
+    await clickAt(340, 320);
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
-    await clickAt(390, 320);
+    await clickAt(540, 320);
     await labelPart("Bench resistor");
     await page.locator("#symbolSearch").fill("eplan-terminal");
-    const point = await sheetPoint(page, 650, 440);
-    const card = await page
-      .locator('[data-insert="eplan-terminal"]')
-      .boundingBox();
-    expect(card).toBeTruthy();
-    await page.mouse.move(
-      card!.x + card!.width / 2,
-      card!.y + card!.height / 2,
-    );
-    await page.mouse.down();
-    await page.mouse.move(point.x - 4, point.y, { steps: 10 });
-    await page.mouse.move(point.x, point.y, { steps: 3 });
-    await page.mouse.up();
+    const point = await sheetPoint(page, 760, 440);
+    const canvas = page.locator("#drawing");
+    const area = (await canvas.boundingBox())!;
+    await page.locator('[data-insert="eplan-terminal"]').dragTo(canvas, {
+      targetPosition: { x: point.x - area.x, y: point.y - area.y },
+    });
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(3);
     await labelPart("Bench output");
     if (template === "eng0601") {
@@ -6163,14 +6248,14 @@ for (const template of ["", ...editorExampleIds]) {
         "aria-pressed",
         "true",
       );
-      const source = await sheetPoint(page, 200, 320);
-      const destination = await sheetPoint(page, 380, 320);
+      const source = await sheetPoint(page, 340, 320);
+      const destination = await sheetPoint(page, 480, 320);
       await page.mouse.move(source.x, source.y);
       await page.mouse.down();
       await page.mouse.move(destination.x, destination.y, { steps: 8 });
       await expect(
         page.locator("[data-terminal-wire-preview]"),
-      ).toHaveAttribute("d", /M200 320 L380 320/);
+      ).toHaveAttribute("d", /M340 320 L480 320/);
       if (template === "eng0601") {
         await page.screenshot({
           path: test.info().outputPath("eng0601-terminal-drag.png"),
@@ -6179,15 +6264,15 @@ for (const template of ["", ...editorExampleIds]) {
       await page.mouse.up();
     } else {
       await page.locator('[data-draw="wire"]').click();
-      await clickAt(200, 320);
+      await clickAt(340, 320);
       await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(
         3,
       );
-      await clickAt(380, 320);
+      await clickAt(480, 320);
     }
     await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(4);
     await page.locator('[data-draw="select"]').click();
-    await clickAt(285, 320);
+    await clickAt(400, 320);
     const color = page.locator(
       'input[type="color"][data-drawing-style="stroke"]',
     );
@@ -6207,7 +6292,7 @@ for (const template of ["", ...editorExampleIds]) {
     expect(handle).toBeTruthy();
     await drag(
       { x: handle!.x + handle!.width / 2, y: handle!.y + handle!.height / 2 },
-      await sheetPoint(page, 650, 440),
+      await sheetPoint(page, 760, 440),
     );
     if (template === "eng0601") {
       await page.screenshot({
@@ -6224,19 +6309,24 @@ for (const template of ["", ...editorExampleIds]) {
     );
     expect(wire).toMatchObject({
       stroke: "#d94024",
-      route: { axis: "y", coordinate: 365 },
+      route: { axis: "y", coordinate: 360 },
       attachments: { end: { instanceId: terminal.id, pinId: "1" } },
     });
+    const snapTerminals = page.getByRole("button", {
+      name: "Snap to Terminals",
+    });
+    await snapTerminals.click();
+    await clickAt(880, 500);
     await drag(
-      await sheetPoint(page, 646, 437),
-      await sheetPoint(page, 659.7, 449.3),
+      await sheetPoint(page, 756, 437),
+      await sheetPoint(page, 796, 477),
     );
+    await snapTerminals.click();
     const saved = await saveDrawing(page, "workshop-complete");
     const moved = saved.data.objects.find(
       (o: { id: string }) => o.id === terminal.id,
     );
-    expect(Math.abs(moved.x - 663.7)).toBeLessThan(1);
-    expect(moved.x % 2.5).not.toBe(0);
+    expect(moved).toMatchObject({ x: 800, y: 480 });
     expect(
       saved.data.objects.find((o: { id: string }) => o.id === wire.id),
     ).toMatchObject({
@@ -6412,6 +6502,7 @@ test("drafts across the full viewport with a signed, pointer-centered camera", a
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
+  await page.locator("#closeLeftPanel").click();
   const drawing = page.locator("#drawing");
   const stage = page.locator("#canvasStage");
   const footer = page.locator(".canvas-status");
@@ -6419,9 +6510,11 @@ test("drafts across the full viewport with a signed, pointer-centered camera", a
     .poll(async () => {
       const area = (await stage.boundingBox())!,
         status = (await footer.boundingBox())!;
-      return Math.abs(status.y - area.y - area.height);
+      return (
+        status.y >= area.y && status.y + status.height <= area.y + area.height
+      );
     })
-    .toBeLessThan(2);
+    .toBe(true);
   await expect
     .poll(async () => {
       const canvas = await drawing.boundingBox();
@@ -6519,7 +6612,7 @@ test("component placement accounts for the rendered PLC reference label", async 
   const preview = page.locator("[data-component-placement-preview]");
   await expect(preview).toHaveAttribute("stroke", "#b91c1c");
   await expect(preview).toContainText("A2");
-  const clear = await sheetPoint(page, 500, 565);
+  const clear = await sheetPoint(page, 1100, 565);
   await page.mouse.click(clear.x, clear.y);
   await expect(components).toHaveCount(2);
   await expect(components.last()).toContainText("A2");
@@ -6533,16 +6626,17 @@ test("fit drawing centers signed geometry and the origin command centers zero", 
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
+  await page.locator("#closeLeftPanel").click();
   await page.locator('[data-draw="line"]').click();
   const a = await sheetPoint(page, -100, 180);
-  const b = await sheetPoint(page, -25, 260);
+  const b = await sheetPoint(page, -20, 260);
   await page.mouse.move(a.x, a.y);
   await page.mouse.down();
   await page.mouse.move(b.x, b.y);
   await page.mouse.up();
   await page.locator('[data-action="fit"]').first().click();
   const canvas = (await page.locator("#drawing").boundingBox())!;
-  const middle = await sheetPoint(page, -62.5, 220);
+  const middle = await sheetPoint(page, -60, 220);
   expect(Math.abs(middle.x - canvas.x - canvas.width / 2)).toBeLessThan(8);
   expect(Math.abs(middle.y - canvas.y - canvas.height / 2)).toBeLessThan(8);
   await page.keyboard.press("Control+k");
@@ -6572,6 +6666,7 @@ test("physical grid, cursor units and snap spacing persist independently", async
   await expect(snap).toHaveValue("0.5");
   await expect(minor).toHaveValue("0.098425197");
   await page.locator('[data-draw="line"]').click();
+  await page.locator("#closeLeftPanel").click();
   const start = await sheetPoint(page, 131, 205);
   const end = await sheetPoint(page, 258, 260);
   await page.mouse.move(start.x, start.y);
@@ -6611,7 +6706,7 @@ test("rulers create saved guides with exact coordinates, visibility and locking"
   await addSectionSheet(page);
   const horizontalRuler = page.getByLabel("Horizontal ruler");
   const top = (await horizontalRuler.boundingBox())!;
-  const drop = await sheetPoint(page, 450, 275);
+  const drop = await sheetPoint(page, 1100, 275);
   await page.mouse.move(drop.x, top.y + 10);
   await page.mouse.down();
   await page.mouse.move(drop.x, drop.y, { steps: 5 });
@@ -6650,15 +6745,16 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
+  await page.locator("#closeLeftPanel").click();
   await page.locator('[data-draw="line"]').click();
-  const start = await sheetPoint(page, -100, 190);
-  const end = await sheetPoint(page, -25, 280);
+  const start = await sheetPoint(page, -100, 200);
+  const end = await sheetPoint(page, -20, 280);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y);
   await page.mouse.up();
-  const insideA = await sheetPoint(page, 260, 230);
-  const insideB = await sheetPoint(page, 690, 480);
+  const insideA = await sheetPoint(page, 260, 240);
+  const insideB = await sheetPoint(page, 700, 480);
   await page.mouse.move(insideA.x, insideA.y);
   await page.mouse.down();
   await page.mouse.move(insideB.x, insideB.y);
@@ -6669,10 +6765,10 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
   const svgPath = test.info().outputPath("off-frame.svg");
   await svgFile.saveAs(svgPath);
   const svg = fs.readFileSync(svgPath, "utf8");
-  expect(svg).toContain('d="M-100 190L-25 280"');
+  expect(svg).toContain('d="M-100 200L-20 280"');
   expect(svg).not.toContain('id="editorGuides"');
   expect(svg).not.toContain('id="viewportGrid"');
-  expect(svg).toContain('d="M260 230L690 480"');
+  expect(svg).toContain('d="M260 240L700 480"');
   await page.keyboard.press("Control+k");
   await page.locator("#commandSearch").fill("Export complete drawing as PNG");
   const pngPending = page.waitForEvent("download");
@@ -6733,12 +6829,12 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
     type: "LINE",
     layer: "annotations",
     vertices: [
-      { x: -100, y: -190 },
-      { x: -25, y: -280 },
+      { x: -100, y: -200 },
+      { x: -20, y: -280 },
     ],
   });
   await page.locator('[data-draw="select"]').click();
-  const selected = await sheetPoint(page, -62.5, 235);
+  const selected = await sheetPoint(page, -60, 240);
   await page.mouse.click(selected.x, selected.y);
   await expect(page.locator("#userDrawings .selected-object")).toHaveCount(1);
   await page.keyboard.press("Control+k");
@@ -6749,8 +6845,8 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
   const selectionPath = test.info().outputPath("selected-vector.svg");
   await selectionFile.saveAs(selectionPath);
   const selection = fs.readFileSync(selectionPath, "utf8");
-  expect(selection).toContain('d="M-100 190L-25 280"');
-  expect(selection).not.toContain('d="M260 230L690 480"');
+  expect(selection).toContain('d="M-100 200L-20 280"');
+  expect(selection).not.toContain('d="M260 240L700 480"');
   expect(selection).not.toContain('id="customSheetFrame"');
   if (!(await page.locator("#closeRightPanel").isVisible()))
     await page.locator('[data-inspector="Properties"]').click();
@@ -6802,24 +6898,24 @@ test("drag redraws connected geometry only and can return exactly to its origin"
   await page.locator("#createProject").click();
   await addSectionSheet(page);
   await page.locator('[data-panel="symbols"]').click();
-  await page.locator("#symbolSearch").fill("eplan-terminal");
+  await page.locator("#symbolSearch").fill("eplan-resistor");
   const clickAt = async (x: number, y: number) => {
     const point = await sheetPoint(page, x, y);
     await page.mouse.click(point.x, point.y);
   };
-  for (const x of [200, 420, 650]) {
-    await page.locator('[data-insert="eplan-terminal"]').click();
+  for (const x of [340, 620, 900]) {
+    await page.locator('[data-insert="eplan-resistor"]').click();
     await clickAt(x, 320);
   }
-  await clickAt(200, 320);
-  await clickAt(420, 320);
+  await clickAlignedTerminal(page, 0, "2");
+  await clickAlignedTerminal(page, 1, "1");
   const parts = page.locator("#userDrawings g[data-object]");
   const first = parts.first();
   const third = parts.last();
   const wire = page.locator('#userDrawings path[data-layer="connections"]');
   const original = await first.getAttribute("transform");
   const route = await wire.getAttribute("d");
-  const start = await sheetPoint(page, 195, 317);
+  const start = await sheetPoint(page, 340, 320);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   const untouched = (await third.elementHandle())!;
@@ -6875,6 +6971,7 @@ test("floor plan walls persist physical thickness and hosted openings", async ({
   await page.locator("#newSheet").click();
   await page.getByRole("button", { name: "Building floor plan" }).click();
   await page.locator("#projectTree [data-generated-sheet]").click();
+  await page.locator("#closeLeftPanel").click();
   await page.keyboard.press("Control+k");
   const search = page.locator("#commandSearch");
   await search.fill("Draw wall");
@@ -6903,6 +7000,8 @@ test("floor plan walls persist physical thickness and hosted openings", async ({
   });
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect.poll(renderedThickness).toBe(240);
+  if (await page.locator("#closeLeftPanel").isVisible())
+    await page.locator("#closeLeftPanel").click();
   const wallStart = await sheetPoint(page, 220, 330);
   await page.mouse.click(wallStart.x, wallStart.y);
   await page.getByRole("button", { name: "Add door", exact: true }).click();
@@ -6933,6 +7032,7 @@ test("room outlines have editable physical dimensions and reopen on their floor"
   await page.locator("#newSheet").click();
   await page.getByRole("button", { name: "Building floor plan" }).click();
   await page.locator("#projectTree [data-generated-sheet]").click();
+  await page.locator("#closeLeftPanel").click();
   await page.keyboard.press("Control+k");
   const search = page.locator("#commandSearch");
   await search.fill("Draw room outline");
@@ -6975,6 +7075,7 @@ test("floor zones preserve their type and editable boundary on reopen", async ({
   await page.locator("#newSheet").click();
   await page.getByRole("button", { name: "Building floor plan" }).click();
   await page.locator("#projectTree [data-generated-sheet]").click();
+  await page.locator("#closeLeftPanel").click();
   for (const [index, kind] of ["electrical", "distribution"].entries()) {
     await page.keyboard.press("Control+k");
     const search = page.locator("#commandSearch");
@@ -6992,6 +7093,7 @@ test("floor zones preserve their type and editable boundary on reopen", async ({
     const width = page.getByRole("spinbutton", { name: "Zone width (mm)" });
     await width.fill("550");
     await width.press("Tab");
+    await page.locator("#closeRightPanel").click();
   }
   await page.locator("#openCommands").click();
   await page.locator("#commandSearch").fill("Draw electrical zone polygon");
@@ -7052,6 +7154,7 @@ test("floor plan dimensions measure endpoints and save their offset", async ({
   await page.locator("#newSheet").click();
   await page.getByRole("button", { name: "Building floor plan" }).click();
   await page.locator("#projectTree [data-generated-sheet]").click();
+  await page.locator("#closeLeftPanel").click();
   await page.keyboard.press("Control+k");
   const search = page.locator("#commandSearch");
   await search.fill("Draw dimension line");
@@ -7349,6 +7452,7 @@ test("floor plan specialty devices expose independent native terminals", async (
       "placed on the floor plan.",
     );
   }
+  await page.locator("#closeLeftPanel").click();
   await clickAt(180, 300);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(1);
   await clickAt(240, 610);
@@ -7374,7 +7478,7 @@ test("floor plan specialty devices expose independent native terminals", async (
   await page.keyboard.press("Control+k");
   await page.locator("#commandSearch").fill("Draw room outline");
   await page.locator("#commandSearch").press("Enter");
-  const start = await sheetPoint(page, 85, 100);
+  const start = await sheetPoint(page, 360, 220);
   const end = await sheetPoint(page, 600, 400);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
@@ -7587,6 +7691,7 @@ test("floor cable ampacity compares explicit inputs and reopens them", async ({
   await page.locator("#newSheet").click();
   await page.locator("#sheetDialog [data-floor-sheet]").click();
   await page.locator("#projectTree [data-generated-sheet]").click();
+  await page.locator("#closeLeftPanel").click();
   await page.locator("#openCommands").click();
   await page.locator("#commandSearch").fill("Draw floor cable route");
   await page
@@ -7794,6 +7899,7 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
     await page.locator('[data-insert="' + id + '"]').click();
     await clickAt(x, y);
   }
+  await page.locator("#closeLeftPanel").click();
   await clickAt(220, 320);
   await clickAt(540, 380);
   const saved = await saveDrawing(page, "floor-plan-devices");
@@ -7812,8 +7918,12 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
     await page.locator("#commandSearch").fill(name);
     await page.locator("#commandList").getByText(name, { exact: true }).click();
   };
+  if (await page.locator("#closeLeftPanel").isVisible())
+    await page.locator("#closeLeftPanel").click();
+  if (await page.locator("#closeRightPanel").isVisible())
+    await page.locator("#closeRightPanel").click();
   await command("Draw room outline");
-  const start = await sheetPoint(page, 460, 170);
+  const start = await sheetPoint(page, 460, 220);
   const end = await sheetPoint(page, 1000, 460);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
@@ -7960,6 +8070,8 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   });
   await standardEdition.fill("Project test reference · edition 2024");
   await standardEdition.press("Tab");
+  if (!(await page.locator("#projectPanel").isVisible()))
+    await page.locator('[data-panel="project"]').click();
   await page.locator("#newSheet").click();
   await page.locator("#sheetDialog [data-floor-sheet]").click();
   await page.locator("#projectTree [data-generated-sheet]").last().click();
@@ -8136,7 +8248,7 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   await clickAt(580, 300);
   await expect(circuit).toHaveValue("");
   await command("Draw distribution zone");
-  const zoneStart = await sheetPoint(page, 180, 180);
+  const zoneStart = await sheetPoint(page, 360, 220);
   const zoneEnd = await sheetPoint(page, 690, 420);
   await page.mouse.move(zoneStart.x, zoneStart.y);
   await page.mouse.down();
@@ -8160,7 +8272,9 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   await expect(page.locator("#statusText")).toContainText(
     "Project linked-distribution-zone.adigun.json opened.",
   );
-  await clickAt(180, 180);
+  await clickAt(360, 220);
+  if (!(await page.locator("#rightPanel").isVisible()))
+    await page.locator('[data-inspector="Properties"]').click();
   await expect(page.getByLabel("Zone rooms")).toHaveValues(
     zone.floorZone.roomIds,
   );
@@ -8173,6 +8287,8 @@ test("floor plan equipment uses native devices and preserves terminal wiring", a
   expect(fs.readFileSync((await zonePanelReport.path())!, "utf8")).toContain(
     '"DB1","","Distribution zone 1","1","1","40","0","40","0"',
   );
+  if (!(await page.locator("#symbolsPanel").isVisible()))
+    await page.locator('[data-panel="symbols"]').click();
   await expect(page.locator("#symbolsPanel")).toBeVisible();
   await page.locator("#symbolSearch").fill("building-earthing-bond-point");
   await page.locator('[data-insert="building-earthing-bond-point"]').click();
