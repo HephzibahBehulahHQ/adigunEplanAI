@@ -234,8 +234,8 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await expect(tree).not.toContainText("Guest draft");
   await create("Account A draft");
   await page.locator('[data-draw="line"]').click();
-  const start = await sheetPoint(page, 200, 200),
-    end = await sheetPoint(page, 400, 300);
+  const start = await sheetPoint(page, 360, 240),
+    end = await sheetPoint(page, 560, 340);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
   await page.mouse.move(end.x, end.y);
@@ -1278,15 +1278,14 @@ test("junction and symbol transforms preserve electrical intent through save and
 test("drafting tools draw on-axis lines, dimensions and exact offsets", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 1680, height: 900 });
+  await page.setViewportSize({ width: 2400, height: 900 });
   await page.goto("/#studio");
   const upper = page.getByRole("toolbar", { name: "Drafting controls" });
-  const lower = page.getByRole("toolbar", {
-    name: "Drawing and electrical tools",
-  });
+  const lower = upper;
   await upper.getByRole("button", { name: "New project" }).click();
   await page.locator("#createProject").click();
-  await addSectionSheet(page);
+  await addSectionSheet(page, "A3");
+  await page.locator("#closeLeftPanel").click();
   await expect(
     upper.getByRole("button", { name: "Snap to Terminals" }),
   ).toHaveAttribute("aria-pressed", "true");
@@ -1379,7 +1378,7 @@ test("drafting tools draw on-axis lines, dimensions and exact offsets", async ({
   );
   await page.setViewportSize({ width: 660, height: 760 });
   const more = page.getByRole("button", {
-    name: "More tools in Drawing and electrical tools",
+    name: "More drawing tools",
   });
   await expect(more).toBeVisible();
   await more.click();
@@ -1399,7 +1398,7 @@ test("drafting tools draw on-axis lines, dimensions and exact offsets", async ({
     "Clipboard is empty.",
   );
   await expect(more).toBeFocused();
-  await page.setViewportSize({ width: 1900, height: 900 });
+  await page.setViewportSize({ width: 2400, height: 900 });
   await expect(more).toBeHidden();
   await expect(
     lower.getByRole("button", { name: "Paste drawing objects" }),
@@ -1633,6 +1632,18 @@ async function saveDrawing(page: Page, name: string, timeout = 5000) {
   return { path, data: JSON.parse(fs.readFileSync(path, "utf8")) };
 }
 
+async function clickAlignedTerminal(
+  page: Page,
+  deviceIndex: number,
+  pinId: string,
+) {
+  await page
+    .locator("#userDrawings [data-object]:has([data-aligned-terminal])")
+    .nth(deviceIndex)
+    .locator(`[data-aligned-terminal="${pinId}"]`)
+    .click();
+}
+
 async function addSectionSheet(page: Page, section = "A2") {
   await page.locator('[data-project-section="' + section + '"]').click();
   await page.locator("#newSheet").click();
@@ -1643,7 +1654,7 @@ async function addSectionSheet(page: Page, section = "A2") {
     .click();
 }
 
-test("the docked library keeps the project tree visible and the left sidebar can close", async ({
+test("the floating library keeps the project tree visible and closes without resizing the canvas", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -1680,7 +1691,7 @@ test("the docked library keeps the project tree visible and the left sidebar can
   await page.getByRole("button", { name: "Close left sidebar" }).click();
   await expect(page.locator("#sidepanel")).toBeHidden();
   const collapsed = (await page.locator(".editor").boundingBox())!.width;
-  expect(collapsed - before).toBeGreaterThan(200);
+  expect(collapsed).toBe(before);
   await page
     .getByRole("button", { name: "Symbol library", exact: true })
     .click();
@@ -2038,7 +2049,7 @@ test("existing insertion toolbar places verified PLC motor and earth terminal", 
     await button.click();
     await page
       .locator("#drawing")
-      .click({ position: { x: 200 + index * 160, y: 240 } });
+      .click({ position: { x: 300 + index * 340, y: 340 } });
   }
   const saved = await saveDrawing(page, "toolbar-parts");
   expect(
@@ -2551,8 +2562,9 @@ test("PFC200 places by exact code, exposes communications and wires its field su
       .locator("#userDrawings .drawing-object")
       .getByText("2 × RJ45", { exact: true }),
   ).toHaveCount(2);
-  await clickAt(484, 224);
-  await clickAt(566, 224);
+  const devices = page.locator("#userDrawings .drawing-object");
+  await devices.nth(0).locator('[data-aligned-terminal="clamp-6"]').click();
+  await devices.nth(1).locator('[data-aligned-terminal="clamp-2"]').click();
   const { data } = await saveDrawing(page, "pfc200-field-wiring");
   expect(data.objects).toContainEqual(
     expect.objectContaining({
@@ -2675,8 +2687,8 @@ test("WAGO matrix terminals wire the documented commoned and isolated levels", a
     await page.locator('[data-insert="wago-' + code + '"]').click();
     await clickAt(x, 300);
   }
-  await clickAt(472, 209);
-  await clickAt(628, 209);
+  await clickAlignedTerminal(page, 0, "clamp-l1-3");
+  await clickAlignedTerminal(page, 1, "clamp-l1-1");
   const saved = await saveDrawing(page, "wago-matrix-terminal");
   expect(saved.data.objects).toContainEqual(
     expect.objectContaining({
@@ -2828,8 +2840,8 @@ test("WAGO field cable assemblies preserve documented conductor and connector id
     await page.locator('[data-insert="' + id + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(492, 250);
-  await clickAt(608, 250);
+  await clickAlignedTerminal(page, 0, "end-b-3");
+  await clickAlignedTerminal(page, 1, "end-a-3");
   await clickAt(400, 250);
   await page.locator('[data-inspector="Properties"]').click();
   await expect(page.locator("#inspectorContent")).toContainText("M8 socket");
@@ -3156,15 +3168,15 @@ test("WAGO 2616 PCB terminals expose and wire the sixth solder point", async ({
   };
   for (const [code, x] of [
     ["2604-1102", 400],
-    ["2616-1102", 650],
+    ["2616-1102", 820],
   ] as const) {
     await page.locator("#symbolSearch").fill(code);
     await page.locator('[data-insert="wago-' + code + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(644, 295);
-  await clickAt(388, 205);
-  await clickAt(650, 250);
+  await clickAlignedTerminal(page, 1, "pad-1-6");
+  await clickAlignedTerminal(page, 0, "clamp-1");
+  await clickAt(820, 260);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB drill centers (mm)", { exact: true }).click();
   await expect(
@@ -3203,8 +3215,8 @@ test("WAGO 2086 SMD PCB terminals show land dimensions and retain a second pad a
     await page.locator('[data-insert="' + id + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(644, 295);
-  await clickAt(388, 205);
+  await clickAlignedTerminal(page, 1, "pad-1-2");
+  await clickAlignedTerminal(page, 0, "clamp-1");
   await clickAt(650, 250);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB pad centers (mm)", { exact: true }).click();
@@ -3243,8 +3255,8 @@ test("WAGO 713 connectors retain two rows with separate terminals and drill posi
     await page.locator('[data-insert="wago-' + code + '"]').click();
     await clickAt(x, 250);
   }
-  await clickAt(472, 268);
-  await clickAt(578, 268);
+  await clickAlignedTerminal(page, 0, "contact-3");
+  await clickAlignedTerminal(page, 1, "contact-4");
   await clickAt(400, 250);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB drill centers (mm)", { exact: true }).click();
@@ -5513,7 +5525,7 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   await page.mouse.wheel(0, 100);
   await expect.poll(scale).toBeCloseTo(1, 5);
   await tools.getByRole("button", { name: "Restore full workstation" }).click();
-  await expect(tools).toBeHidden();
+  await expect(tools).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Toggle compact canvas" }),
   ).toBeVisible();
@@ -5553,7 +5565,7 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   await expect(page.locator("#studioOverview")).toBeVisible();
 });
 
-test("compact placement draws aligned catalog terminals and saves their native attachments", async ({
+test("default floating canvas places full-size catalog symbols and saves their native attachments", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -5561,7 +5573,19 @@ test("compact placement draws aligned catalog terminals and saves their native a
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
-  await page.getByRole("button", { name: "Toggle compact canvas" }).click();
+  expect(await page.locator("#canvasStage").boundingBox()).toEqual({
+    x: 0,
+    y: 0,
+    width: 1440,
+    height: 900,
+  });
+  await expect(page.locator("#zoomValue")).toHaveText("100%");
+  expect(
+    await page.locator<SVGSVGElement>("#drawing").evaluate((drawing) => {
+      const { a, b } = drawing.getScreenCTM()!;
+      return Math.hypot(a, b);
+    }),
+  ).toBeCloseTo(1);
   const dock = page.getByRole("toolbar", { name: "Canvas component palette" });
   await dock.getByRole("button", { name: "Library" }).click();
   await page
@@ -5586,7 +5610,6 @@ test("compact placement draws aligned catalog terminals and saves their native a
   await page.mouse.click(target.x, target.y);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(1);
   await page.mouse.click(end.x, end.y);
-  await page.getByRole("button", { name: "Restore full workstation" }).click();
   const saved = await saveDrawing(page, "aligned-catalog-terminal");
   const [transformer, terminal, wire] = saved.data.objects;
   expect(transformer.gridTerminals).toBe(true);
@@ -5908,18 +5931,17 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
-  await page.locator('[data-panel="symbols"]').click();
-  await page.locator("#symbolSearch").fill("eplan-terminal");
+  await page.locator("#closeLeftPanel").click();
   const clickAt = async (x: number, y: number) => {
     const point = await sheetPoint(page, x, y);
     await page.mouse.click(point.x, point.y);
   };
   for (const [x, y] of [
     [200, 320],
-    [430, 320],
-    [630, 440],
+    [440, 320],
+    [640, 440],
   ]) {
-    await page.locator('[data-insert="eplan-terminal"]').click();
+    await page.getByRole("button", { name: "Terminal", exact: true }).click();
     await clickAt(x, y);
   }
   const firstPin = await sheetPoint(page, 200, 320);
@@ -5937,14 +5959,14 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   await expect(draft).not.toHaveAttribute("d", horizontal!);
   await page.keyboard.press("Space");
   await expect(draft).toHaveAttribute("d", horizontal!);
-  const destination = await sheetPoint(page, 430, 320);
+  const destination = await sheetPoint(page, 440, 320);
   await page.mouse.move(destination.x, destination.y + 10);
   await expect(halo).toBeVisible();
   await page.mouse.click(destination.x, destination.y + 10);
   await expect(halo).toHaveCount(0);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(0);
 
-  const start = await sheetPoint(page, 430, 320);
+  const start = await sheetPoint(page, 440, 320);
   const firstBend = await sheetPoint(page, 480, 240);
   await page.mouse.move(start.x, start.y);
   await page.mouse.down();
@@ -5959,9 +5981,9 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   expect(Math.abs(pannedBend.x - firstBend.x - 45)).toBeLessThan(1);
   expect(Math.abs(pannedBend.y - firstBend.y - 30)).toBeLessThan(1);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(1);
-  await clickAt(550, 395);
-  await clickAt(590, 375);
-  await clickAt(630, 440);
+  await clickAt(560, 400);
+  await clickAt(600, 380);
+  await clickAt(640, 440);
   await expect(page.locator("[data-wire-draft-preview]")).toHaveCount(0);
   await expect(page.getByLabel("Wire route axis")).toHaveValue("manual");
   const before = await saveDrawing(page, "manual-route-before-move");
@@ -5978,18 +6000,19 @@ test("terminal clicks auto-route and manual bends survive moving both connected 
   expect(manual.waypoints).toHaveLength(3);
   for (const [index, [x, y]] of [
     [480, 240],
-    [550, 395],
-    [590, 375],
+    [560, 400],
+    [600, 380],
   ].entries()) {
     expect(Math.abs(manual.waypoints[index].x - x)).toBeLessThan(2);
     expect(Math.abs(manual.waypoints[index].y - y)).toBeLessThan(2);
   }
+  await page.getByRole("button", { name: "Snap to Terminals" }).click();
   for (const [x, y] of [
-    [430, 320],
-    [630, 440],
+    [440, 320],
+    [640, 440],
   ]) {
     const from = await sheetPoint(page, x - 5, y - 3);
-    const to = await sheetPoint(page, x + 12, y + 5);
+    const to = await sheetPoint(page, x + 30, y + 5);
     await page.mouse.move(from.x, from.y);
     await page.mouse.down();
     await page.mouse.move(to.x, to.y, { steps: 6 });
@@ -6519,7 +6542,7 @@ test("component placement accounts for the rendered PLC reference label", async 
   const preview = page.locator("[data-component-placement-preview]");
   await expect(preview).toHaveAttribute("stroke", "#b91c1c");
   await expect(preview).toContainText("A2");
-  const clear = await sheetPoint(page, 500, 565);
+  const clear = await sheetPoint(page, 1100, 565);
   await page.mouse.click(clear.x, clear.y);
   await expect(components).toHaveCount(2);
   await expect(components.last()).toContainText("A2");
@@ -6572,6 +6595,7 @@ test("physical grid, cursor units and snap spacing persist independently", async
   await expect(snap).toHaveValue("0.5");
   await expect(minor).toHaveValue("0.098425197");
   await page.locator('[data-draw="line"]').click();
+  await page.locator("#closeLeftPanel").click();
   const start = await sheetPoint(page, 131, 205);
   const end = await sheetPoint(page, 258, 260);
   await page.mouse.move(start.x, start.y);
