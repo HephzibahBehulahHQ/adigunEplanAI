@@ -61,7 +61,7 @@ await build({
   },
   esbuild: { jsx: "automatic" },
 });
-const versionedAccountAsset = (asset) => {
+const versionedAsset = (asset) => {
   const digest = crypto
     .createHash("sha256")
     .update(fs.readFileSync(`${dist}/${asset}`))
@@ -69,15 +69,21 @@ const versionedAccountAsset = (asset) => {
     .slice(0, 16);
   return `./${asset}?v=${digest}`;
 };
+const floatingStudioStyles = "assets/floating-studio.css";
+fs.copyFileSync(
+  root + "apps/web/src/floating-studio.css",
+  dist + "/" + floatingStudioStyles,
+);
+html = html.replace(
+  "./src/floating-studio.css",
+  versionedAsset(floatingStudioStyles),
+);
 const overview = "assets/studio-overview.js";
 const overviewSource = fs.readFileSync(
   root + "apps/web/src/studioOverview.ts",
   "utf8",
 );
-const accountImport = versionedAccountAsset(accountScript).replace(
-  "./assets/",
-  "./",
-);
+const accountImport = versionedAsset(accountScript).replace("./assets/", "./");
 const packagedOverview = ts.transpileModule(overviewSource, {
   compilerOptions: {
     target: ts.ScriptTarget.ES2022,
@@ -93,10 +99,10 @@ fs.writeFileSync(
     JSON.stringify(accountImport),
   ),
 );
-html = html.replace("./src/studioOverview.ts", versionedAccountAsset(overview));
+html = html.replace("./src/studioOverview.ts", versionedAsset(overview));
 html = html.replace(
   "</head>",
-  `<link rel="stylesheet" href="${versionedAccountAsset(accountStyles)}" />\n</head>`,
+  `<link rel="stylesheet" href="${versionedAsset(accountStyles)}" />\n</head>`,
 );
 for (const asset of ["cad-engine.js", "eplan-symbols.js"]) {
   const digest = crypto
