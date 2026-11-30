@@ -5733,16 +5733,17 @@ test("a terminal wire joins the middle of an existing wire and persists its junc
   }
   for (const [x, y] of [
     [240, 280],
-    [650, 280],
-    [445, 470],
+    [660, 280],
+    [440, 480],
   ]) {
     await page.locator('[data-insert="eplan-terminal"]').click();
     await clickAt(x, y);
   }
+  await page.locator("#closeLeftPanel").click();
   await clickAt(240, 280);
-  await clickAt(650, 280);
-  await clickAt(445, 470);
-  await clickAt(445, 280);
+  await clickAt(660, 280);
+  await clickAt(440, 480);
+  await clickAt(440, 280);
   await expect(page.locator("[data-junction]")).toHaveCount(1);
   await page.locator('[data-inspector="Electrical checks"]').click();
   await expect(page.locator("#inspectorContent")).toContainText(
@@ -5754,6 +5755,8 @@ test("a terminal wire joins the middle of an existing wire and persists its junc
     "native-wire-junction.adigun.json opened",
   );
   await expect(page.locator("[data-junction]")).toHaveCount(1);
+  if (await page.locator("#closeLeftPanel").isVisible())
+    await page.locator("#closeLeftPanel").click();
   const boxStart = await sheetPoint(page, 180, 220);
   const boxEnd = await sheetPoint(page, 700, 525);
   await page.mouse.move(boxStart.x, boxStart.y);
@@ -5771,8 +5774,8 @@ test("a terminal wire joins the middle of an existing wire and persists its junc
       object.kind === "wire" && ![host.id, branch.id].includes(object.id),
   );
   expect(copiedBranch.junctionWireId).toBe(copiedHost.id);
-  expect(copiedBranch.x2).toBeCloseTo(branch.x2 + 50, 5);
-  expect(copiedBranch.y2).toBeCloseTo(branch.y2 + 50, 5);
+  expect(copiedBranch.x2).toBeCloseTo(branch.x2 + 60, 5);
+  expect(copiedBranch.y2).toBeCloseTo(branch.y2 + 60, 5);
   await clickAt(330, 280);
   await page.keyboard.press("Delete");
   await expect(page.locator("[data-junction]")).toHaveCount(1);
@@ -6941,6 +6944,7 @@ test("floor plan walls persist physical thickness and hosted openings", async ({
   await page.locator("#newSheet").click();
   await page.getByRole("button", { name: "Building floor plan" }).click();
   await page.locator("#projectTree [data-generated-sheet]").click();
+  await page.locator("#closeLeftPanel").click();
   await page.keyboard.press("Control+k");
   const search = page.locator("#commandSearch");
   await search.fill("Draw wall");
@@ -6969,6 +6973,8 @@ test("floor plan walls persist physical thickness and hosted openings", async ({
   });
   await page.locator("#openFile").setInputFiles(saved.path);
   await expect.poll(renderedThickness).toBe(240);
+  if (await page.locator("#closeLeftPanel").isVisible())
+    await page.locator("#closeLeftPanel").click();
   const wallStart = await sheetPoint(page, 220, 330);
   await page.mouse.click(wallStart.x, wallStart.y);
   await page.getByRole("button", { name: "Add door", exact: true }).click();
@@ -6999,6 +7005,7 @@ test("room outlines have editable physical dimensions and reopen on their floor"
   await page.locator("#newSheet").click();
   await page.getByRole("button", { name: "Building floor plan" }).click();
   await page.locator("#projectTree [data-generated-sheet]").click();
+  await page.locator("#closeLeftPanel").click();
   await page.keyboard.press("Control+k");
   const search = page.locator("#commandSearch");
   await search.fill("Draw room outline");
@@ -7041,6 +7048,7 @@ test("floor zones preserve their type and editable boundary on reopen", async ({
   await page.locator("#newSheet").click();
   await page.getByRole("button", { name: "Building floor plan" }).click();
   await page.locator("#projectTree [data-generated-sheet]").click();
+  await page.locator("#closeLeftPanel").click();
   for (const [index, kind] of ["electrical", "distribution"].entries()) {
     await page.keyboard.press("Control+k");
     const search = page.locator("#commandSearch");
@@ -7058,6 +7066,7 @@ test("floor zones preserve their type and editable boundary on reopen", async ({
     const width = page.getByRole("spinbutton", { name: "Zone width (mm)" });
     await width.fill("550");
     await width.press("Tab");
+    await page.locator("#closeRightPanel").click();
   }
   await page.locator("#openCommands").click();
   await page.locator("#commandSearch").fill("Draw electrical zone polygon");
@@ -7118,6 +7127,7 @@ test("floor plan dimensions measure endpoints and save their offset", async ({
   await page.locator("#newSheet").click();
   await page.getByRole("button", { name: "Building floor plan" }).click();
   await page.locator("#projectTree [data-generated-sheet]").click();
+  await page.locator("#closeLeftPanel").click();
   await page.keyboard.press("Control+k");
   const search = page.locator("#commandSearch");
   await search.fill("Draw dimension line");
