@@ -962,8 +962,16 @@ test("ENG-0601 opens authored paper documents without overlaps and roundtrips ed
   await page.screenshot({
     path: test.info().outputPath("eng0601-field-terminals.png"),
   });
-  const tabs = await page
-    .locator("#sheetTabs .document-tab[data-sheet]")
+  const tabStrip = page.locator("#sheetTabs");
+  await expect(tabStrip.locator(".document-tab[data-sheet]")).toHaveCount(8);
+  const picker = tabStrip.getByLabel("Open sheet list, 8 open");
+  await picker.click();
+  await expect(
+    tabStrip.getByRole("group", { name: "Open sheets" }).getByRole("button"),
+  ).toHaveCount(8);
+  await picker.click();
+  const tabs = await tabStrip
+    .locator(".document-tab[data-sheet]:visible")
     .evaluateAll((nodes) =>
       nodes.map((node) => {
         const title = node.querySelector(
@@ -984,7 +992,7 @@ test("ENG-0601 opens authored paper documents without overlaps and roundtrips ed
         };
       }),
     );
-  expect(tabs).toHaveLength(8);
+  expect(tabs).toHaveLength(1);
   for (const tab of tabs)
     expect(tab).toEqual({
       contained: true,
