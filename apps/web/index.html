@@ -276,6 +276,39 @@
 <script>(()=>{
   const $=(s,root=document)=>root.querySelector(s), $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
   const app=$('#app'), workspace=$('#workspace'), drawing=$('#drawing'), wrap=$('#drawingWrap'), stage=$('#canvasStage'), design=$('#sheetDesign'), userDrawings=$('#userDrawings'), toast=$('#toast'), status=$('#statusText');
+  const sheetStrip=$('#sheetTabs');
+  const sheetPicker=document.createElement('details');
+  sheetPicker.className='compact-sheet-picker';
+  sheetPicker.innerHTML='<summary aria-label="Open sheet list"></summary><div role="group" aria-label="Open sheets"></div>';
+  sheetStrip.append(sheetPicker);
+  const sheetSummary=sheetPicker.querySelector('summary');
+  const sheetChoices=sheetPicker.querySelector('div');
+  function refreshSheetPicker(){
+    const tabs=[...sheetStrip.querySelectorAll('.document-tab[data-sheet]:not([hidden])')];
+    sheetPicker.hidden=!tabs.length;
+    sheetSummary.textContent=tabs.length+(tabs.length===1?' sheet ▾':' sheets ▾');
+    sheetSummary.setAttribute('aria-label','Open sheet list, '+tabs.length+' open');
+    sheetChoices.replaceChildren(...tabs.map(tab=>{
+      const choice=document.createElement('button');
+      choice.type='button';
+      choice.textContent=tab.textContent.replace(/×\s*$/,'').trim();
+      if(tab.getAttribute('aria-selected')==='true')choice.setAttribute('aria-current','page');
+      choice.addEventListener('click',()=>{
+        tab.click();
+        sheetPicker.open=false;
+        sheetSummary.focus();
+      });
+      return choice;
+    }));
+  }
+  new MutationObserver(records=>{
+    if(records.some(record=>!sheetPicker.contains(record.target)))refreshSheetPicker();
+  }).observe(sheetStrip,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['aria-selected','hidden']});
+  sheetPicker.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){event.preventDefault();sheetPicker.open=false;sheetSummary.focus();}
+  });
+  document.addEventListener('pointerdown',event=>{if(!sheetPicker.contains(event.target))sheetPicker.open=false;});
+  refreshSheetPicker();
   const chromeMenu=app.querySelector('.studio-chrome-menu');
   const chromeInputs=[...chromeMenu.querySelectorAll('input[type="checkbox"]')];
   function syncStudioChrome(){
