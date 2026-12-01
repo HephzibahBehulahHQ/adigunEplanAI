@@ -349,3 +349,63 @@
     display: none;
   }
 }
+
+@media screen {
+  html[data-studio] #sheetTabs {
+    overflow: visible;
+    width: max-content;
+    max-width: calc(100vw - 36px);
+  }
+  html[data-studio] #sheetTabs:has(.compact-sheet-picker[open]) {
+    z-index: 8;
+  }
+  #sheetTabs > .document-tab[data-sheet]:not([aria-selected="true"]) {
+    display: none;
+  }
+  #sheetTabs > .document-tab[data-sheet] {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  #sheetTabs > .compact-sheet-picker {
+    position: relative;
+    flex: none;
+  }
+  .compact-sheet-picker[hidden] {
+    display: none;
+  }
+  .compact-sheet-picker summary {
+    list-style: none;
+    cursor: pointer;
+    white-space: nowrap;
+    padding: 5px 8px;
+  }
+  .compact-sheet-picker summary::-webkit-details-marker {
+    display: none;
+  }
+  .compact-sheet-picker > div {
+    position: absolute;
+    z-index: 20;
+    left: 0;
+    bottom: calc(100% + 6px);
+    display: grid;
+    min-width: 150px;
+    width: max-content;
+    max-width: min(320px, 74vw);
+    max-height: 45vh;
+    overflow: auto;
+    padding: 5px;
+    background: #0b192a;
+    border: 1px solid #2b465c;
+    border-radius: 8px;
+    box-shadow: 0 6px 16px #0007;
+  }
+  .compact-sheet-picker button {
+    text-align: left;
+    padding: 6px;
+    border-radius: 4px;
+  }
+  .compact-sheet-picker button[aria-current],
+  .compact-sheet-picker button:hover {
+    background: #173952;
+  }
+}
