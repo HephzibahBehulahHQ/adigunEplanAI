@@ -247,6 +247,23 @@
     <button type="button" id="dcSimulationRun" aria-label="Run DC simulation">Run</button>
     <button type="button" id="dcSimulationReset" aria-label="Reset DC simulation">Reset</button>
   </div>
+  <details class="studio-chrome-menu">
+    <summary>Canvas panels</summary>
+    <div>
+      <label><input type="checkbox" value="header" checked> Header</label>
+      <label><input type="checkbox" value="menus" checked> Menus</label>
+      <label><input type="checkbox" value="tools" checked> Toolbar</label>
+      <label><input type="checkbox" value="library" checked> Project and component panels</label>
+      <label><input type="checkbox" value="properties" checked> Inspector panels</label>
+      <label><input type="checkbox" value="sheets" checked> Sheet tabs</label>
+      <label><input type="checkbox" value="status" checked> Canvas indicators</label>
+      <label><input type="checkbox" value="utilities" checked> Canvas shortcuts</label>
+      <label><input type="checkbox" value="palette" checked> Component dock</label>
+      <label><input type="checkbox" value="simulation" checked> Simulation controls</label>
+      <button type="button" data-chrome-all="hide">Hide all</button>
+      <button type="button" data-chrome-all="restore">Restore all</button>
+    </div>
+  </details>
 </main>
 <div id="eplan-account-root"></div>
 <script type="module" src="./src/studioOverview.ts"></script>
@@ -259,6 +276,19 @@
 <script>(()=>{
   const $=(s,root=document)=>root.querySelector(s), $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
   const app=$('#app'), workspace=$('#workspace'), drawing=$('#drawing'), wrap=$('#drawingWrap'), stage=$('#canvasStage'), design=$('#sheetDesign'), userDrawings=$('#userDrawings'), toast=$('#toast'), status=$('#statusText');
+  const chromeMenu=app.querySelector('.studio-chrome-menu');
+  const chromeInputs=[...chromeMenu.querySelectorAll('input[type="checkbox"]')];
+  function syncStudioChrome(){
+    app.dataset.hiddenChrome=chromeInputs.filter(input=>!input.checked).map(input=>input.value).join(' ');
+  }
+  chromeMenu.addEventListener('change',syncStudioChrome);
+  chromeMenu.addEventListener('click',event=>{
+    const button=event.target.closest('[data-chrome-all]');
+    if(!button)return;
+    for(const input of chromeInputs)input.checked=button.dataset.chromeAll==='restore';
+    syncStudioChrome();
+    chromeMenu.open=false;
+  });
   const state={projectName:'',sections:null,activeSection:'A1',openSheetIds:[],sheet:null,zoom:100,theme:'dark',grid:true,snap:true,ortho:false,osnap:true,tool:'select',selected:null,selectedObjectIds:[],pendingComponentId:null,pendingMoveObjectId:null,objects:[],undo:[],redo:[],drawing:false,pan:null,strokeColor:'#164eac',fillColor:'#f8fafc',fillEnabled:false,layerVisibility:{connections:true,devices:true,annotations:true,architecture:true},view:{x:0,y:0,w:1200,h:760},sheets:[],sheetLabels:Object.create(null),crossSheetConnections:[],clipboardObject:null,sheetObjects:Object.create(null),sheetViews:Object.create(null)};
   let dirty=false,initializing=true;
   const blankWorkspace=structuredClone(state),ownerWorkspaces=new Map();

@@ -274,3 +274,78 @@
     pointer-events: none;
   }
 }
+
+@media screen {
+  html[data-studio] .studio-chrome-menu {
+    position: fixed;
+    right: 18px;
+    bottom: 86px;
+    z-index: 51;
+    border: 1px solid var(--studio-edge, #2b465c);
+    border-radius: 9px;
+    background: var(--studio-surface, #0b192a);
+    color: #e8f1ff;
+  }
+  .studio-chrome-menu > summary {
+    cursor: pointer;
+    list-style: none;
+    padding: 8px 11px;
+  }
+  .studio-chrome-menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .studio-chrome-menu > div {
+    position: absolute;
+    bottom: calc(100% + 6px);
+    right: 0;
+    display: grid;
+    gap: 5px;
+    width: max-content;
+    max-height: calc(100vh - 135px);
+    overflow: auto;
+    padding: 9px;
+    border: 1px solid var(--studio-edge, #2b465c);
+    border-radius: 8px;
+    background: var(--studio-surface, #0b192a);
+  }
+  .studio-chrome-menu label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+  .studio-chrome-menu button {
+    padding: 5px;
+    border: 1px solid var(--studio-edge, #2b465c);
+    border-radius: 5px;
+  }
+  html[data-studio] #app[data-hidden-chrome~="header"] .topbar > :not(.topnav),
+  html[data-studio] #app[data-hidden-chrome~="menus"] .topnav,
+  html[data-studio]
+    #app[data-hidden-chrome~="header"][data-hidden-chrome~="menus"]
+    > .topbar,
+  html[data-studio] #app[data-hidden-chrome~="tools"] > .toolbar,
+  html[data-studio]
+    #app[data-hidden-chrome~="library"]
+    #workspace
+    > :is(.rail.left, .sidepanel),
+  html[data-studio]
+    #app[data-hidden-chrome~="properties"]
+    :is(.rail.right, #rightPanel),
+  html[data-studio] #app[data-hidden-chrome~="sheets"] #sheetTabs,
+  html[data-studio] #app[data-hidden-chrome~="status"] > .canvas-status,
+  html[data-studio]
+    #app[data-hidden-chrome~="utilities"]
+    > .studio-canvas-hud[aria-label="Canvas shortcuts"],
+  html[data-studio] #app[data-hidden-chrome~="palette"] > .studio-part-dock,
+  html[data-studio]
+    #app[data-hidden-chrome~="simulation"]
+    > .studio-simulation {
+    display: none;
+  }
+}
+@media print {
+  .studio-chrome-menu {
+    display: none;
+  }
+}
