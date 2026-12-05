@@ -1,9 +1,14 @@
 name: CI
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -41,7 +46,7 @@ jobs:
           name: interface-evidence-${{ github.run_id }}
           path: test-results/**/*.png
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 1
       - name: Report unavailable interface evidence
         if: always() && steps.interface_evidence.outcome == 'failure'
         run: echo "::warning::GitHub could not store the interface screenshots. Check the artifact upload log."
