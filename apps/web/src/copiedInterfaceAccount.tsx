@@ -60,14 +60,18 @@ function WorkspaceAccount() {
     window.addEventListener("adigun-studio-bot-help", onHelp);
     return () => window.removeEventListener("adigun-studio-bot-help", onHelp);
   }, []);
-  const [studioStarted, setStudioStarted] = useState(() =>
-    document.documentElement.hasAttribute("data-studio"),
+  const [studioStarted, setStudioStarted] = useState(
+    () =>
+      document.documentElement.hasAttribute("data-studio") ||
+      location.hash === "#studio" ||
+      location.hash.startsWith("#studio/"),
   );
   useEffect(() => {
     const enterStudio = () => {
       if (location.hash === "#studio" || location.hash.startsWith("#studio/"))
         setStudioStarted(true);
     };
+    enterStudio();
     window.addEventListener("hashchange", enterStudio);
     return () => window.removeEventListener("hashchange", enterStudio);
   }, []);
