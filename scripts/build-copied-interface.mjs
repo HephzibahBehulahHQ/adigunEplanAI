@@ -9,8 +9,13 @@ const dist = `${root}apps/web/dist`;
 // This fixed build-output directory contains no source files.
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
+fs.mkdirSync(`${dist}/.well-known`, { recursive: true });
 for (const [source, target] of [
   ["apps/web/index.html", "index.html"],
+  [
+    "apps/web/public/.well-known/hb-product.json",
+    ".well-known/hb-product.json",
+  ],
   ["apps/web/public/cad-engine.js", "cad-engine.js"],
   ["apps/web/public/eplan-symbols.js", "eplan-symbols.js"],
   ["THIRD_PARTY_NOTICES.txt", "THIRD_PARTY_NOTICES.txt"],

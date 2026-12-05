@@ -25,6 +25,7 @@ if (files.length < 3 || files.length > 128)
 const allowed = (name) =>
   [
     "index.html",
+    ".well-known/hb-product.json",
     "cad-engine.js",
     "eplan-symbols.js",
     "THIRD_PARTY_NOTICES.txt",
@@ -45,7 +46,11 @@ for (const [name, expected] of files) {
   if (actual !== expected)
     throw new Error(`Runtime checksum mismatch: ${name}`);
 }
-if (!info.assets["index.html"] || !info.assets["THIRD_PARTY_NOTICES.txt"])
+if (
+  !info.assets["index.html"] ||
+  !info.assets["THIRD_PARTY_NOTICES.txt"] ||
+  !info.assets[".well-known/hb-product.json"]
+)
   throw new Error("Incomplete runtime manifest");
 const git = (...args) =>
   execFileSync("git", args, { cwd: root, encoding: "utf8" }).trim();

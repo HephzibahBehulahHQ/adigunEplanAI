@@ -33,7 +33,16 @@ for (const name of fs.readdirSync(builtAssets)) {
   fs.copyFileSync(source, path.join(runtimeAssets, name));
 }
 
-const assets = {};
+const metadataName = ".well-known/hb-product.json";
+const metadataSource = path.join(dist, metadataName);
+if (!fs.lstatSync(metadataSource).isFile())
+  throw new Error("Public metadata is missing");
+const metadata = JSON.parse(fs.readFileSync(metadataSource, "utf8"));
+if (metadata.version !== 1 || metadata.name !== "adigunEplanAI")
+  throw new Error("Invalid public product metadata");
+fs.mkdirSync(path.join(root, ".well-known"), { recursive: true });
+fs.copyFileSync(metadataSource, path.join(root, metadataName));
+const assets = { [metadataName]: hash(path.join(root, metadataName)) };
 fs.copyFileSync(
   path.join(dist, "eplan-symbols.js"),
   path.join(root, "eplan-symbols.js"),
