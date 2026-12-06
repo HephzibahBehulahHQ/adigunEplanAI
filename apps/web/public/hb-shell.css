@@ -1,0 +1,321 @@
+.hb-company-bar,
+.hb-company-footer {
+  box-sizing: border-box;
+  font:
+    13px system-ui,
+    sans-serif;
+  color: #eaf5ff;
+  background: #08121e;
+  border: 0;
+  border-bottom: 1px solid #284857;
+  width: 100%;
+  margin: 0;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  position: relative;
+  z-index: 60;
+  min-width: 0;
+  max-width: none;
+  flex: none;
+}
+.hb-company-bar a,
+.hb-company-footer a {
+  color: inherit;
+  text-decoration: none;
+}
+.hb-company-bar a:hover,
+.hb-company-footer a:hover {
+  color: #7ef4ea;
+}
+.hb-company-bar a:focus-visible,
+.hb-company-footer a:focus-visible {
+  outline: 2px solid #75f9e9;
+  outline-offset: 3px;
+}
+.hb-company-identity {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  flex: none;
+}
+.hb-company-identity img {
+  display: block;
+  width: 68px;
+  height: 40px;
+  object-fit: contain;
+}
+.hb-company-name {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  max-width: 90px;
+  line-height: 1.4;
+}
+.hb-company-bar .hb-brand-links,
+.hb-company-footer .hb-brand-links {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  flex: none;
+  background: none;
+  white-space: nowrap;
+}
+.hb-brand-link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  font-size: 12px;
+}
+.hb-brand-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+.hb-studio-link {
+  margin-left: auto;
+  border: 1px solid #439b9a;
+  border-radius: 8px;
+  padding: 9px 13px;
+  background: #102e38;
+  font-weight: 750;
+  white-space: nowrap;
+  flex: none;
+}
+.hb-company-footer {
+  padding: 10px 18px;
+  flex-wrap: wrap;
+  border-top: 1px solid #284857;
+  border-bottom: 0;
+  gap: 8px 18px;
+  font-size: 11px;
+}
+.hb-footer-identity {
+  font-weight: 750;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+.hb-company-footer .hb-brand-links {
+  gap: 7px;
+}
+.hb-company-footer .hb-brand-label {
+  font-size: 10px;
+}
+.hb-company-footer .hb-brand-icon {
+  font-size: 12px;
+}
+.hb-social-links {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.hb-social-link {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  min-height: 28px;
+}
+.hb-social-icon {
+  display: none;
+}
+body.hb-studio-mode:not([data-hb-direct]) {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-width: 0;
+}
+body.hb-studio-mode:not([data-hb-direct]) > #hb-company-header {
+  grid-row: 1;
+}
+body.hb-studio-mode:not([data-hb-direct]) > #app {
+  grid-row: 2;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+}
+body.hb-studio-mode:not([data-hb-direct]) > #hb-company-footer {
+  grid-row: 3;
+}
+body.hb-studio-mode .hb-company-footer {
+  padding-block: 3px;
+  gap: 3px 14px;
+}
+body.hb-studio-mode .hb-company-footer .hb-social-label {
+  display: none;
+}
+body.hb-studio-mode .hb-social-icon {
+  display: inline;
+}
+body.hb-studio-mode .hb-social-link {
+  width: 26px;
+  justify-content: center;
+}
+body[data-hb-direct].hb-studio-mode {
+  padding-top: calc(var(--hb-header-height, 60px) + 8px);
+  padding-bottom: calc(var(--hb-footer-height, 38px) + 8px);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+body[data-hb-direct] > #hb-company-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+}
+body[data-hb-direct] > #hb-company-footer {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 100;
+}
+body[data-hb-direct].floating-workspace > main {
+  top: var(--hb-header-height, 60px);
+  bottom: var(--hb-footer-height, 38px);
+}
+body[data-hb-direct].floating-workspace > #page-dock,
+body[data-hb-direct] #workspace-controls {
+  bottom: calc(var(--hb-footer-height, 38px) + 8px);
+}
+body[data-hb-direct] #bot-launcher {
+  bottom: calc(var(--hb-footer-height, 38px) + 62px);
+}
+@media (max-width: 1050px) {
+  .hb-company-name {
+    display: none;
+  }
+  .hb-company-bar .hb-brand-links {
+    gap: 9px;
+  }
+  .hb-social-label {
+    display: none;
+  }
+  .hb-social-icon {
+    display: inline;
+  }
+  .hb-social-link {
+    min-width: 25px;
+    justify-content: center;
+  }
+  .hb-company-footer .hb-brand-label {
+    display: none;
+  }
+  .hb-company-footer .hb-brand-icon {
+    font-size: 15px;
+  }
+}
+@media (max-width: 650px) {
+  .hb-company-bar {
+    padding: 7px 8px;
+    gap: 7px;
+  }
+  .hb-company-identity img {
+    width: 42px;
+    height: 32px;
+  }
+  .hb-company-bar .hb-brand-links {
+    gap: 1px;
+  }
+  .hb-company-bar .hb-brand-label {
+    display: none;
+  }
+  .hb-company-bar .hb-brand-link {
+    width: 27px;
+    min-height: 34px;
+    justify-content: center;
+  }
+  .hb-studio-link {
+    font-size: 10px;
+    padding: 8px 7px;
+  }
+  .hb-company-footer {
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+    gap: 4px 10px;
+  }
+  .hb-footer-identity {
+    font-size: 9px;
+  }
+  .hb-company-footer .hb-brand-links {
+    gap: 2px;
+    margin-left: auto;
+  }
+  .hb-company-footer .hb-brand-link {
+    min-height: 22px;
+    width: 22px;
+    justify-content: center;
+  }
+  .hb-social-links {
+    width: 100%;
+    justify-content: space-between;
+    margin: 0;
+    gap: 2px;
+  }
+  .hb-social-link {
+    min-height: 26px;
+  }
+  .hb-company-footer .hb-social-link {
+    width: 26px;
+  }
+  .hb-studio-mode .hb-company-footer {
+    padding-bottom: calc(3px + env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 350px) {
+  .hb-company-bar {
+    gap: 3px;
+  }
+  .hb-company-identity img {
+    width: 35px;
+  }
+  .hb-company-bar .hb-brand-link {
+    width: 25px;
+  }
+  .hb-studio-link {
+    font-size: 9px;
+    padding-inline: 5px;
+  }
+}
+
+.hb-product-eyebrow {
+  font:
+    700 11px ui-monospace,
+    monospace;
+  letter-spacing: 0.13em;
+  color: #9be5bd;
+}
+.hb-company-bar ~ #landing .landing-hero {
+  min-height: calc(100dvh - 60px);
+}
+
+html[data-studio] body.hb-studio-mode > #app {
+  height: 100% !important;
+  width: 100%;
+  min-height: 0;
+  min-width: 0;
+  grid-row: 2;
+}
+.hb-company-bar ~ #studioOverview .overview-hero {
+  padding-block: 56px;
+}
+html[data-studio] body.hb-studio-mode > #eplan-account-root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#eplan-account-root > * {
+  pointer-events: auto;
+}
+html[data-studio] body.hb-studio-mode .studio-chrome-menu {
+  bottom: calc(var(--hb-footer-height, 38px) + 69px);
+}

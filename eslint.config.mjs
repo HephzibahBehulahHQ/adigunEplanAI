@@ -22,7 +22,7 @@ export default [
     languageOptions: { globals: globals.node },
   },
   {
-    files: ["apps/web/src/**/*.{ts,tsx}"],
+    files: ["apps/web/src/**/*.{ts,tsx}", "apps/web/public/hb-shell.js"],
     languageOptions: { globals: globals.browser },
   },
 ];
