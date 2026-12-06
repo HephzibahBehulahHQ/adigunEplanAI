@@ -81,12 +81,28 @@
   footer.append(socials);
   document.body.prepend(header);
   document.body.append(footer);
+  let nativeResizeFrame;
+  function resizeNativeWorkspace() {
+    cancelAnimationFrame(nativeResizeFrame);
+    nativeResizeFrame = requestAnimationFrame(() => {
+      if (
+        document.body.classList.contains("hb-studio-mode") &&
+        document.getElementById("app")?.offsetWidth
+      )
+        window.dispatchEvent(new Event("resize"));
+    });
+  }
   function route() {
     const studio =
       document.body.dataset.hbDirect === "true" ||
       /^#studio(?:\/|$)/.test(location.hash);
     document.body.classList.toggle("hb-studio-mode", studio);
     enter.textContent = studio ? "← Product home" : "Open Studio →";
+    enter.setAttribute(
+      "aria-label",
+      studio ? "Return to product landing" : "Open AdigunEplanAI Studio",
+    );
+    resizeNativeWorkspace();
     enter.href = studio
       ? document.body.dataset.hbDirect === "true"
         ? new URL(".", root)
@@ -94,6 +110,7 @@
       : "#studio";
   }
   const observer = new ResizeObserver(() => {
+    resizeNativeWorkspace();
     document.documentElement.style.setProperty(
       "--hb-header-height",
       header.offsetHeight + "px",

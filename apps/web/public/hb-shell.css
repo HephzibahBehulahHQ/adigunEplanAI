@@ -316,6 +316,46 @@ html[data-studio] body.hb-studio-mode > #eplan-account-root {
 #eplan-account-root > * {
   pointer-events: auto;
 }
-html[data-studio] body.hb-studio-mode .studio-chrome-menu {
-  bottom: calc(var(--hb-footer-height, 38px) + 69px);
+body.hb-studio-mode
+  #app
+  > :is(.studio-canvas-hud, .canvas-status, .studio-chrome-menu) {
+  position: absolute !important;
+}
+
+@media (max-width: 640px) {
+  body.hb-studio-mode #app:has(#workspace.maximized) #backToOverview {
+    font-size: 0;
+    width: 44px;
+    min-height: 36px;
+    box-sizing: border-box;
+    text-align: center;
+  }
+  body.hb-studio-mode #app:has(#workspace.maximized) #backToOverview::before {
+    content: "←";
+    font-size: 20px;
+  }
+}
+body.hb-studio-mode #app:has(#workspace.maximized) #backToOverview {
+  top: calc(var(--hb-header-height, 60px) + 10px);
+}
+@media (max-width: 640px) {
+  body.hb-studio-mode #app:has(#workspace.maximized) > .canvas-status {
+    width: max-content;
+    max-width: 130px;
+    height: 26px;
+    gap: 3px;
+  }
+  body.hb-studio-mode
+    #app:has(#workspace.maximized)
+    > .canvas-status
+    #statusText {
+    max-width: 78px;
+    font-size: 10px;
+    padding: 3px 4px;
+  }
+}
+/* Native panel sections scroll within the reserved workarea instead of enforcing
+   desktop minimum row heights that clip the final project rows on short screens. */
+body.hb-studio-mode #workspace > .sidepanel {
+  grid-template-rows: minmax(0, 1.2fr) minmax(0, 0.8fr);
 }

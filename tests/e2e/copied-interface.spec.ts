@@ -491,12 +491,7 @@ test("Studio BOT moves and resizes without changing the canvas layout", async ({
   await page.setViewportSize({ width: 390, height: 700 });
   await expect
     .poll(() => bot.boundingBox())
-    .toEqual({
-      x: 0,
-      y: 0,
-      width: 390,
-      height: 700,
-    });
+    .toEqual(await page.locator("#app").boundingBox());
   await page.setViewportSize({ width: 1400, height: 900 });
   await expect.poll(() => bot.boundingBox()).toEqual(enlarged);
   await bot.getByRole("button", { name: "Close", exact: true }).click();
@@ -1653,6 +1648,75 @@ async function saveDrawing(page: Page, name: string, timeout = 5000) {
   return { path, data: JSON.parse(fs.readFileSync(path, "utf8")) };
 }
 
+async function panDrawingForPoints(
+  page: Page,
+  points: { x: number; y: number }[],
+) {
+  const plan = await page.locator("#drawing").evaluate((drawing, points) => {
+    const bounds = drawing.getBoundingClientRect();
+    const free = (point: { x: number; y: number }) =>
+      point.x > bounds.left + 8 &&
+      point.x < bounds.right - 8 &&
+      point.y > bounds.top + 8 &&
+      point.y < bounds.bottom - 8 &&
+      drawing.contains(document.elementFromPoint(point.x, point.y));
+    if (points.every(free)) return null;
+    const center = {
+      x: points.reduce((n, p) => n + p.x, 0) / points.length,
+      y: points.reduce((n, p) => n + p.y, 0) / points.length,
+    };
+    for (const y of [0.5, 0.65, 0.4, 0.75])
+      for (const x of [0.5, 0.65, 0.35, 0.75]) {
+        const delta = {
+          x: bounds.x + bounds.width * x - center.x,
+          y: bounds.y + bounds.height * y - center.y,
+        };
+        if (
+          !points.every((point) =>
+            free({ x: point.x + delta.x, y: point.y + delta.y }),
+          )
+        )
+          continue;
+        for (const ay of [0.4, 0.3, 0.6, 0.7])
+          for (const ax of [0.4, 0.3, 0.6, 0.7]) {
+            const anchor = {
+              x: bounds.x + bounds.width * ax,
+              y: bounds.y + bounds.height * ay,
+            };
+            if (
+              free(anchor) &&
+              free({ x: anchor.x + delta.x, y: anchor.y + delta.y })
+            )
+              return { anchor, delta };
+          }
+      }
+    throw new Error(
+      "No unobstructed native pan gesture could reveal this drawing target",
+    );
+  }, points);
+  if (!plan) return;
+  await page.mouse.move(plan.anchor.x, plan.anchor.y);
+  await page.mouse.down({ button: "middle" });
+  await page.mouse.move(
+    plan.anchor.x + plan.delta.x,
+    plan.anchor.y + plan.delta.y,
+    { steps: 8 },
+  );
+  await page.mouse.up({ button: "middle" });
+}
+
+async function revealSheetPoints(
+  page: Page,
+  points: { x: number; y: number }[],
+) {
+  await panDrawingForPoints(
+    page,
+    await Promise.all(
+      points.map((point) => sheetPoint(page, point.x, point.y)),
+    ),
+  );
+}
+
 async function revealDrawingTarget(target: Locator) {
   const panel = await target.evaluate((element) => {
     const bounds = element.getBoundingClientRect();
@@ -1665,6 +1729,10 @@ async function revealDrawingTarget(target: Locator) {
   const page = target.page();
   if (panel === "sidepanel") await page.locator("#closeLeftPanel").click();
   if (panel === "rightPanel") await page.locator("#closeRightPanel").click();
+  const bounds = (await target.boundingBox())!;
+  await panDrawingForPoints(page, [
+    { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 },
+  ]);
 }
 
 async function clickAlignedTerminal(
@@ -3220,6 +3288,7 @@ test("WAGO 2616 PCB terminals expose and wire the sixth solder point", async ({
   }
   await clickAlignedTerminal(page, 1, "pad-1-6");
   await clickAlignedTerminal(page, 0, "clamp-1");
+  await revealSheetPoints(page, [{ x: 820, y: 260 }]);
   await clickAt(820, 260);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB drill centers (mm)", { exact: true }).click();
@@ -3381,6 +3450,7 @@ test("WAGO MCS MAXI headers expose the third solder anchor and three drill rows"
   }
   await clickAlignedTerminal(page, 1, "solder-1-3");
   await clickAlignedTerminal(page, 0, "clamp-1");
+  await revealSheetPoints(page, [{ x: 820, y: 260 }]);
   await clickAt(820, 260);
   await page.locator('[data-inspector="Properties"]').click();
   await page.getByText("PCB drill centers (mm)", { exact: true }).click();
@@ -3763,8 +3833,13 @@ test("sidebar creates documents without opening, renames inline, reorders and cl
   await first.click();
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
   const target = page.locator('#projectTree [data-sheet="' + ids[4] + '"]');
+  await target.evaluate((element) =>
+    element.scrollIntoView({ block: "center" }),
+  );
   const box = await target.boundingBox();
-  await first.dragTo(target, { targetPosition: { x: 40, y: box!.height - 2 } });
+  await first.dragTo(target, {
+    targetPosition: { x: 40, y: box!.height * 0.65 },
+  });
   const moved = await saveDrawing(page, "reordered-sidebar");
   expect(moved.data.sheets.map((sheet: { id: string }) => sheet.id)).toEqual([
     ...ids.slice(1),
@@ -4037,6 +4112,7 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
     pinId: "a-1",
   });
   await page.locator('[data-draw="select"]').click();
+  await revealSheetPoints(page, [{ x: 680, y: 309 }]);
   const pick = await sheetPoint(page, 680, 309);
   await page.mouse.click(pick.x, pick.y);
   await page.locator('[data-inspector="Properties"]').click();
@@ -4061,6 +4137,9 @@ test("sourced LAPP motor and control cables expose only their real cores and kee
   await page
     .getByRole("combobox", { name: "Drawing rotation" })
     .selectOption("90");
+  await revealDrawingTarget(
+    page.getByRole("button", { name: "Rotate selected component 90°" }),
+  );
   await page
     .getByRole("button", { name: "Rotate selected component 90°" })
     .click();
@@ -5547,7 +5626,10 @@ test("compact canvas floats its HUD and native component palette over the viewpo
       return Math.hypot(a, b);
     });
   await expect.poll(scale).toBeCloseTo(1, 5);
-  expect(canvas.width * canvas.height).toBeGreaterThan(1440 * 900 * 0.9);
+  const studioBounds = (await page.locator("#app").boundingBox())!;
+  expect(canvas.width * canvas.height).toBeGreaterThan(
+    studioBounds.width * studioBounds.height * 0.9,
+  );
   const tools = page.getByRole("toolbar", { name: "Canvas shortcuts" });
   const dock = page.getByRole("toolbar", { name: "Canvas component palette" });
   const sim = page.getByRole("toolbar", { name: "DC simulation controls" });
@@ -5567,7 +5649,7 @@ test("compact canvas floats its HUD and native component palette over the viewpo
       ])
     ).reduce((area, box) => area + (box?.width ?? 0) * (box?.height ?? 0), 0);
   expect(canvas.width * canvas.height - (await overlayArea())).toBeGreaterThan(
-    1440 * 900 * 0.9,
+    studioBounds.width * studioBounds.height * 0.9,
   );
   await dock.getByRole("button", { name: "Resistor" }).click();
   const point = await sheetPoint(page, 450, 330);
@@ -5628,7 +5710,11 @@ test("compact canvas floats its HUD and native component palette over the viewpo
   const mobileCanvas = (await page.locator("#canvasStage").boundingBox())!;
   expect(
     mobileCanvas.width * mobileCanvas.height - (await overlayArea()),
-  ).toBeGreaterThan(390 * 720 * 0.9);
+  ).toBeGreaterThan(
+    (await page.locator("#app").boundingBox())!.width *
+      (await page.locator("#app").boundingBox())!.height *
+      0.9,
+  );
   await back.click();
   await expect(page).not.toHaveURL(/#studio/);
   await expect(page.locator("#studioOverview")).toBeVisible();
@@ -5642,12 +5728,9 @@ test("default floating canvas places full-size catalog symbols and saves their n
   await page.locator('[data-action="new"]').first().click();
   await page.locator("#createProject").click();
   await addSectionSheet(page);
-  expect(await page.locator("#canvasStage").boundingBox()).toEqual({
-    x: 0,
-    y: 0,
-    width: 1440,
-    height: 900,
-  });
+  expect(await page.locator("#canvasStage").boundingBox()).toEqual(
+    await page.locator("#app").boundingBox(),
+  );
   await expect(page.locator("#zoomValue")).toHaveText("100%");
   expect(
     await page.locator<SVGSVGElement>("#drawing").evaluate((drawing) => {
@@ -6636,6 +6719,10 @@ test("fit drawing centers signed geometry and the origin command centers zero", 
   await addSectionSheet(page);
   await page.locator("#closeLeftPanel").click();
   await page.locator('[data-draw="line"]').click();
+  await revealSheetPoints(page, [
+    { x: -100, y: 180 },
+    { x: -20, y: 260 },
+  ]);
   const a = await sheetPoint(page, -100, 180);
   const b = await sheetPoint(page, -20, 260);
   await page.mouse.move(a.x, a.y);
@@ -6755,6 +6842,10 @@ test("SVG and PNG keep off-frame geometry and PDF honors physical paper size", a
   await addSectionSheet(page);
   await page.locator("#closeLeftPanel").click();
   await page.locator('[data-draw="line"]').click();
+  await revealSheetPoints(page, [
+    { x: -100, y: 200 },
+    { x: -20, y: 280 },
+  ]);
   const start = await sheetPoint(page, -100, 200);
   const end = await sheetPoint(page, -20, 280);
   await page.mouse.move(start.x, start.y);

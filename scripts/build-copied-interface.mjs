@@ -109,8 +109,15 @@ fs.writeFileSync(
   ),
 );
 html = html.replace("./src/studioOverview.ts", versionedAsset(overview));
-for (const asset of ["assets/hb-shell.js", "assets/hb-shell.css"]) {
-  html = html.replace(`./${asset}`, versionedAsset(asset));
+for (const asset of [
+  "assets/hb-shell.js",
+  "assets/hb-shell.css",
+  "assets/hb-official.jpg",
+]) {
+  html = html.replace(
+    `./${asset.slice("assets/".length)}`,
+    versionedAsset(asset),
+  );
 }
 
 html = html.replace(
