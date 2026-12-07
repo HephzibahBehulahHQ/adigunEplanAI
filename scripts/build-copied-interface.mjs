@@ -10,8 +10,12 @@ const dist = `${root}apps/web/dist`;
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(dist, { recursive: true });
 fs.mkdirSync(`${dist}/.well-known`, { recursive: true });
+fs.mkdirSync(`${dist}/assets`, { recursive: true });
 for (const [source, target] of [
   ["apps/web/index.html", "index.html"],
+  ["apps/web/public/hb-shell.js", "assets/hb-shell.js"],
+  ["apps/web/public/hb-shell.css", "assets/hb-shell.css"],
+  ["apps/web/public/hb-official.jpg", "assets/hb-official.jpg"],
   [
     "apps/web/public/.well-known/hb-product.json",
     ".well-known/hb-product.json",
@@ -105,6 +109,17 @@ fs.writeFileSync(
   ),
 );
 html = html.replace("./src/studioOverview.ts", versionedAsset(overview));
+for (const asset of [
+  "assets/hb-shell.js",
+  "assets/hb-shell.css",
+  "assets/hb-official.jpg",
+]) {
+  html = html.replace(
+    `./${asset.slice("assets/".length)}`,
+    versionedAsset(asset),
+  );
+}
+
 html = html.replace(
   "</head>",
   `<link rel="stylesheet" href="${versionedAsset(accountStyles)}" />\n</head>`,
