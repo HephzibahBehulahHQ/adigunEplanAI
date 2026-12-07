@@ -359,3 +359,8 @@ body.hb-studio-mode #app:has(#workspace.maximized) #backToOverview {
 body.hb-studio-mode #workspace > .sidepanel {
   grid-template-rows: minmax(0, 1.2fr) minmax(0, 0.8fr);
 }
+
+body:not(.hb-studio-mode) > #hb-company-header.hb-company-bar {
+  position: sticky;
+  top: 0;
+}
