@@ -3833,13 +3833,31 @@ test("sidebar creates documents without opening, renames inline, reorders and cl
   await first.click();
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
   const target = page.locator('#projectTree [data-sheet="' + ids[4] + '"]');
+  // The shortened project tree cannot show both endpoints together. Start the
+  // native drag on the visible source, then scroll its real panel to the target.
+  await first.evaluate((element) =>
+    element.scrollIntoView({ block: "center" }),
+  );
+  const sourceBox = (await first.boundingBox())!;
+  await page.mouse.move(sourceBox.x + 40, sourceBox.y + sourceBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(sourceBox.x + 48, sourceBox.y + sourceBox.height / 2, {
+    steps: 3,
+  });
   await target.evaluate((element) =>
     element.scrollIntoView({ block: "center" }),
   );
-  const box = await target.boundingBox();
-  await first.dragTo(target, {
-    targetPosition: { x: 40, y: box!.height * 0.65 },
-  });
+  const targetBox = (await target.boundingBox())!;
+  await page.mouse.move(
+    targetBox.x + 40,
+    targetBox.y + targetBox.height * 0.65,
+    { steps: 8 },
+  );
+  await page.mouse.move(
+    targetBox.x + 41,
+    targetBox.y + targetBox.height * 0.65,
+  );
+  await page.mouse.up();
   const moved = await saveDrawing(page, "reordered-sidebar");
   expect(moved.data.sheets.map((sheet: { id: string }) => sheet.id)).toEqual([
     ...ids.slice(1),
@@ -7429,6 +7447,7 @@ test("floor plan imports scaled SVG and DXF as native geometry", async ({
   await expect(
     page.locator('#userDrawings [data-object="' + outline.id + '"]'),
   ).toHaveAttribute("d", / Z$/);
+  await revealSheetPoints(page, [{ x: 180, y: 80 }]);
   const outlinePoint = await sheetPoint(page, 180, 80);
   await page.mouse.click(outlinePoint.x, outlinePoint.y);
   const coordinate = page.locator(
