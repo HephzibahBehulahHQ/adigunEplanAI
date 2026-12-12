@@ -16,6 +16,7 @@ for (const [source, target] of [
   ["apps/web/public/hb-shell.js", "assets/hb-shell.js"],
   ["apps/web/public/hb-shell.css", "assets/hb-shell.css"],
   ["apps/web/public/hb-official.jpg", "assets/hb-official.jpg"],
+  ["apps/web/public/hb-native-studio.jpg", "assets/hb-native-studio.jpg"],
   [
     "apps/web/public/.well-known/hb-product.json",
     ".well-known/hb-product.json",
@@ -113,6 +114,7 @@ for (const asset of [
   "assets/hb-shell.js",
   "assets/hb-shell.css",
   "assets/hb-official.jpg",
+  "assets/hb-native-studio.jpg",
 ]) {
   html = html.replace(
     `./${asset.slice("assets/".length)}`,
