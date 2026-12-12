@@ -77,3 +77,40 @@ test("the public learning view keeps native examples and company destinations re
     }
   }
 });
+
+test("learning keyboard navigation preserves the mounted native project", async ({
+  page,
+}) => {
+  await page.goto("/#studio/indicator");
+  await expect(page.locator("#projectTemplate")).toHaveValue("indicator");
+  await page.locator("#createProject").click();
+  await page.locator("#projectTree [data-sheet]").first().click();
+  for (const control of await page.locator('[data-action="fit"]').all()) {
+    if (await control.isVisible()) {
+      await control.click();
+      break;
+    }
+  }
+  await page.locator("#collapseProject").click();
+  await page.locator("[data-object]:visible").first().click();
+  async function saveObjects() {
+    const pending = page.waitForEvent("download");
+    await page
+      .getByRole("button", { name: "Save project locally", exact: true })
+      .click();
+    const download = await pending;
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
+    return JSON.parse(Buffer.concat(chunks).toString()).objects;
+  }
+  const before = await saveObjects();
+  expect(before.length).toBeGreaterThan(0);
+  await page.locator(".hb-studio-link").click();
+  await page.locator('[data-overview-tab="drawing"]').focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator('[data-overview-tab="wiring"]')).toBeFocused();
+  await page.keyboard.press("Delete");
+  await page.locator(".hb-studio-link").click();
+  expect(await saveObjects()).toEqual(before);
+});

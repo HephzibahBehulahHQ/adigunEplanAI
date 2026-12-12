@@ -145,3 +145,14 @@ for (const tab of lessonTabs) {
     chooseLesson(lessonTabs[next].dataset.overviewTab!, true);
   });
 }
+
+// Public navigation must never trigger the mounted Studio's drawing shortcuts.
+for (const selector of [
+  "#studioOverview",
+  "#hb-company-header",
+  "#hb-company-footer",
+]) {
+  document.querySelector(selector)?.addEventListener("keydown", (event) => {
+    event.stopPropagation();
+  });
+}
