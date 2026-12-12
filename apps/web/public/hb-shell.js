@@ -173,124 +173,139 @@
     Website: "Webseite",
   };
   Object.assign(german, {
-  "File": "Datei",
-  "Edit": "Bearbeiten",
-  "View": "Ansicht",
-  "Insert": "Einfügen",
-  "Tools": "Werkzeuge",
-  "Projects": "Projekte",
-  "Help": "Hilfe",
-  "Save": "Speichern",
-  "Open": "Öffnen",
-  "New": "Neu",
-  "Settings": "Einstellungen",
-  "More tools": "Weitere Werkzeuge",
-  "Fit": "Einpassen",
-  "Select": "Auswählen",
-  "Interface language": "Sprache der Oberfläche",
-  "Language and appearance": "Sprache und Darstellung",
-  "Switch to light theme": "Helles Design einschalten",
-  "Switch to dark theme": "Dunkles Design einschalten"
-});
-  const dictionaries = { de: german, yo: {
-  "Close": "Pa á dé",
-  "Open Studio →": "Ṣí Studio →",
-  "← Product home": "← Ojú ìbẹ̀rẹ̀",
-  "Draw it. Wire it. Make it editable.": "Yà á. So okun rẹ̀. Tún un ṣe.",
-  "Build electrical schematics, cabinet layouts and building plans in a browser. Place real parts, connect terminals and take your drawings and schedules with you.": "Ṣẹ̀dá àwòrán iyíká iná, ètò àpótí ẹ̀rọ àti ètò ilé nínú aṣàwákiri. Gbé àwọn ẹ̀yà sípò, so àwọn ebute pọ̀, kí o sì gba àwòrán àti àtòjọ rẹ jáde.",
-  "Launch Studio": "Bẹ̀rẹ̀ Studio",
-  "Actual native Studio · editable indicator wiring project": "Studio gidi · iṣẹ́ ìsopọ̀ iná àmì tí o lè tún ṣe",
-  "Drawing": "Yíyà",
-  "Wiring": "Ìsopọ̀ okun",
-  "Examples": "Àpẹẹrẹ",
-  "Draw in model space": "Yà ní àyè àwòṣe",
-  "Use the grid, rulers and coordinates to place parts. Pan or zoom while you work, then turn on the print frame when you need a sheet.": "Lo àwọ̀n, òṣùwọ̀n àti ipò láti gbé àwọn ẹ̀yà sípò. Gbé àwòrán lọ tàbí sun un mọ́ra bí o ṣe ń ṣiṣẹ́; fi férémù ìtẹ̀wé hàn nígbà tí o bá nílò ewé.",
-  "Open a blank workspace →": "Ṣí àyè iṣẹ́ òfo →",
-  "Wires follow terminals": "Okun ń tẹ̀lé àwọn ebute",
-  "The editor stores the terminal at each end. Move or rotate a part and its wires follow. Electrical Checks shows open ends and unconnected terminals.": "Olóòtú ń tọ́jú ebute tó wà ní ìpẹ̀kun méjèèjì. Gbé tàbí yí ẹ̀yà kan; okun rẹ̀ yóò tẹ̀lé e. Àyẹ̀wò iná ń fi ìpẹ̀kun ṣíṣí àti ebute tí a kò so hàn.",
-  "Try the indicator preset →": "Gbìyànjú àpẹẹrẹ iná àmì →",
-  "Start with an editable example": "Bẹ̀rẹ̀ pẹ̀lú àpẹẹrẹ tí o lè tún ṣe",
-  "Open a project preset, select a part to edit it in Properties, and open More tools when space is tight. Save a local project file to keep your changes.": "Ṣí àpẹẹrẹ iṣẹ́, yan ẹ̀yà kan kí o tún un ṣe ní Properties. Ṣí More tools bí àyè bá kéré. Fi fáìlì iṣẹ́ pamọ́ sórí ẹ̀rọ rẹ láti tọ́jú àtúnṣe rẹ.",
-  "Explore the pump starter preset →": "Ṣàwárí àpẹẹrẹ ìbẹ̀rẹ̀ pọọmu →",
-  "← Back to Overview": "← Padà sí àkótán",
-  "Electrical": "Ìmọ̀ iná",
-  "Automation": "Ìṣàkóso aládàáṣiṣẹ́",
-  "Panel Design": "Àpẹrẹ àpótí ẹ̀rọ",
-  "EPLAN-Style": "Àṣà EPLAN",
-  "IEC / DIN / US Standards": "Ìlànà IEC / DIN / US",
-  "Commands": "Wá àṣẹ",
-  "Account": "Àkọọ́lẹ̀",
-  "About": "Nípa wa",
-  "Contact": "Kan sí wa",
-  "Website": "Ojúlé wẹ́ẹ̀bù",
-  "File": "Fáìlì",
-  "Edit": "Àtúnṣe",
-  "View": "Ìwò",
-  "Insert": "Fi kún un",
-  "Tools": "Irinṣẹ́",
-  "Projects": "Àwọn iṣẹ́",
-  "Help": "Ìrànlọ́wọ́",
-  "Save": "Fi pamọ́",
-  "Open": "Ṣí",
-  "New": "Tuntun",
-  "Settings": "Ètò",
-  "More tools": "Irinṣẹ́ míì",
-  "Fit": "Bá àyè mu",
-  "Select": "Yàn",
-  "Interface language": "Èdè ojú iṣẹ́",
-  "Language and appearance": "Èdè àti ìrísí",
-  "Switch to light theme": "Lo àwọ̀ ìmọ́lẹ̀",
-  "Switch to dark theme": "Lo àwọ̀ òkùnkùn"
-}, pcm: {
-  "Close": "Close am",
-  "Open Studio →": "Enter Studio →",
-  "← Product home": "← Product front page",
-  "Draw it. Wire it. Make it editable.": "Draw am. Connect wire. Change am as you need.",
-  "Build electrical schematics, cabinet layouts and building plans in a browser. Place real parts, connect terminals and take your drawings and schedules with you.": "Use your browser draw electrical circuits, cabinet layouts and building plans. Put real parts for place, join their terminals, then download your drawings and lists.",
-  "Launch Studio": "Enter Studio",
-  "Actual native Studio · editable indicator wiring project": "Real Studio · indicator wiring project wey you fit edit",
-  "Drawing": "Draw am",
-  "Wiring": "Connect wire",
-  "Examples": "Try examples",
-  "Draw in model space": "Draw inside model space",
-  "Use the grid, rulers and coordinates to place parts. Pan or zoom while you work, then turn on the print frame when you need a sheet.": "Use grid, ruler and coordinates put parts for place. Move the view or zoom as you work. Show print frame when you need sheet.",
-  "Open a blank workspace →": "Open empty workspace →",
-  "Wires follow terminals": "Wire dey follow terminal",
-  "The editor stores the terminal at each end. Move or rotate a part and its wires follow. Electrical Checks shows open ends and unconnected terminals.": "The editor dey remember terminal for both ends. Move or turn one part and the wire go follow am. Electrical Checks dey show open ends and terminals wey never connect.",
-  "Try the indicator preset →": "Try the indicator example →",
-  "Start with an editable example": "Start with example wey you fit change",
-  "Open a project preset, select a part to edit it in Properties, and open More tools when space is tight. Save a local project file to keep your changes.": "Open project example, choose one part and change am for Properties. Open More tools when space small. Save project file for your device so your changes go remain.",
-  "Explore the pump starter preset →": "Try the pump starter example →",
-  "← Back to Overview": "← Back to main view",
-  "Electrical": "Electrical work",
-  "Automation": "Automatic control",
-  "Panel Design": "Panel design",
-  "EPLAN-Style": "EPLAN style",
-  "IEC / DIN / US Standards": "IEC / DIN / US standards",
-  "Commands": "Find command",
-  "Account": "Your account",
-  "About": "About us",
-  "Contact": "Reach us",
-  "Website": "Our website",
-  "File": "Your file",
-  "Edit": "Change am",
-  "View": "See view",
-  "Insert": "Add am",
-  "Tools": "Work tools",
-  "Projects": "Your projects",
-  "Help": "Get help",
-  "Save": "Save am",
-  "Open": "Open am",
-  "New": "Start new",
-  "Settings": "Set am",
-  "More tools": "More work tools",
-  "Fit": "Fit for view",
-  "Select": "Choose am",
-  "Interface language": "Language for this page",
-  "Language and appearance": "Language and how e look",
-  "Switch to light theme": "Use light colour",
-  "Switch to dark theme": "Use dark colour"
-} };
+    File: "Datei",
+    Edit: "Bearbeiten",
+    View: "Ansicht",
+    Insert: "Einfügen",
+    Tools: "Werkzeuge",
+    Projects: "Projekte",
+    Help: "Hilfe",
+    Save: "Speichern",
+    Open: "Öffnen",
+    New: "Neu",
+    Settings: "Einstellungen",
+    "More tools": "Weitere Werkzeuge",
+    Fit: "Einpassen",
+    Select: "Auswählen",
+    "Interface language": "Sprache der Oberfläche",
+    "Language and appearance": "Sprache und Darstellung",
+    "Switch to light theme": "Helles Design einschalten",
+    "Switch to dark theme": "Dunkles Design einschalten",
+  });
+  const dictionaries = {
+    de: german,
+    yo: {
+      Close: "Pa á dé",
+      "Open Studio →": "Ṣí Studio →",
+      "← Product home": "← Ojú ìbẹ̀rẹ̀",
+      "Draw it. Wire it. Make it editable.": "Yà á. So okun rẹ̀. Tún un ṣe.",
+      "Build electrical schematics, cabinet layouts and building plans in a browser. Place real parts, connect terminals and take your drawings and schedules with you.":
+        "Ṣẹ̀dá àwòrán iyíká iná, ètò àpótí ẹ̀rọ àti ètò ilé nínú aṣàwákiri. Gbé àwọn ẹ̀yà sípò, so àwọn ebute pọ̀, kí o sì gba àwòrán àti àtòjọ rẹ jáde.",
+      "Launch Studio": "Bẹ̀rẹ̀ Studio",
+      "Actual native Studio · editable indicator wiring project":
+        "Studio gidi · iṣẹ́ ìsopọ̀ iná àmì tí o lè tún ṣe",
+      Drawing: "Yíyà",
+      Wiring: "Ìsopọ̀ okun",
+      Examples: "Àpẹẹrẹ",
+      "Draw in model space": "Yà ní àyè àwòṣe",
+      "Use the grid, rulers and coordinates to place parts. Pan or zoom while you work, then turn on the print frame when you need a sheet.":
+        "Lo àwọ̀n, òṣùwọ̀n àti ipò láti gbé àwọn ẹ̀yà sípò. Gbé àwòrán lọ tàbí sun un mọ́ra bí o ṣe ń ṣiṣẹ́; fi férémù ìtẹ̀wé hàn nígbà tí o bá nílò ewé.",
+      "Open a blank workspace →": "Ṣí àyè iṣẹ́ òfo →",
+      "Wires follow terminals": "Okun ń tẹ̀lé àwọn ebute",
+      "The editor stores the terminal at each end. Move or rotate a part and its wires follow. Electrical Checks shows open ends and unconnected terminals.":
+        "Olóòtú ń tọ́jú ebute tó wà ní ìpẹ̀kun méjèèjì. Gbé tàbí yí ẹ̀yà kan; okun rẹ̀ yóò tẹ̀lé e. Àyẹ̀wò iná ń fi ìpẹ̀kun ṣíṣí àti ebute tí a kò so hàn.",
+      "Try the indicator preset →": "Gbìyànjú àpẹẹrẹ iná àmì →",
+      "Start with an editable example": "Bẹ̀rẹ̀ pẹ̀lú àpẹẹrẹ tí o lè tún ṣe",
+      "Open a project preset, select a part to edit it in Properties, and open More tools when space is tight. Save a local project file to keep your changes.":
+        "Ṣí àpẹẹrẹ iṣẹ́, yan ẹ̀yà kan kí o tún un ṣe ní Properties. Ṣí More tools bí àyè bá kéré. Fi fáìlì iṣẹ́ pamọ́ sórí ẹ̀rọ rẹ láti tọ́jú àtúnṣe rẹ.",
+      "Explore the pump starter preset →": "Ṣàwárí àpẹẹrẹ ìbẹ̀rẹ̀ pọọmu →",
+      "← Back to Overview": "← Padà sí àkótán",
+      Electrical: "Ìmọ̀ iná",
+      Automation: "Ìṣàkóso aládàáṣiṣẹ́",
+      "Panel Design": "Àpẹrẹ àpótí ẹ̀rọ",
+      "EPLAN-Style": "Àṣà EPLAN",
+      "IEC / DIN / US Standards": "Ìlànà IEC / DIN / US",
+      Commands: "Wá àṣẹ",
+      Account: "Àkọọ́lẹ̀",
+      About: "Nípa wa",
+      Contact: "Kan sí wa",
+      Website: "Ojúlé wẹ́ẹ̀bù",
+      File: "Fáìlì",
+      Edit: "Àtúnṣe",
+      View: "Ìwò",
+      Insert: "Fi kún un",
+      Tools: "Irinṣẹ́",
+      Projects: "Àwọn iṣẹ́",
+      Help: "Ìrànlọ́wọ́",
+      Save: "Fi pamọ́",
+      Open: "Ṣí",
+      New: "Tuntun",
+      Settings: "Ètò",
+      "More tools": "Irinṣẹ́ míì",
+      Fit: "Bá àyè mu",
+      Select: "Yàn",
+      "Interface language": "Èdè ojú iṣẹ́",
+      "Language and appearance": "Èdè àti ìrísí",
+      "Switch to light theme": "Lo àwọ̀ ìmọ́lẹ̀",
+      "Switch to dark theme": "Lo àwọ̀ òkùnkùn",
+    },
+    pcm: {
+      Close: "Close am",
+      "Open Studio →": "Enter Studio →",
+      "← Product home": "← Product front page",
+      "Draw it. Wire it. Make it editable.":
+        "Draw am. Connect wire. Change am as you need.",
+      "Build electrical schematics, cabinet layouts and building plans in a browser. Place real parts, connect terminals and take your drawings and schedules with you.":
+        "Use your browser draw electrical circuits, cabinet layouts and building plans. Put real parts for place, join their terminals, then download your drawings and lists.",
+      "Launch Studio": "Enter Studio",
+      "Actual native Studio · editable indicator wiring project":
+        "Real Studio · indicator wiring project wey you fit edit",
+      Drawing: "Draw am",
+      Wiring: "Connect wire",
+      Examples: "Try examples",
+      "Draw in model space": "Draw inside model space",
+      "Use the grid, rulers and coordinates to place parts. Pan or zoom while you work, then turn on the print frame when you need a sheet.":
+        "Use grid, ruler and coordinates put parts for place. Move the view or zoom as you work. Show print frame when you need sheet.",
+      "Open a blank workspace →": "Open empty workspace →",
+      "Wires follow terminals": "Wire dey follow terminal",
+      "The editor stores the terminal at each end. Move or rotate a part and its wires follow. Electrical Checks shows open ends and unconnected terminals.":
+        "The editor dey remember terminal for both ends. Move or turn one part and the wire go follow am. Electrical Checks dey show open ends and terminals wey never connect.",
+      "Try the indicator preset →": "Try the indicator example →",
+      "Start with an editable example": "Start with example wey you fit change",
+      "Open a project preset, select a part to edit it in Properties, and open More tools when space is tight. Save a local project file to keep your changes.":
+        "Open project example, choose one part and change am for Properties. Open More tools when space small. Save project file for your device so your changes go remain.",
+      "Explore the pump starter preset →": "Try the pump starter example →",
+      "← Back to Overview": "← Back to main view",
+      Electrical: "Electrical work",
+      Automation: "Automatic control",
+      "Panel Design": "Panel design",
+      "EPLAN-Style": "EPLAN style",
+      "IEC / DIN / US Standards": "IEC / DIN / US standards",
+      Commands: "Find command",
+      Account: "Your account",
+      About: "About us",
+      Contact: "Reach us",
+      Website: "Our website",
+      File: "Your file",
+      Edit: "Change am",
+      View: "See view",
+      Insert: "Add am",
+      Tools: "Work tools",
+      Projects: "Your projects",
+      Help: "Get help",
+      Save: "Save am",
+      Open: "Open am",
+      New: "Start new",
+      Settings: "Set am",
+      "More tools": "More work tools",
+      Fit: "Fit for view",
+      Select: "Choose am",
+      "Interface language": "Language for this page",
+      "Language and appearance": "Language and how e look",
+      "Switch to light theme": "Use light colour",
+      "Switch to dark theme": "Use dark colour",
+    },
+  };
   const translate = (text) => dictionaries[currentLanguage]?.[text] ?? text;
   const originalText = new WeakMap();
   let currentLanguage = "en";
@@ -327,24 +342,38 @@
         originalText.set(node, original);
         const text = original.trim();
         if (Object.values(dictionaries).some((dictionary) => dictionary[text]))
-          node.textContent = original.replace(
-            text,
-            translate(text),
-          );
+          node.textContent = original.replace(text, translate(text));
       }
     }
     const isStudio = document.body.classList.contains("hb-studio-mode");
-    enter.textContent = translate(isStudio ? "← Product home" : "Open Studio →");
+    enter.textContent = translate(
+      isStudio ? "← Product home" : "Open Studio →",
+    );
     language.setAttribute("aria-label", translate("Interface language"));
-    theme.setAttribute("aria-label", translate(currentTheme === "dark" ? "Switch to light theme" : "Switch to dark theme"));
+    theme.setAttribute(
+      "aria-label",
+      translate(
+        currentTheme === "dark"
+          ? "Switch to light theme"
+          : "Switch to dark theme",
+      ),
+    );
     theme.title = theme.getAttribute("aria-label");
     preferencesOpener.textContent = currentLanguage.toUpperCase() + " ◐";
-    preferencesOpener.setAttribute("aria-label", translate("Language and appearance"));
-    preferencesDialog.setAttribute("aria-label", preferencesOpener.getAttribute("aria-label"));
+    preferencesOpener.setAttribute(
+      "aria-label",
+      translate("Language and appearance"),
+    );
+    preferencesDialog.setAttribute(
+      "aria-label",
+      preferencesOpener.getAttribute("aria-label"),
+    );
     preferencesClose.textContent = translate("Close");
   }
   const savedLanguage = readPreference("hb-eplan-language", "en");
-  currentLanguage = ["en", "de", "yo", "pcm"].includes(savedLanguage) ? savedLanguage : "en";
+  currentLanguage = ["en", "de", "yo", "pcm"].includes(savedLanguage)
+    ? savedLanguage
+    : "en";
   currentTheme =
     readPreference("hb-eplan-theme", "dark") === "light" ? "light" : "dark";
   language.value = currentLanguage;

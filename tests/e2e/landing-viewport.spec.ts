@@ -124,8 +124,17 @@ test("language, appearance and native account/search controls work across views"
   ]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    expect(await page.locator(".hb-language option").evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value))).toEqual(["en", "de", "yo", "pcm"]);
-    for (const [locale, drawing] of [["yo", "Yíyà"], ["pcm", "Draw am"]]) {
+    expect(
+      await page
+        .locator(".hb-language option")
+        .evaluateAll((options) =>
+          options.map((option) => (option as HTMLOptionElement).value),
+        ),
+    ).toEqual(["en", "de", "yo", "pcm"]);
+    for (const [locale, drawing] of [
+      ["yo", "Yíyà"],
+      ["pcm", "Draw am"],
+    ]) {
       await page.locator(".hb-language").selectOption(locale);
       await expect(page.locator("#overview-drawing-tab")).toHaveText(drawing);
       await page.reload();
@@ -157,7 +166,9 @@ test("language, appearance and native account/search controls work across views"
     await page.locator(".hb-language").selectOption("yo");
     await expect(page.locator("#eplan-account-button")).toHaveText("Àkọọ́lẹ̀");
     await page.locator(".hb-language").selectOption("pcm");
-    await expect(page.locator("#eplan-account-button")).toHaveText("Your account");
+    await expect(page.locator("#eplan-account-button")).toHaveText(
+      "Your account",
+    );
     await page.locator(".hb-language").selectOption("en");
     await expect(page.locator("#eplan-account-button")).toHaveText("Account");
     await page.locator(".hb-language").selectOption("de");
