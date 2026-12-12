@@ -114,3 +114,54 @@ test("learning keyboard navigation preserves the mounted native project", async 
   await page.locator(".hb-studio-link").click();
   expect(await saveObjects()).toEqual(before);
 });
+
+test("language, appearance and native account/search controls work across views", async ({
+  page,
+}) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.locator(".hb-language").selectOption("de");
+    await expect(page.locator("#overview-drawing-tab")).toHaveText("Zeichnen");
+    await page.locator(".hb-theme").click();
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-hb-theme",
+      "light",
+    );
+    await expect(page.locator("#studioOverview")).toHaveCSS(
+      "background-color",
+      "rgb(237, 245, 250)",
+    );
+    await page.reload();
+    await expect(page.locator(".hb-language")).toHaveValue("de");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-hb-theme",
+      "light",
+    );
+    await page.locator(".hb-studio-link").click();
+    await expect(page.locator("#app")).toHaveJSProperty("inert", false, {
+      timeout: 60000,
+    });
+    await page.locator("#eplan-account-button").click();
+    await expect(page.locator("dialog[open]")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.locator("#openCommands").click();
+    await page.locator("#commandSearch").fill("wire");
+    const results = page.locator("#commandList .command-item:visible");
+    await expect(results.first()).toBeVisible();
+    await expect(results.first()).toContainText(/wire/i);
+    await results.first().click();
+    await expect(page.locator("#commands")).not.toBeVisible();
+    await page.locator(".hb-studio-link").click();
+    await expect(page.locator(".hb-language")).toHaveValue("de");
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-hb-theme",
+      "light",
+    );
+    await page.locator(".hb-language").selectOption("en");
+    await page.locator(".hb-theme").click();
+  }
+});
