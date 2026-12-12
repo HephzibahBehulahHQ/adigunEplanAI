@@ -1,7 +1,6 @@
 const root = document.documentElement;
 const overview = document.querySelector<HTMLElement>("#studioOverview")!;
 const studio = document.querySelector<HTMLElement>("#app")!;
-const preview = document.querySelector<HTMLCanvasElement>("#studioPreview")!;
 const field = document.querySelector<HTMLCanvasElement>("#studioTelemetry")!;
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -9,7 +8,7 @@ let frame = 0;
 let studioRuntime: Promise<unknown> | undefined;
 let presetObserver: MutationObserver | undefined;
 
-function paint(canvas: HTMLCanvasElement, time: number, schematic: boolean) {
+function paint(canvas: HTMLCanvasElement, time: number) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (!width || !height) return;
@@ -37,44 +36,16 @@ function paint(canvas: HTMLCanvasElement, time: number, schematic: boolean) {
   }
   context.stroke();
 
-  if (!schematic) {
-    for (let i = 1; i <= 32; i++) {
-      const x = (i * 137 + time / (44 + i)) % width;
-      const y = (i * 107) % height;
-      context.fillStyle = i % 2 ? "#79faff55" : "#9d7bff77";
-      context.fillRect(x, y, 2, 2);
-    }
-    return;
+  for (let i = 1; i <= 32; i++) {
+    const x = (i * 137 + time / (44 + i)) % width;
+    const y = (i * 107) % height;
+    context.fillStyle = i % 2 ? "#79faff55" : "#9d7bff77";
+    context.fillRect(x, y, 2, 2);
   }
-
-  const left = width * 0.19,
-    right = width * 0.81,
-    y = height * 0.56;
-  context.strokeStyle = "#80f9ed";
-  context.lineWidth = 2;
-  context.beginPath();
-  context.moveTo(left, y);
-  context.lineTo(right, y);
-  context.stroke();
-  for (const [x, label] of [
-    [left, "X1 · 1"],
-    [right, "H1 · X1"],
-  ] as const) {
-    context.beginPath();
-    context.arc(x, y, 6, 0, 2 * Math.PI);
-    context.fillStyle = "#b4fff7";
-    context.fill();
-    context.font = "12px monospace";
-    context.textAlign = "center";
-    context.fillText(label, x, y - 18);
-  }
-  context.fillStyle = "#bda4ff";
-  context.fillRect(left + ((right - left) * (time % 2400)) / 2400, y - 3, 6, 6);
 }
 
 function animate(time: number) {
-  paint(field, time, false);
-  paint(preview, time, true);
+  paint(field, time);
   if (!reducedMotion.matches) frame = requestAnimationFrame(animate);
 }
 
@@ -143,3 +114,34 @@ document
   });
 window.addEventListener("hashchange", switchView);
 switchView();
+
+const lessonTabs = Array.from(
+  document.querySelectorAll<HTMLButtonElement>("[data-overview-tab]"),
+);
+function chooseLesson(key: string, focus = false) {
+  for (const tab of lessonTabs) {
+    const selected = tab.dataset.overviewTab === key;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    if (selected && focus) tab.focus();
+  }
+  for (const panel of document.querySelectorAll<HTMLElement>(
+    "[data-overview-panel]",
+  ))
+    panel.hidden = panel.dataset.overviewPanel !== key;
+}
+for (const tab of lessonTabs) {
+  tab.addEventListener("click", () => chooseLesson(tab.dataset.overviewTab!));
+  tab.addEventListener("keydown", (event) => {
+    const index = lessonTabs.indexOf(tab);
+    let next: number;
+    if (event.key === "ArrowRight") next = (index + 1) % lessonTabs.length;
+    else if (event.key === "ArrowLeft")
+      next = (index + lessonTabs.length - 1) % lessonTabs.length;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = lessonTabs.length - 1;
+    else return;
+    event.preventDefault();
+    chooseLesson(lessonTabs[next].dataset.overviewTab!, true);
+  });
+}

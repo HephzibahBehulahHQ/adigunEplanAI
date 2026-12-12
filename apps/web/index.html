@@ -155,13 +155,13 @@
   <div class="overview-wrap">
     <div class="overview-hero">
       <div><p class="hb-product-eyebrow">ADIGUNEPLANAI · HB ELEKTRONIKER</p><h1>Draw it. Wire it. Make it editable.</h1><p>Build electrical schematics, cabinet layouts and building plans in a browser. Place real parts, connect terminals and take your drawings and schedules with you.</p><a class="overview-pill" href="#studio">Launch Studio <span aria-hidden="true">→</span></a></div>
-      <div class="overview-preview"><canvas id="studioPreview" aria-label="Animated preview of an electrical connection"></canvas><span>Terminal routing preview</span></div>
+      <div class="overview-preview"><img id="studioPreview" src="./hb-native-studio.jpg" width="1600" height="1000" alt="The actual native AdigunEplanAI Studio with an editable indicator wiring project"><span>Actual native Studio · editable indicator wiring project</span></div>
     </div>
-    <div class="overview-cards">
-      <article class="overview-card"><h2>Draw in model space</h2><p>Use the grid, rulers and coordinates to place parts. Pan or zoom while you work, then turn on the print frame when you need a sheet.</p><a href="#studio">Open a blank workspace →</a></article>
-      <article class="overview-card"><h2>Wires follow terminals</h2><p>The editor stores the terminal at each end. Move or rotate a part and its wires follow. Electrical Checks shows open ends and unconnected terminals.</p><a href="#studio/indicator">Try the indicator preset →</a></article>
-      <article class="overview-card"><h2>Start with an editable example</h2><p>Open a project preset, select a part to edit it in Properties, and open More tools when space is tight. Save a local project file to keep your changes.</p><a href="#studio/eng0601">Explore the pump starter preset →</a></article>
-    </div>
+    <div class="overview-lessons"><div class="overview-lesson-tabs" role="tablist" aria-label="Explore engineering workflows"><button id="overview-drawing-tab" role="tab" aria-controls="overview-drawing" aria-selected="true" data-overview-tab="drawing">Drawing</button><button id="overview-wiring-tab" role="tab" aria-controls="overview-wiring" aria-selected="false" tabindex="-1" data-overview-tab="wiring">Wiring</button><button id="overview-examples-tab" role="tab" aria-controls="overview-examples" aria-selected="false" tabindex="-1" data-overview-tab="examples">Examples</button></div><div class="overview-cards">
+      <article class="overview-card" id="overview-drawing" role="tabpanel" aria-labelledby="overview-drawing-tab" data-overview-panel="drawing"><h2>Draw in model space</h2><p>Use the grid, rulers and coordinates to place parts. Pan or zoom while you work, then turn on the print frame when you need a sheet.</p><a href="#studio">Open a blank workspace →</a></article>
+      <article class="overview-card" id="overview-wiring" role="tabpanel" aria-labelledby="overview-wiring-tab" data-overview-panel="wiring" hidden><h2>Wires follow terminals</h2><p>The editor stores the terminal at each end. Move or rotate a part and its wires follow. Electrical Checks shows open ends and unconnected terminals.</p><a href="#studio/indicator">Try the indicator preset →</a></article>
+      <article class="overview-card" id="overview-examples" role="tabpanel" aria-labelledby="overview-examples-tab" data-overview-panel="examples" hidden><h2>Start with an editable example</h2><p>Open a project preset, select a part to edit it in Properties, and open More tools when space is tight. Save a local project file to keep your changes.</p><a href="#studio/eng0601">Explore the pump starter preset →</a></article>
+    </div></div>
   </div>
 </section>
 <main class="app" id="app" aria-label="AdigunEplanAI workspace" inert>

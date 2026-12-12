@@ -364,3 +364,270 @@ body:not(.hb-studio-mode) > #hb-company-header.hb-company-bar {
   position: sticky;
   top: 0;
 }
+
+/* Public learning view: separate header/content/footer rows, with native Studio unchanged. */
+html:not([data-studio]) {
+  height: 100dvh;
+  overflow: hidden;
+}
+html:not([data-studio]) body:not(.hb-studio-mode) {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+body:not(.hb-studio-mode) > #hb-company-header {
+  position: relative !important;
+  grid-row: 1;
+}
+body:not(.hb-studio-mode) > #studioOverview {
+  grid-row: 2;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+body:not(.hb-studio-mode) > #hb-company-footer {
+  position: relative;
+  grid-row: 3;
+  min-width: 0;
+}
+#studioOverview .overview-wrap {
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 18px clamp(16px, 4vw, 48px);
+  box-sizing: border-box;
+}
+#studioOverview .overview-hero {
+  min-height: 0;
+  padding: 0;
+  gap: 30px;
+}
+#studioOverview .overview-hero h1 {
+  font-size: clamp(28px, 4vw, 52px);
+}
+#studioOverview .overview-hero p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin: 14px 0;
+}
+#studioOverview .overview-preview {
+  min-height: 0;
+  height: 100%;
+  max-height: 430px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  overflow: hidden;
+  padding: 12px;
+}
+#studioOverview .overview-preview img {
+  display: block;
+  width: 100%;
+  height: 0;
+  min-height: 0;
+  flex: 1;
+  object-fit: contain;
+  background: #08121f;
+}
+#studioOverview .overview-preview > span {
+  font-size: 11px;
+}
+.overview-lessons {
+  min-width: 0;
+  min-height: 0;
+}
+.overview-lesson-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.overview-lesson-tabs button {
+  font:
+    600 12px system-ui,
+    sans-serif;
+  min-height: 36px;
+  border: 1px solid #405470;
+  border-radius: 8px;
+  background: #142236;
+  color: #eaf6ff;
+  cursor: pointer;
+}
+.overview-lesson-tabs button[aria-selected="true"] {
+  border-color: #79faff;
+  color: #a5faff;
+  background: #18384b;
+}
+#studioOverview .overview-cards {
+  display: block;
+  padding: 0;
+}
+#studioOverview .overview-card {
+  padding: 14px 18px;
+}
+#studioOverview .overview-card[hidden] {
+  display: none;
+}
+#studioOverview .overview-card h2 {
+  font-size: 16px;
+}
+#studioOverview .overview-card p {
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 8px 0;
+}
+#studioOverview .overview-card a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 12px;
+}
+@media (max-width: 760px) {
+  #studioOverview .overview-wrap {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+  #studioOverview .overview-hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 12px;
+  }
+  #studioOverview .overview-hero h1 {
+    font-size: 30px;
+    line-height: 1.03;
+  }
+  #studioOverview .overview-hero p {
+    font-size: 12px;
+    line-height: 1.45;
+    margin: 8px 0;
+  }
+  #studioOverview .hb-product-eyebrow {
+    font-size: 9px;
+  }
+  #studioOverview .overview-pill {
+    font-size: 12px;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 8px 13px;
+  }
+  #studioOverview .overview-preview {
+    padding: 7px;
+    max-height: none;
+  }
+  #studioOverview .overview-preview > span {
+    font-size: 9px;
+  }
+  .overview-lesson-tabs button {
+    min-height: 32px;
+    font-size: 11px;
+  }
+  #studioOverview .overview-card {
+    padding: 10px 12px;
+  }
+  #studioOverview .overview-card h2 {
+    font-size: 14px;
+  }
+  #studioOverview .overview-card p {
+    font-size: 11px;
+    line-height: 1.4;
+    margin: 6px 0;
+  }
+  #studioOverview .overview-card a {
+    font-size: 11px;
+    min-height: 28px;
+  }
+}
+@media (max-width: 760px) and (max-height: 680px) {
+  #studioOverview .overview-hero > div > p:not(.hb-product-eyebrow) {
+    display: none;
+  }
+  #studioOverview .overview-hero h1 {
+    font-size: 26px;
+  }
+  #studioOverview .overview-preview > span {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  #studioOverview .overview-wrap {
+    padding: 6px 14px;
+    gap: 7px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+  #studioOverview .overview-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
+  }
+  #studioOverview .overview-hero h1 {
+    font-size: 28px;
+  }
+  #studioOverview .overview-hero p,
+  #studioOverview .overview-preview > span {
+    display: none;
+  }
+  #studioOverview .overview-pill {
+    font-size: 11px;
+    padding: 6px 12px;
+    min-height: 30px;
+  }
+  #studioOverview .overview-preview {
+    padding: 6px;
+  }
+  .overview-lessons {
+    display: none;
+  }
+}
+
+@media (max-height: 500px) {
+  #studioOverview .overview-wrap {
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  #studioOverview .overview-hero h1 {
+    font-size: 24px;
+  }
+  .overview-lessons {
+    display: block;
+  }
+  .overview-lesson-tabs {
+    margin-bottom: 4px;
+  }
+  .overview-lesson-tabs button {
+    min-height: 28px;
+    font-size: 10px;
+  }
+  #studioOverview .overview-card {
+    padding: 7px 10px;
+  }
+  #studioOverview .overview-card h2 {
+    font-size: 13px;
+  }
+  #studioOverview .overview-card p {
+    display: none;
+  }
+  #studioOverview .overview-card a {
+    min-height: 26px;
+    font-size: 11px;
+  }
+}
+html:not([data-studio]) body:not(.hb-studio-mode) {
+  min-width: 0;
+  width: 100%;
+}
+.hb-company-bar ~ #studioOverview .overview-hero {
+  padding-block: 0;
+}
+.overview-lesson-tabs button:focus-visible,
+#studioOverview a:focus-visible {
+  outline: 2px solid #79faff;
+  outline-offset: 3px;
+}
