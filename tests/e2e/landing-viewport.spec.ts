@@ -145,6 +145,17 @@ test("language, appearance and native account/search controls work across views"
     await expect(page.locator("#app")).toHaveJSProperty("inert", false, {
       timeout: 60000,
     });
+    if (width <= 650) await page.locator(".hb-preferences-opener").click();
+    await page.locator(".hb-language").selectOption("en");
+    await expect(page.locator("#eplan-account-button")).toHaveText("Account");
+    await page.locator(".hb-language").selectOption("de");
+    await page.locator(".hb-theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-hb-theme", "dark");
+    await page.locator(".hb-theme").click();
+    if (width <= 650) {
+      await page.locator(".hb-preferences-close").click();
+      await expect(page.locator("#hb-interface-preferences")).not.toBeVisible();
+    }
     await page.locator("#eplan-account-button").click();
     await expect(page.locator("dialog[open]")).toBeVisible();
     await page.keyboard.press("Escape");

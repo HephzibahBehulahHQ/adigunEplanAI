@@ -75,7 +75,26 @@
   const theme = make("button", "hb-theme", "☀");
   theme.type = "button";
   preferences.append(language, theme);
-  header.append(identity, brandNav(), preferences, enter);
+  const preferencesOpener = make("button", "hb-preferences-opener", "EN ◐");
+  preferencesOpener.type = "button";
+  preferencesOpener.hidden = true;
+  preferencesOpener.setAttribute("aria-haspopup", "dialog");
+  preferencesOpener.setAttribute("aria-controls", "hb-interface-preferences");
+  const preferencesDialog = document.createElement("dialog");
+  preferencesDialog.id = "hb-interface-preferences";
+  preferencesDialog.addEventListener("keydown", (event) =>
+    event.stopPropagation(),
+  );
+  preferencesDialog.setAttribute("aria-label", "Language and appearance");
+  const preferencesClose = make("button", "hb-preferences-close", "Close");
+  preferencesClose.type = "button";
+  preferencesClose.addEventListener("click", () => preferencesDialog.close());
+  preferencesDialog.append(preferencesClose);
+  preferencesOpener.addEventListener("click", () =>
+    preferencesDialog.showModal(),
+  );
+  preferencesDialog.addEventListener("close", () => preferencesOpener.focus());
+  header.append(identity, brandNav(), preferences, preferencesOpener, enter);
   const footer = make("footer", "hb-company-footer");
   footer.id = "hb-company-footer";
   const footerIdentity = make("a", "hb-footer-identity", "HB · ADIGUNEPLANAI");
@@ -95,8 +114,25 @@
   }
   footer.append(socials);
   document.body.prepend(header);
-  document.body.append(footer);
+  document.body.append(footer, preferencesDialog);
+  const compactPreferences = matchMedia("(max-width: 650px)");
+  function placePreferences() {
+    const compact =
+      compactPreferences.matches &&
+      document.body.classList.contains("hb-studio-mode");
+    preferencesOpener.hidden = !compact;
+    if (compact) preferencesDialog.append(preferences);
+    else {
+      if (preferencesDialog.open) preferencesDialog.close();
+      header.insertBefore(preferences, preferencesOpener);
+    }
+  }
+  compactPreferences.addEventListener("change", () => {
+    placePreferences();
+    resizeNativeWorkspace();
+  });
   const german = {
+    Close: "Schließen",
     "Open Studio →": "Studio öffnen →",
     "← Product home": "← Produktstart",
     "Draw it. Wire it. Make it editable.":
@@ -201,6 +237,19 @@
           : "Switch to dark theme",
     );
     theme.title = theme.getAttribute("aria-label");
+    preferencesOpener.textContent = currentLanguage.toUpperCase() + " ◐";
+    preferencesOpener.setAttribute(
+      "aria-label",
+      currentLanguage === "de"
+        ? "Sprache und Darstellung"
+        : "Language and appearance",
+    );
+    preferencesDialog.setAttribute(
+      "aria-label",
+      preferencesOpener.getAttribute("aria-label"),
+    );
+    preferencesClose.textContent =
+      currentLanguage === "de" ? "Schließen" : "Close";
   }
   currentLanguage =
     readPreference("hb-eplan-language", "en") === "de" ? "de" : "en";
@@ -245,6 +294,7 @@
       "aria-label",
       studio ? "Return to product landing" : "Open AdigunEplanAI Studio",
     );
+    placePreferences();
     translateInterface();
     resizeNativeWorkspace();
     enter.href = studio
