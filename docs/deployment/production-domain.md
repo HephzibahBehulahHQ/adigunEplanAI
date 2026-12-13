@@ -10,4 +10,6 @@ Verify the public editor, account and hosted help routes with:
 node scripts/check-live-worker.mjs <merged-source-sha>
 ```
 
-The check compares the public build manifest and entry-page hash with the expected revision. The Pages workflow is available for public repositories. A private repository uses Cloudflare for the public site.
+The check compares the public build manifest and entry-page hash with the expected revision. Cloudflare is the sole automatic production publisher for both public and private repositories.
+
+The legacy `.github/workflows/pages.yml` workflow is a manual fallback, available through `workflow_dispatch` for public repositories with GitHub Pages configured. It retains its build, provenance, checksum, engineering-library, CNAME packaging and deployment steps. Changing repository visibility does not start a Pages deployment. No Pages settings or production-domain changes are made by this policy.
