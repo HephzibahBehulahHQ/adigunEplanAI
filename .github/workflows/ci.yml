@@ -35,10 +35,6 @@ jobs:
       # apt dependency installation here: transient Ubuntu mirror DNS failures
       # otherwise block browser verification before Playwright can start.
       - run: npm exec playwright -- install chromium
-      - name: Verify preserved default and actual additional scene playback
-        run: |
-          python3 -m http.server 4330 --bind 127.0.0.1 --directory apps/web/dist > "$RUNNER_TEMP/cinematic-scenes-http.log" 2>&1 &
-          node development/verify-additive-scenes.mjs
       - run: npm run test:e2e
       - run: npm run test:e2e:production
       - name: Preserve rendered interface evidence

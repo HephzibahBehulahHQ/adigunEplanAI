@@ -109,48 +109,14 @@
   const t = () => C[language];
   const background = document.createElement("video");
   background.id = "cinema-background";
-  let scene = "city";
-  try {
-    const saved = localStorage.getItem("adiguneplanai-cinema-scene");
-    if (["automation", "carving", "city"].includes(saved)) scene = saved;
-  } catch {
-    /* Optional scene preference only. */
-  }
-  function loadScene() {
-    const playing = !background.paused;
-    background.pause();
-    const stem =
-      scene === "city"
-        ? "chicago-aerial"
-        : scene === "carving"
-          ? "automation-carving"
-          : "automation-pick-place";
-    background.replaceChildren();
-    for (const [extension, type] of scene === "city"
-      ? [
-          ["mp4", 'video/mp4; codecs="avc1.640028"'],
-          ["webm", "video/webm"],
-        ]
-      : [
-          ["webm", "video/webm"],
-          ["mp4", "video/mp4"],
-        ]) {
-      const source = document.createElement("source");
-      source.src = new URL(stem + "." + extension, asset);
-      source.type = type;
-      background.append(source);
-    }
-    background.poster = new URL(stem + ".jpg", asset);
-    background.load();
-    if (playing) background.play().catch(() => {});
-  }
+  background.src = new URL("chicago-aerial.mp4", asset);
+  background.poster = new URL("chicago-aerial.jpg", asset);
   background.loop = true;
   background.muted = true;
   background.playsInline = true;
   background.setAttribute("aria-hidden", "true");
   background.tabIndex = -1;
   root.prepend(background);
-  loadScene();
   const mark = document.createElement("a");
   mark.id = "cinema-mark";
   mark.href = "https://hephzibahbehulah.com/";
@@ -442,62 +408,6 @@
       sync();
     };
     actions.append(select);
-    const sceneLabel = document.createElement("label"),
-      sceneSelect = document.createElement("select");
-    sceneSelect.id = "cinema-scene";
-    sceneLabel.textContent = {
-      en: "Scene",
-      de: "Szene",
-      yo: "Ìran",
-      pcm: "Scene",
-    }[language];
-    sceneSelect.setAttribute("aria-label", sceneLabel.textContent);
-    for (const [value, label] of [
-      [
-        "city",
-        {
-          en: "Chicago aerial",
-          de: "Chicago Luftbild",
-          yo: "Chicago láti òfurufú",
-          pcm: "Chicago aerial",
-        }[language],
-      ],
-      [
-        "automation",
-        {
-          en: "Pick-and-place robot",
-          de: "Pick-and-Place-Roboter",
-          yo: "Róbọ́tì tí ń gbé ohun",
-          pcm: "Pick-and-place robot",
-        }[language],
-      ],
-      [
-        "carving",
-        {
-          en: "Robotic carving",
-          de: "Robotergestütztes Fräsen",
-          yo: "Róbọ́tì gbígbẹ́ igi",
-          pcm: "Robot carving",
-        }[language],
-      ],
-    ]) {
-      const option = document.createElement("option");
-      option.value = value;
-      option.textContent = label;
-      sceneSelect.append(option);
-    }
-    sceneSelect.value = scene;
-    sceneSelect.onchange = () => {
-      scene = sceneSelect.value;
-      try {
-        localStorage.setItem("adiguneplanai-cinema-scene", scene);
-      } catch {
-        /* Optional preference. */
-      }
-      loadScene();
-    };
-    sceneLabel.append(sceneSelect);
-    actions.append(sceneLabel);
     const theme = document.createElement("button");
     theme.textContent = "◐";
     theme.title = "Light / dark";
@@ -592,13 +502,7 @@
       '<a href="https://commons.wikimedia.org/wiki/File:EVERY_ANGLE_OF_DOWNTOWN_CHICAGO_CAPTURED_BY_DRONE!.webm" target="_blank" rel="noopener noreferrer">Source</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY3.0</a> · <a href="' +
       new URL("Rajdhani-OFL.txt", asset) +
       '">SIL OFL1.1</a>';
-    const related = document.createElement("p");
-    related.textContent =
-      "Additional optional real automation films: Stäubli TP80 pick-and-place by no_kids_for_dads (CC BY3.0), silent 14-second excerpt; robotic carving of the 7Xstool by designboom (CC BY3.0), silent 10-second excerpt. Native CAD lessons remain this product’s actual engine/renderer; these films do not imply machine control, manufacturer affiliation or engineering certification.";
-    const relatedLinks = document.createElement("p");
-    relatedLinks.innerHTML =
-      '<a href="https://commons.wikimedia.org/wiki/File:Staubli_TP80_pick_and_place.ogv" target="_blank" rel="noopener noreferrer">no_kids_for_dads · pick-and-place source</a> · <a href="https://commons.wikimedia.org/wiki/File:Chainsaw_robot_carves_the_7Xstool_by_tom_pawlofsky_-_tibor_weissmahr.webm" target="_blank" rel="noopener noreferrer">designboom · carving source</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY3.0</a>';
-    dialog.append(p, links, related, relatedLinks);
+    dialog.append(p, links);
   };
   dock.append(credits);
   dock.append(trigger);
