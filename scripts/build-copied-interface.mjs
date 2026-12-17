@@ -13,6 +13,8 @@ fs.mkdirSync(`${dist}/.well-known`, { recursive: true });
 fs.mkdirSync(`${dist}/assets`, { recursive: true });
 for (const [source, target] of [
   ["apps/web/index.html", "index.html"],
+  ["apps/web/public/cinematic-landing.js", "assets/cinematic-landing.js"],
+  ["apps/web/public/cinematic-landing.css", "assets/cinematic-landing.css"],
   ["apps/web/public/hb-shell.js", "assets/hb-shell.js"],
   ["apps/web/public/hb-shell.css", "assets/hb-shell.css"],
   ["apps/web/public/hb-official.jpg", "assets/hb-official.jpg"],
@@ -111,6 +113,8 @@ fs.writeFileSync(
 );
 html = html.replace("./src/studioOverview.ts", versionedAsset(overview));
 for (const asset of [
+  "assets/cinematic-landing.js",
+  "assets/cinematic-landing.css",
   "assets/hb-shell.js",
   "assets/hb-shell.css",
   "assets/hb-official.jpg",
