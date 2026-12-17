@@ -7,3 +7,7 @@ The native lesson creates two real generic eplan-resistor instances with AdigunC
 New task/control copy is available in English/German/Yoruba/Pidgin. Existing detailed product references and legal/media attribution remain source-language content; human/native-speaker approval is pending. Theme/reduced-motion/video pause and keyboard dialog close are supported. Actual project Studio sign-in/member editing/cloud save/privacy require authorised account sessions and are not certified by this preview. No sessions are fabricated and no provider settings are changed.
 
 Validation: npm run build;98focused engineering/symbol tests; development/verify-cinematic-native.mjs for real frame,4language move/rotate/terminal-wire/native JSON/reset, search/guide/media and Studio route checks. Local release validator leaves all13owner/manual/account gates pending; no product production approval is assumed.
+
+## Explicit original-preview production approval
+
+Owner approved the original city-background cinematic layout and actual native CAD lesson, and ordered production completion. Rejected robot/carving additions were fully reverted; no additional related media ships in this release. Original city MP4/poster/default and all features remain unchanged from approved private package5ad6c799. The same presentation becomes the default root; native Studio/auth/data remain intact. A new Eplan-only source-fingerprinted release authorization permits only this frontend increment while all13pending canonical outcomes remain pending; no SPs release record is reused.

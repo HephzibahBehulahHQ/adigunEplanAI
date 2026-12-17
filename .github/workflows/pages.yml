@@ -28,6 +28,8 @@ jobs:
           npm ci
           npm run build
           npm run notices:check
+      - name: Require this exact owner-approved frontend release
+        run: node scripts/owner-authorized-release.mjs
       - name: Refresh runtime files and provenance
         run: node scripts/prepare-pages-runtime.mjs
       - name: Verify provenance, checksums and package the reviewed runtime

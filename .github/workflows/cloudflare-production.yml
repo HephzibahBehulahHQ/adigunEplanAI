@@ -37,6 +37,8 @@ jobs:
           node scripts/package-engineering-catalog.mjs "$RUNNER_TEMP/verified-worker-runtime"
           mv apps/web/dist "$RUNNER_TEMP/unpackaged-worker-runtime"
           mv "$RUNNER_TEMP/verified-worker-runtime" apps/web/dist
+      - name: Require this exact owner-approved frontend release
+        run: node scripts/owner-authorized-release.mjs
       - name: Check that this release is still current
         id: revision
         env:
