@@ -128,7 +128,7 @@
     background.replaceChildren();
     for (const [extension, type] of scene === "city"
       ? [
-          ["mp4", "video/mp4"],
+          ["mp4", 'video/mp4; codecs="avc1.640028"'],
           ["webm", "video/webm"],
         ]
       : [

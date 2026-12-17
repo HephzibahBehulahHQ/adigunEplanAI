@@ -8,7 +8,7 @@
         "source": "http://127.0.0.1:4330/assets/chicago-aerial.mp4",
         "width": 1920,
         "height": 1080,
-        "currentTime": 0.1344,
+        "currentTime": 0.1232,
         "muted": true
       },
       "status": "decoded playback+pause and preserved frame passed"
@@ -19,7 +19,7 @@
         "source": "http://127.0.0.1:4330/assets/automation-pick-place.webm",
         "width": 1920,
         "height": 1080,
-        "currentTime": 0.1944,
+        "currentTime": 0.1176,
         "muted": true
       },
       "status": "decoded playback+pause and preserved frame passed"
@@ -30,7 +30,7 @@
         "source": "http://127.0.0.1:4330/assets/automation-carving.webm",
         "width": 1280,
         "height": 720,
-        "currentTime": 0.1189,
+        "currentTime": 0.1126,
         "muted": true
       },
       "status": "decoded playback+pause and preserved frame passed"
