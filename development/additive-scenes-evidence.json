@@ -1,0 +1,40 @@
+{
+  "status": "passed",
+  "defaultPreserved": "Original Chicago MP4/poster remains default, additional scenes optional",
+  "evidence": [
+    {
+      "scene": "city",
+      "metadata": {
+        "source": "http://127.0.0.1:4330/assets/chicago-aerial.mp4",
+        "width": 1920,
+        "height": 1080,
+        "currentTime": 0.1344,
+        "muted": true
+      },
+      "status": "decoded playback+pause and preserved frame passed"
+    },
+    {
+      "scene": "automation",
+      "metadata": {
+        "source": "http://127.0.0.1:4330/assets/automation-pick-place.webm",
+        "width": 1920,
+        "height": 1080,
+        "currentTime": 0.1944,
+        "muted": true
+      },
+      "status": "decoded playback+pause and preserved frame passed"
+    },
+    {
+      "scene": "carving",
+      "metadata": {
+        "source": "http://127.0.0.1:4330/assets/automation-carving.webm",
+        "width": 1280,
+        "height": 720,
+        "currentTime": 0.1189,
+        "muted": true
+      },
+      "status": "decoded playback+pause and preserved frame passed"
+    }
+  ],
+  "errors": []
+}

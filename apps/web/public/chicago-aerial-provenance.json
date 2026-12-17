@@ -9,5 +9,12 @@
     "changes": "11.98-second excerpt resized to 1920x1080, audio excluded; local poster extracted."
   },
   "font": "Rajdhani-SemiBold.ttf; SIL OFL1.1 in assets/fonts/Rajdhani-OFL.txt",
-  "use": "Licensed cinematic atmosphere, not a product model or a Hamburg capture. Native learning/Studio remain local and separate."
+  "use": "Licensed cinematic atmosphere, not a product model or a Hamburg capture. Native learning/Studio remain local and separate.",
+  "additionalCompatibilityFile": {
+    "file": "chicago-aerial.webm",
+    "bytes": 7262407,
+    "sha256": "6879d17b4c9fabfe4449eee8135c4e9ee0a826dec5d426222eaa9fd08ccb0f72",
+    "scope": "Silent VP9/WebM fallback of the same approved city footage; original MP4 and poster remain unmodified and default.",
+    "license": "CC BY3.0 Life with Neil, same cited source and attribution."
+  }
 }

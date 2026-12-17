@@ -1,0 +1,36 @@
+{
+  "id": "automation-carving",
+  "title": "File:Chainsaw robot carves the 7Xstool by tom pawlofsky - tibor weissmahr.webm",
+  "sourcePage": "https://commons.wikimedia.org/wiki/File:Chainsaw_robot_carves_the_7Xstool_by_tom_pawlofsky_-_tibor_weissmahr.webm",
+  "originalURL": "https://upload.wikimedia.org/wikipedia/commons/8/85/Chainsaw_robot_carves_the_7Xstool_by_tom_pawlofsky_-_tibor_weissmahr.webm",
+  "creator": "designboom",
+  "license": "CC BY 3.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/3.0",
+  "originalSHA256": "a24632a4ffb5004614cac60efd38d827eca66c5c67f587c4788cc1b73e8bd6c6",
+  "originalBytes": 16930367,
+  "width": 1280,
+  "height": 720,
+  "transformation": {
+    "startSeconds": 43,
+    "durationSeconds": 10,
+    "audio": "excluded",
+    "resolution": "1280x720 source resolution retained",
+    "formats": ["VP9/WebM", "H264/MP4"],
+    "posterSourceSeconds": 45
+  },
+  "files": {
+    "automation-carving.mp4": {
+      "bytes": 1358226,
+      "sha256": "bdb4548aa9f14db793f2c23166eac18b99d3046cd96f21414433bdf549dfb768"
+    },
+    "automation-carving.webm": {
+      "bytes": 551846,
+      "sha256": "6e8494c34c6a611c7cc4b0175f382b0b3ae47683567bfce3ba4ef252fae848d0"
+    },
+    "automation-carving.jpg": {
+      "bytes": 49969,
+      "sha256": "5afb76fd8f154af76a5fafee7a9c2703f31c9b7ce3ed5b8b28ee1388c45e2ea1"
+    }
+  },
+  "productLocalCopy": "All runtime derivatives and attribution live in this product repository; no shared source folder or other repository is required to build/run."
+}

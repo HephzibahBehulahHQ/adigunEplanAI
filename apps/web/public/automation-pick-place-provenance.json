@@ -1,0 +1,69 @@
+{
+  "id": "automation-pick-place",
+  "title": "File:Staubli TP80 pick and place.ogv",
+  "sourcePage": "https://commons.wikimedia.org/wiki/File:Staubli_TP80_pick_and_place.ogv",
+  "originalURL": "https://upload.wikimedia.org/wikipedia/commons/6/64/Staubli_TP80_pick_and_place.ogv",
+  "creator": "no_kids_for_dads",
+  "license": "CC BY 3.0",
+  "licenseURL": "https://creativecommons.org/licenses/by/3.0",
+  "originalSHA256": "e91a1f7c4bc1dcee20e1f4904ed668aad29d0ef4a2cd5e58509945f28609cdaa",
+  "originalBytes": 28536175,
+  "width": 1920,
+  "height": 1080,
+  "adaptation": {
+    "startSeconds": 2,
+    "durationSeconds": 14,
+    "operations": "Silent excerpt of the original actual robot demonstration. Original1920x1080 frame retained; VP9/WebM and H264/MP4 encoded locally; poster extracted from source at2s. No overlays or simulated equipment added.",
+    "license": "CC BY3.0",
+    "music": "No audio retained; no music license assumed."
+  },
+  "files": [
+    {
+      "file": "automation-pick-place.webm",
+      "bytes": 5500812,
+      "sha256": "874ff8f419c7befeb8ef6f0e2e239f576cb9a0c242f9d0bd878266a9f4ebcfb6",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "vp9",
+            "width": 1920,
+            "height": 1080
+          }
+        ],
+        "format": {
+          "duration": "14.000000"
+        }
+      }
+    },
+    {
+      "file": "automation-pick-place.mp4",
+      "bytes": 5157851,
+      "sha256": "9abc4ddd1b58d20ccdd6d9c42f1468bc024cf30e63c332d0651f796609bd9457",
+      "probe": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "width": 1920,
+            "height": 1080
+          }
+        ],
+        "format": {
+          "duration": "14.000000"
+        }
+      }
+    },
+    {
+      "file": "automation-pick-place.jpg",
+      "bytes": 89579,
+      "sha256": "5ae83e6c9288a6bcff7e9f8e119e1ec99377fcc4e18ca423edda9b80c8835a42"
+    }
+  ],
+  "ready": true,
+  "visuallyInspectedFrame": "pick-place-5s.jpg",
+  "recordedAt": "2026-12-17T23:36:24.594365+00:00",
+  "productLocalCopy": "Each runtime derivative is independently vendored in this product repository; public source URL is attribution only."
+}
