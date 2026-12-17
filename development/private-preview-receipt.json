@@ -1,0 +1,47 @@
+{
+  "product": "AdigunEplanAI",
+  "productionChanged": false,
+  "productionPR": {
+    "number": 366,
+    "state": "draft unmerged",
+    "url": "https://github.com/HephzibahBehulahHQ/adigunEplanAI/pull/366"
+  },
+  "privatePreviewURL": "https://adiguneplanai-native-preview-20261217.balancedgnat256.chatgpt.site/",
+  "siteId": "appgprj_6b246b6dbd7481918e6bff55fb630a36",
+  "deploymentId": "appgdep_6b246c11b6c48191a103935eb7d37b2c",
+  "versionId": "appgprj_6b246b6dbd7481918e6bff55fb630a36~appgver_130d9a5b63208191b03ae6dfac6c1ad9",
+  "deploymentStatus": "succeeded",
+  "publishedAt": "2026-12-17T23:11:27.250527+00:00",
+  "runtimeFeatureSource": "ae461afd4f041967ee8fa4a459159943065c201f",
+  "packagedSource": "5ad6c7990e5b69440264cac98fdc58b0dfa29b67",
+  "laterSourceOnlyComments": "bebc2ad declares browser globals and explains storage fallback; no runtime behavior change",
+  "frame": "Approved SPs top identity/5brands, horizontal centre entry, additional top-right Studio entry, compact bottom media/content icon dock and slim icon footer; all actual native detail on demand",
+  "locality": "All code/assets/font/licences/media/native lesson in this product repository; no required dependency on any other owned repository and no copied SPs lesson",
+  "media": "Chicago aerial by Life with Neil, CC BY3.0; resized excerpt, original audio excluded. Rajdhani font SIL OFL1.1. Local provenance/licences accessible via credits. Atmosphere is not CAD/physics model.",
+  "checks": [
+    "Static source build passed",
+    "98focused original engineering/symbol tests passed",
+    "Own strict release validator schema passes, all13gates honestly pending",
+    "Browser/native and actual owner-private verification passed at3viewports/4writtenlanguages",
+    "Native component movement/rotation, terminal-wire synchronisation, real renderer and serialise/parse/export/reset passed",
+    "Search/guide/media and original access gate:#app.inert with empty project tree and sheet tabs preserved"
+  ],
+  "actualPrivateVerification": {
+    "scope": "Own approved cinematic shell, bounded actual CAD engine+renderer lesson; native account not injected, Studio guards/empty startup retained. No circuit physics/manufacturer certification.",
+    "checks": [
+      "Approved identity/five brands/centre entry/top entry/bottom dock/slim footer at3viewports and actual hit targets",
+      "Four written native lessons: actual engine movement/rotation follows terminal attachment; real renderer; native JSON parse3objects and reset",
+      "Search/guide/media credits and real guarded Studio route retained; no authenticated edit/save claim"
+    ],
+    "errors": [],
+    "status": "passed"
+  },
+  "limits": [
+    "Owner visual/content approval of actual private website pending; root reviewed screenshots before private publication.",
+    "Existing account/member editing, authenticated saves/cloud/two-user privacy not tested; no native sessions injected.",
+    "This is bounded actual native CAD drawing/wiring education; no circuit physics or manufacturer certification.",
+    "Original extended reference/legal material remains source-language; no native-speaker approval invented.",
+    "Full CI initial browser-global lint issue corrected with comment-only change; rerun pending at receipt creation.",
+    "No product production deployment/merge authorised and no SPs release exception copied."
+  ]
+}
