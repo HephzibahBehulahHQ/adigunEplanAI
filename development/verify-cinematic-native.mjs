@@ -1,3 +1,4 @@
+/* global document, window */
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";

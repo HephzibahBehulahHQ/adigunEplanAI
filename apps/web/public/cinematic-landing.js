@@ -1,3 +1,4 @@
+/* global window, document, URL, URLSearchParams, location, localStorage, Image, Blob, setTimeout, matchMedia */
 /* Product-local presentation and bounded actual CAD lesson; no project/auth substitution. */
 (() => {
   "use strict";
@@ -102,7 +103,9 @@
   try {
     const l = localStorage.getItem("adiguneplanai-cinema-language");
     if (Object.hasOwn(C, l)) language = l;
-  } catch {}
+  } catch {
+    /* Storage may be disabled; keep in-memory preferences. */
+  }
   const t = () => C[language];
   const background = document.createElement("video");
   background.id = "cinema-background";
@@ -398,7 +401,9 @@
       language = select.value;
       try {
         localStorage.setItem("adiguneplanai-cinema-language", language);
-      } catch {}
+      } catch {
+        /* Storage may be disabled; keep in-memory preferences. */
+      }
       renderMenu();
       sync();
     };
