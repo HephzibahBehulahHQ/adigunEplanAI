@@ -12,6 +12,16 @@ fs.mkdirSync(dist, { recursive: true });
 fs.mkdirSync(`${dist}/.well-known`, { recursive: true });
 fs.mkdirSync(`${dist}/assets`, { recursive: true });
 for (const [source, target] of [
+  ["apps/web/public/chicago-aerial.mp4", "assets/chicago-aerial.mp4"],
+  ["apps/web/public/chicago-aerial.jpg", "assets/chicago-aerial.jpg"],
+  [
+    "apps/web/public/chicago-aerial-provenance.json",
+    "assets/chicago-aerial-provenance.json",
+  ],
+  ["apps/web/public/company-official.jpg", "assets/company-official.jpg"],
+  ["apps/web/public/Rajdhani-SemiBold.ttf", "assets/Rajdhani-SemiBold.ttf"],
+  ["apps/web/public/Rajdhani-OFL.txt", "assets/Rajdhani-OFL.txt"],
+
   ["apps/web/index.html", "index.html"],
   ["apps/web/public/cinematic-landing.js", "assets/cinematic-landing.js"],
   ["apps/web/public/cinematic-landing.css", "assets/cinematic-landing.css"],

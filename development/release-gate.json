@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "product": "AdigunEplanAI",
+  "instruction": "Private owner review candidate; no production approval or copied owner exception.",
+  "gates": [
+    {
+      "id": "cinematic-clean",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "educational-product-truth",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "native-learning",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "functional-controls",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "native-studio-data",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "four-languages-themes",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "standalone-files-build",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "backend-ownership",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "privacy-auth",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "licensed-media",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "responsive-accessibility-motion",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "free-services",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    },
+    {
+      "id": "interactive-owner-review",
+      "status": "pending",
+      "verification": "mixed",
+      "note": "Product-specific evidence in development/cinematic-preview.md; owner release approval, applicable native account/data and human translation review remain unverified.",
+      "evidence": ["development/cinematic-preview.md"]
+    }
+  ],
+  "postRelease": {
+    "status": "pending",
+    "requiredEvidence": "Exact deployed source revision, existing publisher result and actual public route/core behavior; record only after release."
+  }
+}
