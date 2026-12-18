@@ -1,0 +1,249 @@
+{
+  "product": "AdigunEplanAI",
+  "division": "Elektroniker",
+  "purpose": "Electrical planning CAD; AI suffix denotes assistance, not AI-brand classification",
+  "status": "merged, published and actual public native checks passed",
+  "liveURL": "https://adiguneplanai.hephzibahbehulah.com/",
+  "pullRequest": {
+    "number": 366,
+    "state": "merged",
+    "reviewedReleaseHead": "186178cbd663891006a2160e7253c3377c3b5ea2",
+    "merge": "da973d7833a0fb0c122e633d3048ef5a96e66b78"
+  },
+  "requiredHeadCI": {
+    "run": 50186610555,
+    "status": "success",
+    "scope": "All existing source, engineering, native/account dev and production-build browser regressions, audit"
+  },
+  "requiredMergedCI": {
+    "run": 50189168215,
+    "status": "success",
+    "scope": "Full repeated merged-source verification"
+  },
+  "existingPublisher": {
+    "run": 50191235212,
+    "status": "success",
+    "sourceScope": "Verified exact merged source; owner-source gate, deployed domain and method-restricted account route passed"
+  },
+  "approvedPrivatePackage": "5ad6c7990e5b69440264cac98fdc58b0dfa29b67",
+  "preservedMedia": "Original approved city MP4/poster/default; all original features and native Studio/auth/data retained. Rejected robot/carving additions completely reverted/excluded. No new media shipped.",
+  "publicByteEvidence": {
+    "status": "exact deployed manifest bytes passed",
+    "liveURL": "https://adiguneplanai.hephzibahbehulah.com/",
+    "merge": "da973d7833a0fb0c122e633d3048ef5a96e66b78",
+    "approvedPackage": "5ad6c7990e5b69440264cac98fdc58b0dfa29b67",
+    "normalCATransport": true,
+    "exactRuntimeFiles": [
+      {
+        "path": ".well-known/hb-product.json",
+        "bytes": 253,
+        "sha256": "d93aebb4abc1ced6cc6a3b3e88e25a85f562ba400da3307ec694410442345443"
+      },
+      {
+        "path": "eplan-symbols.js",
+        "bytes": 207862,
+        "sha256": "b4de6e1cf0ce8ef10f34a3e2a41976729ef124c0fc5cbfc70edbd78806b566c9"
+      },
+      {
+        "path": "cad-engine.js",
+        "bytes": 458570,
+        "sha256": "c76e37a0ed8916fd4523ea9a1090e461313a9a7d7235bbd848f63d4e543a57f6"
+      },
+      {
+        "path": "assets/Rajdhani-OFL.txt",
+        "bytes": 4373,
+        "sha256": "f62ef357d3a1c3d27edd35a6e1ba350e8a8d13499797964eeadefbf0b3b15d1f"
+      },
+      {
+        "path": "assets/Rajdhani-SemiBold.ttf",
+        "bytes": 390340,
+        "sha256": "94bbd25a18ca665999feb05a537de9fd2b860dcfb78bbe9ca00270825bf235da"
+      },
+      {
+        "path": "assets/chicago-aerial-provenance.json",
+        "bytes": 636,
+        "sha256": "5b3d833aa3204781f5609c86407912b4235166edf6a769c178b317f488c40a05"
+      },
+      {
+        "path": "assets/chicago-aerial.jpg",
+        "bytes": 227202,
+        "sha256": "393e51569a3900c7aabd7dfdde6c6ed126315ae87a91631cf5decc804e633326"
+      },
+      {
+        "path": "assets/chicago-aerial.mp4",
+        "bytes": 5083318,
+        "sha256": "c3a20e4d212650a80eb6d07a8c740cd037aaf5fe9f14d5aaa6063af7e785aeef"
+      },
+      {
+        "path": "assets/cinematic-landing.css",
+        "bytes": 12460,
+        "sha256": "e39513e5c0fd668b555b5730c3b4da7c6a2de7da11760d81d2b1d7b89aaf8cb1"
+      },
+      {
+        "path": "assets/cinematic-landing.js",
+        "bytes": 19854,
+        "sha256": "6fb1a7edfc2cb34bbdb2a42853bfa86cf1e394d02893a048485224b1fab50126"
+      },
+      {
+        "path": "assets/compact-plan-import.js",
+        "bytes": 146963,
+        "sha256": "feb78be1d369297c32cb4ba622183589844956ada31f6808b7747248c850ad23"
+      },
+      {
+        "path": "assets/company-official.jpg",
+        "bytes": 54461,
+        "sha256": "409c401be5189b80593797cbaf00a3a42a91ab8c0645e3648ff91205b47d4c95"
+      },
+      {
+        "path": "assets/floating-studio.css",
+        "bytes": 10063,
+        "sha256": "8b213612993919ec7e1869004d483d1d814c5a97cb546a075e3ba193b4c80a7b"
+      },
+      {
+        "path": "assets/hb-native-studio.jpg",
+        "bytes": 320193,
+        "sha256": "77926c65f5e5322919afee7adc5a4ee52dbf00da85da16bed6ce0a83c60f6c06"
+      },
+      {
+        "path": "assets/hb-official.jpg",
+        "bytes": 54461,
+        "sha256": "409c401be5189b80593797cbaf00a3a42a91ab8c0645e3648ff91205b47d4c95"
+      },
+      {
+        "path": "assets/hb-shell.css",
+        "bytes": 17678,
+        "sha256": "9350e3ce2326fc9b9461e668e88ebc9cdcd1973e9f507029b679c2ea0b9fa2f5"
+      },
+      {
+        "path": "assets/hb-shell.js",
+        "bytes": 20224,
+        "sha256": "71f0439694e2ba21d99a60bb9e58a0789a3825baf667abfefc5b1d62006c20e4"
+      },
+      {
+        "path": "assets/studio-overview.js",
+        "bytes": 5320,
+        "sha256": "7f35534a10adceb81face848141247a5f477a04557db2c7d26652fb00a7094ba"
+      },
+      {
+        "path": "assets/workspace-account.css",
+        "bytes": 2633,
+        "sha256": "fb671749c35376405738e2be3d778d0ee8ce099bddcadf0aad5f7d2bc98734a6"
+      },
+      {
+        "path": "assets/workspace-account.js",
+        "bytes": 7004828,
+        "sha256": "188e3c25e29b5c117bd26bcb8d8775edb555d5d7bb3a74fdc140b0738fa00373"
+      },
+      {
+        "path": "index.html",
+        "bytes": 482818,
+        "sha256": "a556ca13f882c8566b2015cbe3773789d781fc3383762d869f337f7f81a4e634"
+      },
+      {
+        "path": "THIRD_PARTY_NOTICES.txt",
+        "bytes": 16098,
+        "sha256": "11b4543fb0744edc996484e109998486cf12a5cf23769b620c289005112926e0"
+      }
+    ],
+    "rawApprovedMatches": [
+      ".well-known/hb-product.json",
+      "eplan-symbols.js",
+      "cad-engine.js",
+      "assets/Rajdhani-OFL.txt",
+      "assets/chicago-aerial-provenance.json",
+      "assets/Rajdhani-SemiBold.ttf",
+      "assets/chicago-aerial.jpg",
+      "assets/cinematic-landing.css",
+      "assets/compact-plan-import.js",
+      "assets/company-official.jpg",
+      "assets/chicago-aerial.mp4",
+      "assets/floating-studio.css",
+      "assets/hb-shell.css",
+      "assets/hb-official.jpg",
+      "assets/hb-native-studio.jpg",
+      "assets/hb-shell.js",
+      "assets/studio-overview.js",
+      "assets/workspace-account.css",
+      "assets/workspace-account.js",
+      "THIRD_PARTY_NOTICES.txt"
+    ],
+    "explicitComparisonsNeeded": [
+      {
+        "path": "assets/cinematic-landing.js",
+        "oldFile": "/tmp/eplan-approved-private-assets_cinematic-landing.js",
+        "newFile": "/tmp/eplan-approved-public-assets_cinematic-landing.js"
+      },
+      {
+        "path": "index.html",
+        "oldFile": "/tmp/eplan-approved-private-index.html",
+        "newFile": "/tmp/eplan-approved-public-index.html"
+      }
+    ],
+    "scope": "No account session supplied/injected; no private data enumerated; no provider/billing/auth changes."
+  },
+  "approvedPrivateComparison": {
+    "status": "passed",
+    "rawMatches": [
+      ".well-known/hb-product.json",
+      "eplan-symbols.js",
+      "cad-engine.js",
+      "assets/Rajdhani-OFL.txt",
+      "assets/chicago-aerial-provenance.json",
+      "assets/Rajdhani-SemiBold.ttf",
+      "assets/chicago-aerial.jpg",
+      "assets/cinematic-landing.css",
+      "assets/compact-plan-import.js",
+      "assets/company-official.jpg",
+      "assets/chicago-aerial.mp4",
+      "assets/floating-studio.css",
+      "assets/hb-shell.css",
+      "assets/hb-official.jpg",
+      "assets/hb-native-studio.jpg",
+      "assets/hb-shell.js",
+      "assets/studio-overview.js",
+      "assets/workspace-account.css",
+      "assets/workspace-account.js",
+      "THIRD_PARTY_NOTICES.txt"
+    ],
+    "reviewedLintOnlyComparisons": [
+      {
+        "path": "assets/cinematic-landing.js",
+        "scope": "Identical complete TypeScript syntax tree and token text; only pre-existing lint/storage comments and formatting differ"
+      },
+      {
+        "path": "index.html",
+        "scope": "Only cinematic module cache hash reflects lint-comment byte change; all approved markup/default/inline native implementation unchanged"
+      }
+    ]
+  },
+  "actualPublicNativeVerification": {
+    "scope": "Own approved cinematic shell, bounded actual CAD engine+renderer lesson; native account not injected, Studio guards/empty startup retained. No circuit physics/manufacturer certification.",
+    "checks": [
+      "Approved identity/five brands/centre entry/top entry/bottom dock/slim footer at3viewports and actual hit targets",
+      "Four written native lessons: actual engine movement/rotation follows terminal attachment; real renderer; native JSON parse3objects and reset",
+      "Search/guide/media credits and real guarded Studio route retained; no authenticated edit/save claim"
+    ],
+    "errors": [],
+    "status": "passed"
+  },
+  "actualDecodedMedia": "Public normal Chromium verified nonzero videoWidth, readyState>=2 and advancing currentTime while playing; pause passed.",
+  "rollbackVerification": "Same private Site restored original5ad saved version; deploymentappgdep_6b2473cd620881919d1c13515b8e1855 succeeded. Actual remote restored city/default/native lesson verified. Candidate/source restored; no rejected media reached production.",
+  "sourceAuthority": {
+    "record": "development/owner-authorized-release.json",
+    "authorization": "explicit-owner-approved-preview-release-2026-12-17",
+    "sourceDigest": "86bc45216df5590b5214bfc38ea7006a82807fd3d73daa439487b824122ebfec",
+    "canonicalGateState": "All13pending outcomes remain pending; normal strict validator unchanged; explicit Eplan-only frontend release scope."
+  },
+  "limitations": [
+    "Actual account/member authenticated save/reopen, backend isolation/RLS and two-user privacy not live-certified; no account sessions supplied/injected.",
+    "Native browser public QA blocked account API requests, preserved actual denied-editing guard and empty startup; source-fixture CI is not live-provider proof.",
+    "Human/native-speaker approval of four written translations and calibrated hardware/manufacturer simulation are not claimed.",
+    "Normal-CA curl verifies all22runtime bytes. Browser ignoreHTTPSErrors only accommodates environment proxy CA; no application auth bypass."
+  ],
+  "separateNotification": {
+    "run": 50191335880,
+    "status": "failed",
+    "scope": "Optional company-homepage metadata notification; product runtime/publisher succeeded. No credentials or other repos modified."
+  },
+  "followUp": "No further runtime/design/media changes; other product rollout owned separately by assigned agents."
+}
