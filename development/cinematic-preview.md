@@ -1,0 +1,13 @@
+# AdigunEplanAI private cinematic candidate
+
+The approved SPs entrance is implemented locally: licensed Chicago aerial footage (Life with Neil, CC BY3.0), official mark, top five corporate links, central name/entry, top-right Studio entry, bottom compact icon dock and slim company footer. All media/font/licences/code belong to this checkout; corporate navigation is optional and opens a new tab. No SPs lesson is copied.
+
+The native lesson creates two real generic eplan-resistor instances with AdigunCADEngine, attaches the wire to actual pin identities and renders them using the original renderDrawingObject through a bounded readonly adapter. Move/rotate operate the real native engine, synchronize terminal attachments and show actual endpoint coordinates. Download serializes a real native project with A1–A4 containers and its A2/000 study sheet; native parse/reopen validates the file. The isolated objects never populate or mutate the actual Studio document. Original empty startup, account checks and workstation layout remain intact. This is native drawing/wiring education, not circuit physics or a manufacturer-certified design.
+
+New task/control copy is available in English/German/Yoruba/Pidgin. Existing detailed product references and legal/media attribution remain source-language content; human/native-speaker approval is pending. Theme/reduced-motion/video pause and keyboard dialog close are supported. Actual project Studio sign-in/member editing/cloud save/privacy require authorised account sessions and are not certified by this preview. No sessions are fabricated and no provider settings are changed.
+
+Validation: npm run build;98focused engineering/symbol tests; development/verify-cinematic-native.mjs for real frame,4language move/rotate/terminal-wire/native JSON/reset, search/guide/media and Studio route checks. Local release validator leaves all13owner/manual/account gates pending; no product production approval is assumed.
+
+## Explicit original-preview production approval
+
+Owner approved the original city-background cinematic layout and actual native CAD lesson, and ordered production completion. Rejected robot/carving additions were fully reverted; no additional related media ships in this release. Original city MP4/poster/default and all features remain unchanged from approved private package5ad6c799. The same presentation becomes the default root; native Studio/auth/data remain intact. A new Eplan-only source-fingerprinted release authorization permits only this frontend increment while all13pending canonical outcomes remain pending; no SPs release record is reused.

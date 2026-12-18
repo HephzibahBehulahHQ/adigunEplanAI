@@ -34,15 +34,15 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("overview and studio switch in the same tab and preset links open native templates", async ({
+test("approved cinematic entrance and studio switch in the same tab; presets remain native", async ({
   page,
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Draw it. Wire it. Make it editable." }),
+    page.getByRole("heading", { name: "AdigunEplanAI", exact: true }),
   ).toBeVisible();
   await expect(page.locator("#app")).toBeHidden();
-  await page.getByRole("link", { name: "Launch Studio" }).click();
+  await page.locator("#cinema-stage .cinema-enter").click();
   await expect(page).toHaveURL(/#studio$/);
   await expect(page.locator("#app")).toBeVisible();
   await addSectionSheetAfterCreate(page);
