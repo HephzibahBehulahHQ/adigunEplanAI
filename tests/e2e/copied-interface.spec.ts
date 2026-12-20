@@ -23,6 +23,7 @@ const editorExampleIds = [
   "auxiliary-din-panel",
   "dc-coil-suppression",
   "emergency-lighting-plan",
+  "remote-sensor-cable",
 ];
 
 // Keep editor regression tests independent of the live account provider.
@@ -6231,10 +6232,14 @@ for (const template of ["", ...editorExampleIds]) {
       ? await saveDrawing(page, "example-original")
       : null;
     if (originals) {
-      const originalWire = originals.data.objects.find(
-        (o: { kind: string; attachments?: { start?: object; end?: object } }) =>
-          o.kind === "wire" && o.attachments?.start && o.attachments?.end,
+      const authoredWires = originals.data.objects.filter(
+        (o: { kind: string; attachments?: { start?: object } }) =>
+          o.kind === "wire" && o.attachments?.start,
       );
+      const originalWire =
+        authoredWires.find(
+          (o: { attachments: { end?: object } }) => o.attachments.end,
+        ) ?? authoredWires[0];
       if (
         ["residential-ground-floor", "emergency-lighting-plan"].includes(
           template,
@@ -6566,6 +6571,52 @@ test("residential plan exports its assigned loads and scaled walls after reopeni
   const print = await exportFile("Export print frame as SVG");
   expect(print).toContain('width="277mm"');
   expect(print).toContain('data-object="residential-wall-4"');
+});
+
+test("remote sensor continuations navigate both sheets and export all cable core ends", async ({
+  page,
+}) => {
+  await page.goto("/#studio");
+  await page.locator('[data-action="new"]').first().click();
+  await page.locator("#projectTemplate").selectOption("remote-sensor-cable");
+  await page.locator("#createProject").click();
+  const saved = await saveDrawing(page, "remote-sensor-cable");
+  await reopenStudio(page);
+  await page.locator("#openFile").setInputFiles(saved.path);
+  await page
+    .locator('#projectTree [data-sheet="remote-sensor-cabinet"]')
+    .click();
+  const connectors = page.locator(".cross-sheet-connector");
+  await expect(connectors).toHaveCount(3);
+  await connectors.first().press("Enter");
+  await expect(
+    page.locator('#userDrawings > [data-object="remote-B1"]'),
+  ).toBeVisible();
+  await expect(connectors).toHaveCount(3);
+  await connectors.first().press("Enter");
+  await expect(
+    page.locator('#userDrawings > [data-object="remote-x1-1"]'),
+  ).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Electrical checks", exact: true })
+    .click();
+  const pending = page.waitForEvent("download");
+  await page
+    .getByRole("button", {
+      name: "Export cable core register CSV",
+      exact: true,
+    })
+    .click();
+  const csv = fs.readFileSync((await (await pending).path())!, "utf8");
+  for (const core of ["1", "3", "4"]) {
+    expect(csv).toContain(
+      `"W1","${core}","A2/000","remote-cabinet-core-${core}"`,
+    );
+    expect(csv).toContain(
+      `"W1","${core}","A2/001","remote-field-core-${core}","Continuation","B1:${core}"`,
+    );
+  }
 });
 
 test("emergency lighting route edits recalculate the saved cable schedule", async ({
