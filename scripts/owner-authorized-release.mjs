@@ -59,11 +59,54 @@ const accountMaintenanceAllowedChanges = new Set([
   "development/account-preview-1280.png",
   maintenanceRecordPath,
 ]);
+export const accountFollowupAuthorization =
+  "explicit-owner-account-save-followup-release-2026-12-20";
+export const accountFollowupLineage = Object.freeze({
+  baselineCommit: "b245d297c4b6a551f2b8ede309de84dfa7d4e4fd",
+  candidateParent: "b245d297c4b6a551f2b8ede309de84dfa7d4e4fd",
+});
+const followupRecordPath = "development/account-save-followup-release.json";
+export const accountFollowupRequiredFiles = [
+  ...accountMaintenanceRequiredFiles,
+  "development/account-maintenance-release.json",
+  "packages/project-storage/device-snapshot.ts",
+];
+const accountFollowupAllowedChanges = new Set([
+  "apps/web/src/verificationProgress.ts",
+  "tests/unit/verification-progress.test.mjs",
+  "apps/web/index.html",
+  "apps/web/src/AccountPanel.tsx",
+  "apps/web/src/CloudProjectPanel.tsx",
+  "apps/web/src/account.css",
+  "apps/web/src/copiedInterfaceAccount.tsx",
+  "apps/web/src/useAccount.ts",
+  "development/account-rollout.md",
+  "packages/localization/de.json",
+  "packages/localization/en.json",
+  "packages/localization/pcm.json",
+  "packages/localization/yo.json",
+  "packages/project-storage/avatar.ts",
+  "packages/project-storage/cloud.ts",
+  "packages/project-storage/device-snapshot.ts",
+  "tests/e2e/account-cloud.spec.ts",
+  "tests/e2e/copied-interface.spec.ts",
+  "tests/unit/avatar.test.mjs",
+  "tests/unit/cloud-projects.test.mjs",
+  "tests/unit/device-snapshot.test.mjs",
+  "scripts/owner-authorized-release.mjs",
+  "tests/tooling/owner-authorized-release.test.mjs",
+  followupRecordPath,
+]);
 const splitZero = (value) => value.split("\0").filter(Boolean);
 const samePaths = (a, b) =>
   JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
 
-function maintenanceGitProof(record, root, trustedLineage) {
+function maintenanceGitProof(
+  record,
+  root,
+  trustedLineage,
+  recordPath = maintenanceRecordPath,
+) {
   if (
     record.baselineCommit !== trustedLineage.baselineCommit ||
     record.candidateParent !== trustedLineage.candidateParent
@@ -98,15 +141,15 @@ function maintenanceGitProof(record, root, trustedLineage) {
     const match = /^(100644|100755) [a-f0-9]{40} 0\t(.+)$/s.exec(entry);
     // Reject symlinks, gitlinks, unresolved index stages and malformed entries.
     if (!match) return false;
-    if (match[2] !== maintenanceRecordPath) tracked.push(match[2]);
+    if (match[2] !== recordPath) tracked.push(match[2]);
   }
   if (!samePaths(tracked, record.files)) return false;
   if (
     splitZero(git("diff", "--name-only", "-z", "HEAD", "--")).some(
-      (path) => path !== maintenanceRecordPath,
+      (path) => path !== recordPath,
     ) ||
     splitZero(git("ls-files", "--others", "--exclude-standard", "-z")).some(
-      (path) => path !== maintenanceRecordPath,
+      (path) => path !== recordPath,
     )
   )
     return false;
@@ -120,11 +163,11 @@ function maintenanceGitProof(record, root, trustedLineage) {
       "HEAD",
       "--",
     ),
-  ).filter((path) => path !== maintenanceRecordPath);
+  ).filter((path) => path !== recordPath);
   // The self-record is excluded from hashes/delta comparison explicitly, whether
   // staged, committed or still untracked during final source review.
   const declaredChanges = record.changedPaths.filter(
-    (path) => path !== maintenanceRecordPath,
+    (path) => path !== recordPath,
   );
   return samePaths(actualChanges, declaredChanges);
 }
@@ -135,10 +178,26 @@ function authorityMatches(record, recordKind, root, trustedLineage) {
       record.authorization ===
       "explicit-owner-approved-preview-release-2026-12-17"
     );
-  if (recordKind !== "maintenance") return false;
+  if (!["maintenance", "followup"].includes(recordKind)) return false;
+  const followup = recordKind === "followup",
+    recordPath = followup ? followupRecordPath : maintenanceRecordPath,
+    authorization = followup
+      ? accountFollowupAuthorization
+      : accountMaintenanceAuthorization,
+    scope = followup
+      ? "named-save-and-owner-bound-draft-followup"
+      : "bounded-account-maintenance",
+    allowed = followup
+      ? accountFollowupAllowedChanges
+      : accountMaintenanceAllowedChanges,
+    required = followup
+      ? accountFollowupRequiredFiles
+      : accountMaintenanceRequiredFiles;
   return (
-    record.authorization === accountMaintenanceAuthorization &&
-    record.scope === "bounded-account-maintenance" &&
+    (!followup ||
+      (record.publishAllowed === true && record.reviewedBy === "/root")) &&
+    record.authorization === authorization &&
+    record.scope === scope &&
     record.backendActivation === false &&
     record.providerSchemaChanges === false &&
     record.ownerInstruction ===
@@ -147,16 +206,12 @@ function authorityMatches(record, recordKind, root, trustedLineage) {
     Array.isArray(record.changedPaths) &&
     record.changedPaths.length > 0 &&
     new Set(record.changedPaths).size === record.changedPaths.length &&
-    record.changedPaths.every((path) =>
-      accountMaintenanceAllowedChanges.has(path),
-    ) &&
-    accountMaintenanceRequiredFiles.every((path) =>
-      record.files.includes(path),
-    ) &&
+    record.changedPaths.every((path) => allowed.has(path)) &&
+    required.every((path) => record.files.includes(path)) &&
     record.changedPaths.every(
-      (path) => path === maintenanceRecordPath || record.files.includes(path),
+      (path) => path === recordPath || record.files.includes(path),
     ) &&
-    maintenanceGitProof(record, root, trustedLineage)
+    maintenanceGitProof(record, root, trustedLineage, recordPath)
   );
 }
 
@@ -167,6 +222,7 @@ export function inspectOwnerAuthorizedRelease(
     root = process.cwd(),
     recordKind = "legacy",
     maintenanceLineage = accountMaintenanceLineage,
+    followupLineage = accountFollowupLineage,
   } = {},
 ) {
   const result = inspectReleaseGate(gate, { root });
@@ -198,7 +254,12 @@ export function inspectOwnerAuthorizedRelease(
       result.errors.length === 0 &&
       record.product === "AdigunEplanAI" &&
       gate.product === "AdigunEplanAI" &&
-      authorityMatches(record, recordKind, root, maintenanceLineage) &&
+      authorityMatches(
+        record,
+        recordKind,
+        root,
+        recordKind === "followup" ? followupLineage : maintenanceLineage,
+      ) &&
       record.sourceDigest === hash.digest("hex") &&
       JSON.stringify(pending) ===
         JSON.stringify([...record.acceptedPendingGates].sort());
@@ -210,9 +271,11 @@ export function inspectOwnerAuthorizedRelease(
     normalReleaseGatePassed: result.releaseAllowed,
     pendingEvidenceStillUnverified: pending,
     scope:
-      recordKind === "maintenance"
-        ? "New explicit owner-directed bounded account maintenance only; no backend activation or production privacy certification"
-        : "Owner-approved exact reviewed source only; not account/privacy/hardware/native-speaker certification",
+      recordKind === "followup"
+        ? "New bounded named Save and owner-bound draft source only; pending real-provider acceptance remains unverified"
+        : recordKind === "maintenance"
+          ? "New explicit owner-directed bounded account maintenance only; no backend activation or production privacy certification"
+          : "Owner-approved exact reviewed source only; not account/privacy/hardware/native-speaker certification",
   };
 }
 if (
@@ -221,17 +284,26 @@ if (
 ) {
   try {
     // Record kind is selected by this trusted entry point, never by its payload.
+    const followup = existsSync(followupRecordPath);
     const maintenance = existsSync(maintenanceRecordPath);
     const result = inspectOwnerAuthorizedRelease(
       JSON.parse(
         readFileSync(
-          maintenance
-            ? maintenanceRecordPath
-            : "development/owner-authorized-release.json",
+          followup
+            ? followupRecordPath
+            : maintenance
+              ? maintenanceRecordPath
+              : "development/owner-authorized-release.json",
         ),
       ),
       JSON.parse(readFileSync("development/release-gate.json")),
-      { recordKind: maintenance ? "maintenance" : "legacy" },
+      {
+        recordKind: followup
+          ? "followup"
+          : maintenance
+            ? "maintenance"
+            : "legacy",
+      },
     );
     console.log(JSON.stringify(result, null, 2));
     if (!result.scopedOwnerReleaseAllowed) process.exitCode = 1;

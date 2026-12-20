@@ -15,11 +15,26 @@ import {
 import type { MessageKey } from "../../../packages/localization";
 import { supabasePublishableKey, supabaseUrl } from "./publicBackendConfig";
 import type { Account } from "./useAccount";
+import {
+  readDeviceSnapshot,
+  saveDeviceSnapshot,
+} from "../../../packages/project-storage/device-snapshot.ts";
 import type { NativeProjects } from "./useNativeProjects";
 
 export type CloudWorkspace<T> = {
   codec?: CloudProjectCodec<T>;
   scope?: string;
+  filePicker?: boolean;
+  download?: (
+    project: T,
+  ) => void | Promise<"saved" | "requested" | "cancelled">;
+  saved?: (project: T) => void;
+  ownDraftName?: () => string | undefined;
+  guestDraftName?: () => string | undefined;
+  restoreDraft?: (
+    kind: "own" | "guest",
+    confirmReplace: () => boolean,
+  ) => Promise<boolean>;
   getProject: () => T | null;
   id: (project: T) => string;
   name: (id: string) => string | undefined;
@@ -88,6 +103,14 @@ export function CloudWorkspacePanel<T>({
     }
   });
   const [recoveryOnDisk, setRecoveryOnDisk] = useState(true);
+  const [device, setDevice] = useState<T | null>(() => {
+    if (!workspace.codec) return null;
+    try {
+      return readDeviceSnapshot(localStorage, ownerId, workspace.codec);
+    } catch {
+      return null;
+    }
+  });
   const cloud = useMemo(
     () =>
       createClient({
@@ -217,6 +240,7 @@ export function CloudWorkspacePanel<T>({
         }));
         updatePending(id, false);
         setConflict(null);
+        workspace.saved?.(project);
         setMessage("cloudSaved");
       } catch (error) {
         if (active.current && error instanceof CloudError) {
@@ -267,6 +291,40 @@ export function CloudWorkspacePanel<T>({
           more: result.hasMore,
         });
     });
+  const saveOnDevice = () => {
+    const currentProject = workspace.getProject();
+    if (!currentProject || !workspace.codec || running.current) return;
+    try {
+      setDevice(
+        saveDeviceSnapshot(
+          localStorage,
+          ownerId,
+          workspace.codec,
+          currentProject,
+        ),
+      );
+      workspace.saved?.(currentProject);
+      setMessage("accountDeviceSaved");
+    } catch {
+      setMessage("accountDeviceFailure");
+    }
+  };
+  const openDevice = () =>
+    run(async () => {
+      if (!device || !workspace.codec) return;
+      const snapshot = readDeviceSnapshot(
+        localStorage,
+        ownerId,
+        workspace.codec,
+      );
+      if (
+        snapshot &&
+        (await workspace.load(snapshot, () =>
+          window.confirm(t("cloudReplaceLocal")),
+        ))
+      )
+        if (active.current) setMessage("accountDeviceOpened");
+    });
   const project = workspace.getProject();
   const projectId = project ? workspace.id(project) : null;
   return (
@@ -293,6 +351,92 @@ export function CloudWorkspacePanel<T>({
           {t("cloudSave")}
         </button>
       </div>
+      {workspace.codec && (
+        <section className="account-device" aria-label={t("accountDeviceSave")}>
+          <p>{t("accountDestinations")}</p>
+          <div className="account-actions">
+            <button
+              disabled={busy || !account.verified || !projectId}
+              onClick={saveOnDevice}
+            >
+              {t("accountDeviceSave")}
+            </button>
+            <button
+              disabled={busy || !account.verified || !device}
+              onClick={() => void openDevice()}
+            >
+              {t("accountDeviceOpen")}
+            </button>
+            {workspace.download && (
+              <button
+                disabled={busy || !account.verified || !projectId}
+                onClick={async () => {
+                  const snapshot = workspace.getProject();
+                  if (!snapshot) return;
+                  try {
+                    const result = await workspace.download!(snapshot);
+                    if (!active.current) return;
+                    setMessage(
+                      result === "cancelled"
+                        ? "accountFileCancelled"
+                        : result === "saved"
+                          ? "accountFileSaved"
+                          : "accountDownloadStarted",
+                    );
+                  } catch {
+                    setMessage("accountFileFailure");
+                  }
+                }}
+              >
+                {t(
+                  workspace.filePicker
+                    ? "accountFileSave"
+                    : "accountDownloadFile",
+                )}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+      {workspace.restoreDraft && (
+        <section aria-label={t("accountOwnedRecovery")}>
+          <p>{t("accountOwnedRecoveryScope")}</p>
+          {workspace.ownDraftName?.() && (
+            <button
+              disabled={busy || !account.verified}
+              onClick={() =>
+                void run(async () => {
+                  if (
+                    await workspace.restoreDraft!("own", () =>
+                      window.confirm(t("cloudReplaceLocal")),
+                    )
+                  )
+                    setMessage("accountOwnDraftOpened");
+                })
+              }
+            >
+              {t("accountOpenOwnDraft")}: {workspace.ownDraftName()}
+            </button>
+          )}
+          {workspace.guestDraftName?.() && (
+            <button
+              disabled={busy || !account.verified}
+              onClick={() =>
+                void run(async () => {
+                  if (
+                    await workspace.restoreDraft!("guest", () =>
+                      window.confirm(t("cloudReplaceLocal")),
+                    )
+                  )
+                    setMessage("accountGuestDraftImported");
+                })
+              }
+            >
+              {t("accountImportBoundGuest")}: {workspace.guestDraftName()}
+            </button>
+          )}
+        </section>
+      )}
       {conflict && (
         <div
           className="cloud-conflict"

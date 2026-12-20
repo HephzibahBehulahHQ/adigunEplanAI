@@ -130,3 +130,34 @@ test("account changes during avatar validation or upload cannot expose stale res
   );
   await assert.rejects(late.upload(png()), { code: "accountChanged" });
 });
+
+test("owner cancellation aborts pending avatar URL requests and returns no previous-user preview", async () => {
+  const controller = new AbortController();
+  let start;
+  const started = new Promise((resolve) => (start = resolve));
+  let calls = 0;
+  const avatar = make(
+    async (_url, init) => {
+      calls++;
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener(
+          "abort",
+          () => reject(new DOMException("Cancelled", "AbortError")),
+          { once: true },
+        );
+        start();
+      });
+    },
+    async () => ({
+      userId: owner,
+      accessToken: "A",
+      epoch: 1,
+      signal: controller.signal,
+    }),
+  );
+  const pending = avatar.signedUrl(path);
+  await started;
+  controller.abort();
+  await assert.rejects(pending, (error) => error.code === "unavailable");
+  assert.equal(calls, 1);
+});

@@ -27,6 +27,14 @@ const editorExampleIds = [
 
 // Keep editor regression tests independent of the live account provider.
 test.beforeEach(async ({ page }) => {
+  // Native save/reopen coverage uses the supported download fallback; the account suite separately tests the picker adapter.
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "showSaveFilePicker", {
+      value: undefined,
+      writable: true,
+      configurable: true,
+    }),
+  );
   await page.route("**/api/account", async (route) => {
     const data = route.request().postDataJSON();
     if (data?.step !== "guest") return route.fallback();
@@ -106,6 +114,7 @@ test("expired guests can open Eplan registration and enter an email code", async
 test("compact workspace keeps guest and verified account drafts isolated", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   const owners = {
     "a@example.test": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     "b@example.test": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
@@ -227,6 +236,11 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   async function signOut() {
     await page.locator("#eplan-account-button").click();
     await dialog.getByRole("button", { name: "Sign out of this app" }).click();
+    const unsaved = dialog.getByRole("button", {
+      name: "Sign out without saving",
+      exact: true,
+    });
+    if (await unsaved.isVisible()) await unsaved.click();
     await expect(workspace).toHaveAttribute("inert", "");
   }
   await create("Guest draft");
@@ -242,7 +256,8 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await page.mouse.up();
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
   await page.locator("#eplan-account-button").click();
-  await dialog.getByRole("button", { name: "Save project to cloud" }).click();
+  await dialog.locator('[data-account-view="projects"]').click();
+  await dialog.getByRole("button", { name: "Save to my cloud" }).click();
   await expect(
     dialog.getByText("Project snapshot saved to cloud."),
   ).toBeVisible();
@@ -256,15 +271,30 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await create("Account B draft");
   await signOut();
   await signIn("a@example.test");
+  await expect(tree).not.toContainText("Account A draft");
+  await page.locator("#eplan-account-button").click();
+  await dialog.locator('[data-account-view="projects"]').click();
+  await dialog
+    .getByRole("button", {
+      name: /Open my preserved tab draft: Account A draft/,
+    })
+    .click();
+  await page.keyboard.press("Escape");
   await expect(tree).toContainText("Account A draft");
   await expect(tree).not.toContainText("Account B draft");
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
   await page.locator('[data-action="undo"]').click();
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(0);
   await page.locator("#eplan-account-button").click();
+  await dialog.locator('[data-account-view="projects"]').click();
   await dialog.getByRole("button", { name: "List cloud projects" }).click();
   page.once("dialog", (prompt) => prompt.accept());
-  await dialog.getByRole("button", { name: /open.*account a draft/i }).click();
+  await dialog
+    .getByRole("button", {
+      name: "Open cloud project: Account A draft",
+      exact: true,
+    })
+    .click();
   await expect(dialog.getByText("Cloud project opened locally.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
@@ -276,15 +306,18 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await page.mouse.up();
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(2);
   await page.locator("#eplan-account-button").click();
-  await dialog.getByRole("button", { name: "Save project to cloud" }).click();
+  await dialog.locator('[data-account-view="projects"]').click();
+  await dialog.getByRole("button", { name: "Save to my cloud" }).click();
   const recover = dialog.getByRole("button", {
     name: "Reopen last failed save",
   });
   await expect(recover).toBeVisible();
+  page.once("dialog", (prompt) => prompt.accept());
   await page.reload();
   await expect(workspace).not.toHaveAttribute("inert", "");
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(0);
   await page.locator("#eplan-account-button").click();
+  await dialog.locator('[data-account-view="projects"]').click();
   await recover.click();
   await page.keyboard.press("Escape");
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(2);
@@ -1633,14 +1666,24 @@ async function sheetPoint(page: Page, x: number, y: number) {
 }
 
 async function reopenStudio(page: Page) {
-  await page.reload();
+  const acceptBeforeUnload = (dialog: import("@playwright/test").Dialog) => {
+    if (dialog.type() === "beforeunload") void dialog.accept();
+  };
+  page.on("dialog", acceptBeforeUnload);
+  try {
+    await page.reload();
+  } finally {
+    page.off("dialog", acceptBeforeUnload);
+  }
   await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
 }
 
 async function saveDrawing(page: Page, name: string, timeout = 5000) {
   const event = page.waitForEvent("download", { timeout });
+  await page.getByRole("button", { name: "Save project", exact: true }).click();
   await page
-    .getByRole("button", { name: "Save project locally", exact: true })
+    .getByRole("dialog", { name: "Save project", exact: true })
+    .getByRole("button", { name: "Download a file", exact: true })
     .click();
   const download = await event;
   const path = test.info().outputPath(name + ".adigun.json");
@@ -2190,6 +2233,10 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
   await expect(placed.locator("[data-aligned-terminal]")).toHaveCount(2);
   const downloadEvent = page.waitForEvent("download");
   await page.locator('[data-action="save"]').first().click();
+  await page
+    .getByRole("dialog", { name: "Save project", exact: true })
+    .getByRole("button", { name: "Download a file", exact: true })
+    .click();
   const download = await downloadEvent;
   const saved = test.info().outputPath("original-symbol.adigun.json");
   await download.saveAs(saved);

@@ -7,6 +7,7 @@ import {
   type MessageKey,
 } from "../../../packages/localization";
 import { AccountPanel } from "./AccountPanel";
+import { saveDeviceSnapshot } from "../../../packages/project-storage/device-snapshot.ts";
 import { CloudWorkspacePanel } from "./CloudProjectPanel";
 import { CloudProjectSnapshots } from "../../../packages/project-storage/cloud.ts";
 import {
@@ -35,6 +36,20 @@ const toolbarAccount = document.querySelector<HTMLButtonElement>(
 const compact = window as unknown as {
   AdigunCADEngine: Parameters<typeof studioProjectCodec>[0];
   AdigunCompactCloud: {
+    cancelNamedSave: (owner: string | null) => void;
+    completeNamedSave: (owner: string, project: StudioProject) => void;
+    getOwnDraftName: (owner: string) => string | undefined;
+    getGuestDraftName: (owner: string) => string | undefined;
+    restoreDraft: (
+      owner: string,
+      kind: "own" | "guest",
+      confirmReplace: () => boolean,
+    ) => Promise<boolean>;
+    hasUnsavedChanges: (owner: string) => boolean;
+    supportsFilePicker: () => boolean;
+    downloadProject: (
+      owner: string,
+    ) => Promise<"saved" | "requested" | "cancelled">;
     getProject: (owner: string) => StudioProject | null;
     loadProject: (
       owner: string,
@@ -90,7 +105,11 @@ function WorkspaceAccount() {
       if (!dialog.current?.open) dialog.current?.showModal();
     };
     toolbarAccount.addEventListener("click", open);
-    return () => toolbarAccount.removeEventListener("click", open);
+    window.addEventListener("adigun-studio-save-destinations", open);
+    return () => {
+      toolbarAccount.removeEventListener("click", open);
+      window.removeEventListener("adigun-studio-save-destinations", open);
+    };
   }, []);
   useEffect(() => {
     if (!studioStarted) return;
@@ -132,10 +151,10 @@ function WorkspaceAccount() {
       window.dispatchEvent(
         new CustomEvent("adigun-workspace-owner", {
           detail: account.verified
-            ? account.user?.id
+            ? (account.user?.id ?? false)
             : access === "guest"
               ? null
-              : undefined,
+              : false,
         }),
       );
       if (allowed) window.dispatchEvent(new Event("adigun-studio-ready"));
@@ -180,8 +199,35 @@ function WorkspaceAccount() {
       )}
       <AccountPanel
         account={account}
+        onDismiss={() =>
+          compact.AdigunCompactCloud.cancelNamedSave(account.user?.id ?? null)
+        }
         dialog={dialog}
         t={t}
+        draft={
+          account.verified && account.user
+            ? {
+                hasUnsavedChanges: () =>
+                  compact.AdigunCompactCloud.hasUnsavedChanges(
+                    account.user!.id,
+                  ),
+                download: () =>
+                  compact.AdigunCompactCloud.downloadProject(account.user!.id),
+                saveDevice: () => {
+                  const project = compact.AdigunCompactCloud.getProject(
+                    account.user!.id,
+                  );
+                  if (!project) throw new Error("accountFailure");
+                  saveDeviceSnapshot(
+                    localStorage,
+                    account.user!.id,
+                    studioProjectCodec(compact.AdigunCADEngine),
+                    project,
+                  );
+                },
+              }
+            : undefined
+        }
         cloud={
           account.verified && account.user && compact.AdigunCompactCloud ? (
             <StudioCloud
@@ -206,6 +252,9 @@ function StudioCloud({
   account: ReturnType<typeof useAccount>;
   t: (key: MessageKey) => string;
 }) {
+  useEffect(() => {
+    return () => compact.AdigunCompactCloud.cancelNamedSave(owner);
+  }, [owner]);
   const codec = studioProjectCodec(compact.AdigunCADEngine);
   const getProject = () => {
     const project = compact.AdigunCompactCloud.getProject(owner);
@@ -227,6 +276,15 @@ function StudioCloud({
         scope:
           "Studio keeps the current draft while this tab is open. Save a local file or explicitly save a private cloud snapshot to reopen it later.",
         getProject,
+        saved: (project) =>
+          compact.AdigunCompactCloud.completeNamedSave(owner, project),
+        ownDraftName: () => compact.AdigunCompactCloud.getOwnDraftName(owner),
+        guestDraftName: () =>
+          compact.AdigunCompactCloud.getGuestDraftName(owner),
+        restoreDraft: (kind, confirm) =>
+          compact.AdigunCompactCloud.restoreDraft(owner, kind, confirm),
+        filePicker: compact.AdigunCompactCloud.supportsFilePicker(),
+        download: () => compact.AdigunCompactCloud.downloadProject(owner),
         id: codec.id,
         name: (id) => {
           const project = getProject();
