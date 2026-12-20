@@ -36,7 +36,7 @@ const toolbarAccount = document.querySelector<HTMLButtonElement>(
 const compact = window as unknown as {
   AdigunCADEngine: Parameters<typeof studioProjectCodec>[0];
   AdigunCompactCloud: {
-    cancelNamedSave: (owner: string) => void;
+    cancelNamedSave: (owner: string | null) => void;
     completeNamedSave: (owner: string, project: StudioProject) => void;
     getOwnDraftName: (owner: string) => string | undefined;
     getGuestDraftName: (owner: string) => string | undefined;
@@ -151,10 +151,10 @@ function WorkspaceAccount() {
       window.dispatchEvent(
         new CustomEvent("adigun-workspace-owner", {
           detail: account.verified
-            ? account.user?.id
+            ? (account.user?.id ?? false)
             : access === "guest"
               ? null
-              : undefined,
+              : false,
         }),
       );
       if (allowed) window.dispatchEvent(new Event("adigun-studio-ready"));
@@ -199,6 +199,9 @@ function WorkspaceAccount() {
       )}
       <AccountPanel
         account={account}
+        onDismiss={() =>
+          compact.AdigunCompactCloud.cancelNamedSave(account.user?.id ?? null)
+        }
         dialog={dialog}
         t={t}
         draft={
@@ -250,13 +253,7 @@ function StudioCloud({
   t: (key: MessageKey) => string;
 }) {
   useEffect(() => {
-    const modal = document.querySelector<HTMLDialogElement>(".account-dialog");
-    const cancel = () => compact.AdigunCompactCloud.cancelNamedSave(owner);
-    modal?.addEventListener("close", cancel);
-    return () => {
-      modal?.removeEventListener("close", cancel);
-      cancel();
-    };
+    return () => compact.AdigunCompactCloud.cancelNamedSave(owner);
   }, [owner]);
   const codec = studioProjectCodec(compact.AdigunCADEngine);
   const getProject = () => {

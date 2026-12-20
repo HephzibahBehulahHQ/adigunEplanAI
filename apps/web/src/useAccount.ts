@@ -197,6 +197,8 @@ export function useAccount() {
         guestContinuity.current.pending &&
         guestContinuity.current.token === session.access_token,
       );
+      if (_event === "SIGNED_OUT")
+        window.dispatchEvent(new Event("adigun-account-signed-out"));
       if (_event === "SIGNED_OUT" || (session && !localLogin)) {
         guestContinuity.current = { email: null, token: null, pending: false };
         window.dispatchEvent(new Event("adigun-retire-recovery-continuity"));
@@ -473,6 +475,7 @@ export function useAccount() {
         guestContinuity.current.email !== normalizedEmail
       )
         window.dispatchEvent(new Event("adigun-retire-recovery-continuity"));
+      window.dispatchEvent(new Event("adigun-account-signed-out"));
       guestContinuity.current = {
         email: normalizedEmail,
         token: null,
@@ -547,6 +550,7 @@ export function useAccount() {
         new CustomEvent("adigun-workspace-owner", { detail: false }),
       );
       window.dispatchEvent(new Event("adigun-retire-recovery-continuity"));
+      window.dispatchEvent(new Event("adigun-account-signed-out"));
       guestContinuity.current = { email: null, token: null, pending: false };
       setAvatar(null);
       setState({ user: null, checking: false, error: false });

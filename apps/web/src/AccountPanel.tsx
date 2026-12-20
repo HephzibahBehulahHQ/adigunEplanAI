@@ -9,12 +9,19 @@ import type { MessageKey } from "../../../packages/localization";
 import { AccountRequestError, profileName, type Account } from "./useAccount";
 import type { NativeProjects } from "./useNativeProjects";
 import { CloudProjectPanel } from "./CloudProjectPanel";
+import {
+  readVerificationProgress,
+  saveVerificationProgress,
+  clearVerificationProgress,
+  verificationStorage,
+} from "./verificationProgress";
 import { validateAvatarFile } from "../../../packages/project-storage/avatar.ts";
 
 type Props = {
   account: Account;
   native?: NativeProjects;
   cloud?: ReactNode;
+  onDismiss?: () => void;
   draft?: {
     hasUnsavedChanges: () => boolean;
     download: () => void | Promise<"saved" | "requested" | "cancelled">;
@@ -27,12 +34,40 @@ export function AccountPanel({
   account,
   native,
   cloud,
+  onDismiss,
   draft,
   dialog,
   t,
 }: Props) {
-  const [mode, setMode] = useState<"signIn" | "register" | "reset">("signIn");
-  const [codePending, setCodePending] = useState(false);
+  const [restoredVerification] = useState(() =>
+    readVerificationProgress(verificationStorage()),
+  );
+  const [mode, setMode] = useState<"signIn" | "register" | "reset">(
+    restoredVerification?.mode ?? "signIn",
+  );
+  const [codePending, setCodePending] = useState(Boolean(restoredVerification));
+  const verificationOwner = useRef<string | null>(
+    restoredVerification?.ownerId ?? null,
+  );
+  const clearPending = () => {
+    clearVerificationProgress(verificationStorage());
+    verificationOwner.current = null;
+    setCodePending(false);
+  };
+  useEffect(() => {
+    const clear = () => clearPending();
+    window.addEventListener("adigun-account-signed-out", clear);
+    return () => window.removeEventListener("adigun-account-signed-out", clear);
+  }, []);
+  useEffect(() => {
+    if (
+      account.verified &&
+      account.user &&
+      codePending &&
+      verificationOwner.current !== account.user.id
+    )
+      clearPending();
+  }, [account.verified, account.user?.id, codePending]);
   const [signOutChoice, setSignOutChoice] = useState(false);
   const [waitingForSignIn, setWaitingForSignIn] = useState(false);
   const [credentialEmail, setCredentialEmail] = useState("");
@@ -129,7 +164,7 @@ export function AccountPanel({
         key === "email-code-request-required" ||
         key === "product-account-not-authorized"
       )
-        setCodePending(false);
+        clearPending();
       setMessage(
         key === "invalid-or-expired-email-code"
           ? "accountInvalidCode"
@@ -152,11 +187,23 @@ export function AccountPanel({
       : mode === "register"
         ? "accountRegister"
         : "accountReset";
+  const dismiss = () => {
+    onDismiss?.();
+    dialog.current?.close();
+  };
   return (
-    <dialog ref={dialog} className="account-dialog" aria-label={t("account")}>
+    <dialog
+      ref={dialog}
+      className="account-dialog"
+      aria-label={t("account")}
+      onCancel={() => onDismiss?.()}
+      onClose={() => {
+        if (!dialog.current?.open) onDismiss?.();
+      }}
+    >
       <header>
         <h2>{t(account.user ? "account" : modeLabel)}</h2>
-        <button type="button" onClick={() => dialog.current?.close()}>
+        <button type="button" onClick={dismiss}>
           {t("close")}
         </button>
       </header>
@@ -194,7 +241,7 @@ export function AccountPanel({
               const result = await account.verify(
                 String(data.get("code") ?? ""),
               );
-              setCodePending(false);
+              clearPending();
               setMode("signIn");
               if (result === "signed-in") {
                 setWaitingForSignIn(true);
@@ -224,7 +271,7 @@ export function AccountPanel({
               type="button"
               disabled={busy}
               onClick={() => {
-                setCodePending(false);
+                clearPending();
                 setMessage(null);
               }}
             >
@@ -384,6 +431,13 @@ export function AccountPanel({
                   );
                   setCredentialEmail(account.user.email);
                   form.reset();
+                  verificationOwner.current = account.user.id;
+                  saveVerificationProgress(
+                    verificationStorage(),
+                    "reset",
+                    account.user.id,
+                  );
+                  setMode("reset");
                   setCodePending(true);
                 }, "accountEnterCode");
               }}
@@ -506,6 +560,8 @@ export function AccountPanel({
                 await account.begin(intent, email, password);
                 setCredentialEmail(email);
                 form.reset();
+                verificationOwner.current = null;
+                saveVerificationProgress(verificationStorage(), mode, null);
                 setCodePending(true);
               }, "accountEnterCode");
             }}

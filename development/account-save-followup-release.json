@@ -10,7 +10,7 @@
   "providerSchemaChanges": false,
   "baselineCommit": "b245d297c4b6a551f2b8ede309de84dfa7d4e4fd",
   "candidateParent": "b245d297c4b6a551f2b8ede309de84dfa7d4e4fd",
-  "sourceDigest": "e9d19a4ceaed6bcdee169c1005b3bcee8eef73e69ee2b3bea49ffdb7e2df5604",
+  "sourceDigest": "afaab0b0c4b8806ea02b6cb34982986388eaf20aa33769ca044c38a0d8f6149d",
   "files": [
     ".gitattributes",
     ".github/workflows/ci.yml",
@@ -126,6 +126,7 @@
     "apps/web/src/useAccount.ts",
     "apps/web/src/useBotFinding.ts",
     "apps/web/src/useNativeProjects.ts",
+    "apps/web/src/verificationProgress.ts",
     "apps/web/tsconfig.json",
     "apps/web/vite.config.ts",
     "development/account-maintenance-release.json",
@@ -3443,6 +3444,7 @@
     "tests/unit/svg-transform.test.mjs",
     "tests/unit/svg-viewport.test.mjs",
     "tests/unit/symbol-search.test.mjs",
+    "tests/unit/verification-progress.test.mjs",
     "tests/unit/walls.test.mjs",
     "tests/unit/zones.test.mjs",
     "tsconfig.domain.json"
@@ -3454,6 +3456,7 @@
     "apps/web/src/account.css",
     "apps/web/src/copiedInterfaceAccount.tsx",
     "apps/web/src/useAccount.ts",
+    "apps/web/src/verificationProgress.ts",
     "development/account-rollout.md",
     "development/account-save-followup-release.json",
     "packages/localization/de.json",
@@ -3469,7 +3472,8 @@
     "tests/tooling/owner-authorized-release.test.mjs",
     "tests/unit/avatar.test.mjs",
     "tests/unit/cloud-projects.test.mjs",
-    "tests/unit/device-snapshot.test.mjs"
+    "tests/unit/device-snapshot.test.mjs",
+    "tests/unit/verification-progress.test.mjs"
   ],
   "acceptedPendingGates": [
     "cinematic-clean",
@@ -3486,7 +3490,8 @@
     "free-services",
     "interactive-owner-review"
   ],
-  "note": "Only the reviewed account and saving follow-up. Hosted two-account acceptance and canonical gates are pending. No schema or backend activation.",
-  "reviewedAt": "2026-12-20T10:36:28.049337+00:00",
-  "reviewedSourceCommit": "949080d684cdbfbd7c1bc6cb8fbafa791c4d0c65"
+  "note": "Only reviewed account and saving follow-up including cancellation and recovery. No provider changes. Hosted two-account acceptance and canonical gates are pending.",
+  "reviewedSourceCommit": "a0e1a25b91e8054c41d9110c4e9c93f4b244aeaf",
+  "supersedesReviewedSourceDigest": "e9d19a4ceaed6bcdee169c1005b3bcee8eef73e69ee2b3bea49ffdb7e2df5604",
+  "reviewedAt": "2026-12-20T11:04:19.086657+00:00"
 }

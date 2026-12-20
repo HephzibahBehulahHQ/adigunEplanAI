@@ -4134,8 +4134,8 @@
     getOwnDraftName(owner){return workspaceOwner===owner?ownerWorkspaces.get(owner)?.payload?.project:undefined;},
     getGuestDraftName(owner){return workspaceOwner===owner?claimedGuestDrafts.get(owner)?.[0]?.payload?.project:undefined;},
     async restoreDraft(owner,kind,confirmReplace){
-      if(workspaceOwner!==owner||typeof owner!=='string')return false;
-      const saved=kind==='guest'?claimedGuestDrafts.get(owner)?.[0]:ownerWorkspaces.get(owner);
+      if(workspaceOwner!==owner||(kind==='anonymous'?owner!==null:typeof owner!=='string'))return false;
+      const saved=kind==='anonymous'?pendingGuestDrafts.at(-1):kind==='guest'?claimedGuestDrafts.get(owner)?.[0]:ownerWorkspaces.get(owner);
       if(!saved||(state.projectName&&!confirmReplace()))return false;
       const version=workspaceEpoch;
       const project=saved.payload;
@@ -4143,8 +4143,11 @@
       if(!accepted||workspaceEpoch!==version||workspaceOwner!==owner)return false;
       state.undo=structuredClone(saved.undo||[]);state.redo=structuredClone(saved.redo||[]);dirty=saved.dirty;updateHistoryButtons();
       if(kind==='guest')claimedGuestDrafts.get(owner).shift();
+      if(kind==='anonymous')pendingGuestDrafts.splice(pendingGuestDrafts.lastIndexOf(saved),1);
+      renderGuestRecovery();
       return true;
     },
+    restoreAnonymousDraft(confirmReplace){return this.restoreDraft(null,'anonymous',confirmReplace);},
     cancelNamedSave(owner){if(workspaceOwner===owner)pendingNamedSave=null;},
     completeNamedSave(owner,project,saved=true){const plan=pendingNamedSave;if(!plan||workspaceOwner!==owner||plan.owner!==owner||plan.epoch!==workspaceEpoch||plan.sourceId!==state.projectId||project.projectId!==plan.id||project.project!==plan.name)return;state.projectName=plan.name;state.projectId=plan.id;pendingNamedSave=null;dirty=!saved;if(state.sections)renderSectionNavigation();renderProjectTitleBlock();},
     hasUnsavedChanges(owner){return workspaceOwner===owner&&dirty;},
@@ -4163,18 +4166,21 @@
   renderSymbolSidebar();
   if(matchMedia('(max-width:640px)').matches)workspace.classList.add('mobile-tools');
   initializing=false;
+  const guestRecoveryButton=document.createElement('button');guestRecoveryButton.type='button';guestRecoveryButton.id='guestDraftRecovery';guestRecoveryButton.className='palette-search';guestRecoveryButton.style.cssText='display:none;width:100%;margin:6px 0;text-align:left;white-space:normal';guestRecoveryButton.hidden=true;$('#projectSearch').after(guestRecoveryButton);
+  function renderGuestRecovery(){const saved=workspaceOwner===null?pendingGuestDrafts.at(-1):null;guestRecoveryButton.hidden=!saved;guestRecoveryButton.style.display=saved?'block':'none';guestRecoveryButton.textContent=saved?(({en:'Resume my guest draft',de:'Meinen Gastentwurf öffnen',yo:'Tẹ̀síwájú pẹ̀lú iṣẹ́ àlejò mi',pcm:'Resume my guest draft'})[document.documentElement.lang]||'Resume my guest draft')+': '+saved.payload.project:'';}
+  guestRecoveryButton.addEventListener('click',()=>{void window.AdigunCompactCloud.restoreAnonymousDraft(()=>window.confirm(({en:'Replace the current guest drawing?',de:'Aktuelle Gastzeichnung ersetzen?',yo:'Ṣé kí a rọ́pò àwòrán àlejò yìí?',pcm:'Replace this guest drawing?'})[document.documentElement.lang]||'Replace the current guest drawing?'));});
   window.addEventListener('adigun-retire-recovery-continuity',()=>{
     if(workspaceOwner===null&&state.projectName){
       window.dispatchEvent(new CustomEvent('adigun-workspace-owner',{detail:false}));
       window.dispatchEvent(new CustomEvent('adigun-workspace-owner',{detail:null}));
     }
-    unknownDraftQuarantine.push(...pendingGuestDrafts.splice(0));
+    unknownDraftQuarantine.push(...pendingGuestDrafts.splice(0));renderGuestRecovery();
   });
   window.addEventListener('adigun-claim-guest-draft',event=>{
     const owner=event.detail;
     if(typeof owner!=='string'||!pendingGuestDrafts.length)return;
     const owned=claimedGuestDrafts.get(owner)||[];
-    claimedGuestDrafts.set(owner,[...owned,...pendingGuestDrafts.splice(0)]);
+    claimedGuestDrafts.set(owner,[...owned,...pendingGuestDrafts.splice(0)]);renderGuestRecovery();
   });
   window.addEventListener('adigun-workspace-owner',event=>{
     const owner=typeof event.detail==='string'||event.detail===null?event.detail:undefined;
@@ -4214,6 +4220,7 @@
     if(state.projectName)renderCustomSheetNavigation();else $('#projectTree').replaceChildren();
     if(state.sheet)setSheet(state.sheet);else showEmptyProjectSheet();
     setTool('select');applyView();updateHistoryButtons();dirty=false;
+    renderGuestRecovery();
     notify(state.projectName?'Workspace draft restored.':'No active project.');
   });
   let restoredBotWindow=false;
@@ -4224,7 +4231,7 @@
     try{restore=Boolean(JSON.parse(localStorage.getItem('adiguneplanai.bot-window.'+(workspaceOwner??'guest')))?.open);}catch{}
     if(restore)openAssistant($('.floating-bot'),false);
   });
-  window.addEventListener('beforeunload',e=>{if(!dirty&&![...ownerWorkspaces.values()].some(item=>item.dirty))return;e.preventDefault();e.returnValue='';});
+  window.addEventListener('beforeunload',e=>{if(!dirty&&![...ownerWorkspaces.values(),...pendingGuestDrafts,...unknownDraftQuarantine,...[...claimedGuestDrafts.values()].flat()].some(item=>item.dirty))return;e.preventDefault();e.returnValue='';});
   // Bounded public lesson reuses the actual renderer without exposing/mutating Studio documents.
   window.AdigunEplanNativeLesson=Object.freeze({render:function(objects,target){if(!Array.isArray(objects)||objects.length>3||!target||target.namespaceURI!=='http://www.w3.org/2000/svg')throw new TypeError('Invalid native lesson view');const nodes=objects.map(function(obj){if(obj.kind!=='wire'&&(obj.kind!=='component-instance'||obj.componentId!=='eplan-resistor'))throw new TypeError('Unsupported native lesson object');const el=renderDrawingObject(obj).cloneNode(true);el.classList.remove('selected-object');el.style.display='';return el;});target.replaceChildren(...nodes);}});
 })();</script>

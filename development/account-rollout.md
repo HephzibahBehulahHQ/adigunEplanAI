@@ -53,6 +53,14 @@ Held source candidate, not deployed or certified as a completed account rollout.
 - Account A's tab draft is retained privately and can be reopened explicitly only after A is verified. Guest drafts are bound only by the locally initiated verified login, never by generic session restore or an arbitrary later account. Unknown legacy bytes are quarantined without deleting them or showing a preview to another owner.
 - Fixture browser checks passed: same-browser guest→A/private-save/logout→B→A explicit recovery; actual history back after a second-tab account change. Actual history return reported `bfcacheHit:false`; synthetic persisted pagehide/pageshow exercised the synchronous cached-page mask separately. This does not certify an actual BFCache cache hit.
 - Named Save fixture check passed: cancellation, native name, new-copy identity, download, explicit device destination with no cloud write, and real native-file reopen.
-- Pending: real hosted two-account authorization/privacy tests; actual BFCache-hit check; challenge-screen restoration across page refresh; new exact-source release approval and normal CI before any followup publish. Registration and sign-in verification are not certified by fixture tests.
+- Pending: real hosted two-account authorization/privacy tests; actual BFCache-hit check; new exact-source release approval and normal CI before any followup publish. Registration and sign-in verification are not certified by fixture tests.
 
 The later exact-hunk review found PR347/348 are not direct conflicts: PR347 tests apply to the followup and PR348 applies after PR347. Their open status does not block serial integration. Preserve their patches. Download requests retain dirty protection and Unicode names; staged device/cloud rename or copy is committed only after the selected save succeeds, and closing the destination panel cancels the intent.
+
+### Continuity and cancellation completion in the same candidate
+
+The account Close control and Escape cancel staged Save intent synchronously; queued close events cannot cancel a reopened destination dialog. Native dirty-work warnings include owner, pending anonymous, bound pre-login and quarantined tab drafts. Anonymous continuity can explicitly resume its own tab draft in the left project panel after suspension; a login in another document retires that anonymous claim and exposes no recovery title.
+
+Verification screens survive Close and page refresh through bounded sessionStorage UI metadata containing only mode, start time and optional stable owner ID. No email, password, code or token is stored by this mechanism, and restore never requests a new code. Server verification remains authoritative. Local metadata expires after fifteen minutes as a UI cleanup bound, not a claim about code validity. Signed-out and different verified-owner transitions clear the pending screen.
+
+Source and controlled browser regression coverage are distinct from the still-pending real hosted two-account and actual BFCache-hit acceptance. No shared provider configuration or new email was performed by this agent.

@@ -72,6 +72,8 @@ export const accountFollowupRequiredFiles = [
   "packages/project-storage/device-snapshot.ts",
 ];
 const accountFollowupAllowedChanges = new Set([
+  "apps/web/src/verificationProgress.ts",
+  "tests/unit/verification-progress.test.mjs",
   "apps/web/index.html",
   "apps/web/src/AccountPanel.tsx",
   "apps/web/src/CloudProjectPanel.tsx",

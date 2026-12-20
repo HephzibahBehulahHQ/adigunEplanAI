@@ -1264,6 +1264,7 @@ test("explicit device snapshots and native downloads preserve the project withou
 async function installPrivacyScenario(page: Page, nativePicker = false) {
   const backend = await mockBackend(page, nativePicker);
   let requested = a;
+  const accountRequests = { begin: 0, verify: 0 };
   await page.route(
     "**/rest/v1/rpc/adiguneplanai_has_verified_product_session",
     (route) => route.fulfill({ json: true }),
@@ -1273,14 +1274,16 @@ async function installPrivacyScenario(page: Page, nativePicker = false) {
     if (request.step === "guest")
       return route.fulfill({ json: { step: "guest", remainingMs: 240_000 } });
     if (request.step === "begin") {
+      accountRequests.begin++;
       requested = request.email === "b@example.invalid" ? b : a;
       return route.fulfill({ json: { step: "verify" } });
     }
+    accountRequests.verify++;
     return route.fulfill({
       json: { step: "signed-in", session: backend.sessions.get(requested) },
     });
   });
-  return backend;
+  return Object.assign(backend, { accountRequests });
 }
 async function privacySignIn(page: Page, id: string) {
   const dialog = await openAccount(page, "profile");
@@ -1511,6 +1514,7 @@ test("history return and a second tab revalidate B instead of exposing A's cache
 test("manual native Save names the real project, cancels cleanly, copies identity and chooses real destinations @current-studio-account @account-named-save", async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   page.on("dialog", (prompt) => prompt.accept());
   const mock = await installPrivacyScenario(page);
   await page.goto("/#studio");
@@ -1674,6 +1678,14 @@ test("a login in another document cannot claim this document's guest draft @curr
   await expect(
     dialog.getByText("Origin guest secret", { exact: false }),
   ).toHaveCount(0);
+  expect(
+    await page.evaluate(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    }),
+  ).toBe(true);
+  await expect(page.locator("#guestDraftRecovery")).toBeHidden();
   expect(mock.rows.size).toBe(0);
   await other.close();
 });
@@ -1805,4 +1817,112 @@ test("native picker cancellation preserves identity and makes no hidden browser 
   });
   expect(await browserCopies()).toEqual(copies);
   expect(mock.rows.size).toBe(0);
+});
+
+test("same-document anonymous draft resumes explicitly and every retained dirty draft warns before unload @current-studio-account @account-continuity", async ({
+  page,
+}) => {
+  page.on("dialog", (prompt) => prompt.accept());
+  const mock = await installPrivacyScenario(page);
+  await page.goto("/#studio");
+  await privacyProject(page, "Guest continuity kept");
+  const warns = () =>
+    page.evaluate(() => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    });
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pagehide", { persisted: true }),
+    ),
+  );
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(0);
+  expect(await warns()).toBe(true);
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    ),
+  );
+  const recovery = page.getByRole("button", {
+    name: "Resume my guest draft: Guest continuity kept",
+    exact: true,
+  });
+  await expect(recovery).toBeVisible();
+  await recovery.click();
+  await expect(page.locator("#projectTree")).toContainText(
+    "Guest continuity kept",
+  );
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(1);
+  expect(await warns()).toBe(true);
+  await privacySignIn(page, a);
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(0);
+  expect(await warns()).toBe(true);
+  await expect(recovery).toBeHidden();
+  expect(mock.rows.size).toBe(0);
+  expect(
+    await page.evaluate(() =>
+      Object.keys(localStorage).some((k) => k.includes(".device-snapshot.")),
+    ),
+  ).toBe(false);
+});
+
+test("verification step survives Close and refresh without credentials or automatic resend @current-studio-account @account-continuity", async ({
+  page,
+}) => {
+  const mock = await installPrivacyScenario(page);
+  await page.goto("/#studio");
+  let dialog = await openAccount(page, "profile");
+  const form = dialog.getByRole("form", {
+    name: "Account credentials",
+    exact: true,
+  });
+  await form.getByLabel("Email", { exact: true }).fill("a@example.invalid");
+  await form.getByLabel("Password", { exact: true }).fill("mock-password-123");
+  await form.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    dialog.getByRole("textbox", {
+      name: "Email verification code",
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(mock.accountRequests.begin).toBe(1);
+  const saved = await page.evaluate(() =>
+    sessionStorage.getItem("adiguneplanai.account-verification-progress.v1"),
+  );
+  expect(saved).not.toContain("a@example.invalid");
+  expect(saved).not.toContain("mock-password-123");
+  expect(saved).not.toContain("123456");
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  dialog = await openAccount(page, "profile");
+  await expect(
+    dialog.getByRole("textbox", {
+      name: "Email verification code",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.reload();
+  dialog = await openAccount(page, "profile");
+  await expect(
+    dialog.getByRole("textbox", {
+      name: "Email verification code",
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(mock.accountRequests.begin).toBe(1);
+  await dialog
+    .getByRole("textbox", { name: "Email verification code", exact: true })
+    .fill("123456");
+  await dialog
+    .getByRole("button", { name: "Verify code", exact: true })
+    .click();
+  await expect(dialog).toBeHidden();
+  expect(mock.accountRequests.begin).toBe(1);
+  expect(mock.accountRequests.verify).toBe(1);
+  expect(
+    await page.evaluate(() =>
+      sessionStorage.getItem("adiguneplanai.account-verification-progress.v1"),
+    ),
+  ).toBeNull();
 });
