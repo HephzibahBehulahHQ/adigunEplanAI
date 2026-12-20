@@ -106,6 +106,7 @@ export function CloudWorkspacePanel<T>({
     };
   }, []);
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
   const [message, setMessage] = useState<MessageKey | null>(null);
   const [items, setItems] = useState<CloudProjectSummary[]>([]);
   const [more, setMore] = useState(false);
@@ -147,7 +148,8 @@ export function CloudWorkspacePanel<T>({
     });
   };
   const run = async (operation: () => Promise<void>) => {
-    if (busy || !account.verified) return;
+    if (running.current || !account.verified) return;
+    running.current = true;
     setBusy(true);
     setMessage(null);
     try {
@@ -158,6 +160,7 @@ export function CloudWorkspacePanel<T>({
           error instanceof CloudError ? messages[error.code] : "cloudInvalid",
         );
     } finally {
+      running.current = false;
       if (active.current) setBusy(false);
     }
   };

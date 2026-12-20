@@ -1016,3 +1016,103 @@ test("compact owner toolbar has one settings/help control and searches actual lo
     ),
   ).toBe(true);
 });
+
+test("account retry waits use the server interval, survive reopen and suppress duplicate submissions @current-studio-account", async ({
+  page,
+}) => {
+  await mockBackend(page);
+  let requests = 0;
+  await page.route("**/api/account", async (route) => {
+    const request = route.request().postDataJSON();
+    if (request.step === "guest")
+      return route.fulfill({ json: { step: "guest", remainingMs: 0 } });
+    requests++;
+    if (requests === 1)
+      return route.fulfill({
+        status: 429,
+        json: {
+          error: "wait-and-retry",
+          retrySource: "provider",
+          retryAfterSeconds: 3,
+        },
+      });
+    return route.fulfill({ json: { step: "verify" } });
+  });
+  await page.goto("/#studio");
+  await page
+    .locator("#eplan-workspace-gate")
+    .getByRole("button", { name: "Sign in" })
+    .click();
+  const dialog = page.getByRole("dialog", { name: "Account", exact: true });
+  const form = dialog.getByRole("form", { name: "Account credentials" });
+  await form.getByLabel("Email", { exact: true }).fill("a@example.invalid");
+  await form.getByLabel("Password", { exact: true }).fill("mock-password-123");
+  await form
+    .getByRole("button", { name: "Show password", exact: true })
+    .click();
+  await expect(form.getByLabel("Password", { exact: true })).toHaveAttribute(
+    "type",
+    "text",
+  );
+  await page.clock.install();
+  await form.evaluate((element) => {
+    (element as HTMLFormElement).requestSubmit();
+    (element as HTMLFormElement).requestSubmit();
+  });
+  await expect(dialog.getByRole("status")).toContainText("3 s");
+  expect(requests).toBe(1);
+  await expect(
+    form.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeDisabled();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page
+    .locator("#eplan-workspace-gate")
+    .getByRole("button", { name: "Sign in" })
+    .click();
+  await expect(
+    form.getByRole("button", { name: "Sign in", exact: true }),
+  ).toBeDisabled();
+  await page.clock.runFor(4000);
+  await form.getByRole("button", { name: "Sign in", exact: true }).click();
+  await expect(
+    dialog.getByRole("form", { name: "Email verification code" }),
+  ).toBeVisible();
+  expect(requests).toBe(2);
+});
+
+for (const locale of ["en", "de", "yo", "pcm"]) {
+  test(`compact account remains reachable in ${locale} on phones and desktop @current-studio-account`, async ({
+    page,
+  }) => {
+    await mockBackend(page);
+    await page.addInitScript(
+      (language) => localStorage.setItem("hb-eplan-language", language),
+      locale,
+    );
+    await page.route("**/api/account", async (route) =>
+      route.fulfill({ json: { step: "guest", remainingMs: 0 } }),
+    );
+    for (const width of [320, 390, 1280]) {
+      await page.setViewportSize({ width, height: 568 });
+      await page.goto("/#studio");
+      await page.locator("#eplan-workspace-gate button").click();
+      const dialog = page.locator(".account-dialog");
+      await expect(dialog).toBeVisible();
+      const box = await dialog.boundingBox();
+      expect(box!.width).toBeLessThanOrEqual(Math.min(420, width - 20));
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.y).toBeGreaterThanOrEqual(0);
+      expect(box!.y + box!.height).toBeLessThanOrEqual(568);
+      await expect(dialog.locator(".account-password-toggle")).toBeVisible();
+      if (locale === "en" && width !== 390)
+        await page.screenshot({
+          path: `test-results/account-compact-${locale}-${width}.png`,
+        });
+      await dialog.locator("header button").click();
+      await expect(dialog).toBeHidden();
+      await page.locator("#eplan-workspace-gate button").click();
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
+  });
+}

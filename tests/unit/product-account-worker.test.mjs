@@ -216,3 +216,65 @@ test("guest cookies retain one immutable four-minute deadline without Supabase",
     clock.mock.restore();
   }
 });
+
+test("account throttles distinguish application/provider and forward only actual numeric retry intervals", async () => {
+  const blockedEnv = {
+    ...env,
+    ACCOUNT_LIMITER: { limit: async () => ({ success: false }) },
+  };
+  const appReply = await worker.fetch(
+    new Request(origin + "/api/account", {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        step: "begin",
+        mode: "register",
+        email,
+        password,
+      }),
+    }),
+    blockedEnv,
+  );
+  assert.equal(appReply.status, 429);
+  assert.equal(appReply.headers.get("Retry-After"), null);
+  assert.deepEqual(await appReply.json(), {
+    error: "wait-and-retry",
+    retrySource: "application",
+  });
+  for (const [retry, seconds] of [
+    ["37", 37],
+    ["-1", null],
+    ["soon", null],
+    ["99999999", null],
+  ]) {
+    const mocked = mock.method(
+      globalThis,
+      "fetch",
+      async () =>
+        new Response("limited", {
+          status: 429,
+          headers: { "Retry-After": retry },
+        }),
+    );
+    try {
+      const response = await begin("register");
+      assert.equal(response.status, 429);
+      assert.equal(
+        response.headers.get("Retry-After"),
+        seconds === null ? null : String(seconds),
+      );
+      assert.deepEqual(await response.json(), {
+        error: "wait-and-retry",
+        retrySource: "provider",
+        ...(seconds === null ? {} : { retryAfterSeconds: seconds }),
+      });
+      assert.equal(
+        response.headers.get("Set-Cookie"),
+        null,
+        "rate limit does not replace active challenge",
+      );
+    } finally {
+      mocked.mock.restore();
+    }
+  }
+});

@@ -46,6 +46,20 @@ export function profileName(user: User | null): string {
 
 type AccountIntent = "sign-in" | "register" | "reset-password";
 
+export class AccountRequestError extends Error {
+  readonly retryAt: number | null;
+  constructor(message: string, retryAfterSeconds?: unknown) {
+    super(message);
+    this.retryAt =
+      typeof retryAfterSeconds === "number" &&
+      Number.isSafeInteger(retryAfterSeconds) &&
+      retryAfterSeconds >= 0 &&
+      retryAfterSeconds <= 86400
+        ? Date.now() + retryAfterSeconds * 1000
+        : null;
+  }
+}
+
 async function productAccountRequest(payload: Record<string, unknown>) {
   const response = await fetch("/api/account", {
     method: "POST",
@@ -55,7 +69,11 @@ async function productAccountRequest(payload: Record<string, unknown>) {
     body: JSON.stringify(payload),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || "accountFailure");
+  if (!response.ok)
+    throw new AccountRequestError(
+      result.error || "accountFailure",
+      result.retryAfterSeconds,
+    );
   return result;
 }
 

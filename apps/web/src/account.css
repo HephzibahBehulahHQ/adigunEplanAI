@@ -58,7 +58,7 @@
   border-radius: 12px;
 }
 .account-dialog {
-  width: min(42rem, calc(100vw - 2rem));
+  width: min(26.25rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow: auto;
   padding: clamp(1rem, 4vw, 1.5rem);
@@ -141,4 +141,45 @@
   .owner-toolbar .local-status {
     max-width: none;
   }
+}
+
+/* Account-only geometry: never moves the approved native workstation. */
+.account-dialog > header {
+  position: sticky;
+  top: 0;
+  background: var(--panel, #132c43);
+  z-index: 1;
+}
+.account-dialog > header h2 {
+  font-size: 1.2rem;
+  margin-block: 0.4rem;
+}
+.account-dialog > header button {
+  flex-shrink: 0;
+  min-height: 40px;
+}
+.account-dialog form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.account-dialog .account-modes {
+  gap: 0.35rem;
+}
+.account-dialog .account-modes button {
+  flex: 1 1 auto;
+  padding: 0.4rem;
+  font-size: 0.8rem;
+}
+.account-dialog .account-password-toggle {
+  justify-self: start;
+  font-size: 0.8rem;
+}
+.account-dialog input,
+.account-dialog button {
+  min-height: 40px;
+}
+.account-dialog button:focus-visible,
+.account-dialog input:focus-visible {
+  outline: 2px solid #73def5;
+  outline-offset: 3px;
 }
