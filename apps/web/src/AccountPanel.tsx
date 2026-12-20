@@ -6,7 +6,7 @@ import {
   type RefObject,
 } from "react";
 import type { MessageKey } from "../../../packages/localization";
-import { profileName, type Account } from "./useAccount";
+import { AccountRequestError, profileName, type Account } from "./useAccount";
 import type { NativeProjects } from "./useNativeProjects";
 import { CloudProjectPanel } from "./CloudProjectPanel";
 import { validateAvatarFile } from "../../../packages/project-storage/avatar.ts";
@@ -24,19 +24,42 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
   const [waitingForSignIn, setWaitingForSignIn] = useState(false);
   const [credentialEmail, setCredentialEmail] = useState("");
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [retryAt, setRetryAt] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!retryAt) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [retryAt]);
+  const retrySeconds = retryAt
+    ? Math.max(0, Math.ceil((retryAt - now) / 1000))
+    : 0;
   const [message, setMessage] = useState<MessageKey | null>(null);
   const active = useRef(true);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const previewUrl = useRef<string | null>(null);
+  const previewOwner = useRef<string | undefined>(undefined);
+  const visiblePreview =
+    previewOwner.current === account.user?.id ? preview : null;
   const avatarInput = useRef<HTMLInputElement>(null);
   const pickVersion = useRef(0);
   const clearPreview = () => {
     if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
     previewUrl.current = null;
+    previewOwner.current = undefined;
     setAvatarFile(null);
     setPreview(null);
   };
+  useEffect(() => {
+    // Invalidate queued image decodes when a different account replaces this one.
+    ++pickVersion.current;
+    clearPreview();
+    if (avatarInput.current) avatarInput.current.value = "";
+    setPasswordVisible(false);
+  }, [account.user?.id]);
   useEffect(() => {
     active.current = true;
     return () => {
@@ -63,7 +86,8 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
     operation: () => Promise<void | MessageKey>,
     success: MessageKey | null,
   ) => {
-    if (busy) return;
+    if (submitting.current) return;
+    submitting.current = true;
     setBusy(true);
     setMessage(null);
     try {
@@ -72,6 +96,10 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
     } catch (error) {
       if (!active.current) return;
       const key = error instanceof Error ? error.message : "";
+      if (error instanceof AccountRequestError && error.retryAt !== null) {
+        setRetryAt(error.retryAt);
+        setNow(Date.now());
+      }
       if (
         key === "email-code-request-required" ||
         key === "product-account-not-authorized"
@@ -89,6 +117,7 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
                 : "accountFailure",
       );
     } finally {
+      submitting.current = false;
       if (active.current) setBusy(false);
     }
   };
@@ -116,7 +145,12 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
           )}
         </p>
       )}
-      {message && <p role="status">{t(message)}</p>}
+      {message && (
+        <p role="status">
+          {t(message)}
+          {retrySeconds > 0 && <> {retrySeconds} s</>}
+        </p>
+      )}
       {!account.verified && account.error && (
         <button
           disabled={busy || account.checking}
@@ -191,10 +225,10 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
                 }, "avatarSaved");
             }}
           >
-            {(preview || account.avatarUrl) && (
+            {(visiblePreview || account.avatarUrl) && (
               <img
                 className="account-avatar-preview"
-                src={preview ?? account.avatarUrl!}
+                src={visiblePreview ?? account.avatarUrl!}
                 alt={t("avatarPreview")}
               />
             )}
@@ -220,6 +254,7 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
                         return;
                       const url = URL.createObjectURL(file);
                       previewUrl.current = url;
+                      previewOwner.current = account.user?.id;
                       setPreview(url);
                       setAvatarFile(file);
                     } catch {
@@ -230,7 +265,14 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
                 }}
               />
             </label>
-            <button disabled={busy || !account.verified || !avatarFile}>
+            <button
+              disabled={
+                busy ||
+                !account.verified ||
+                !avatarFile ||
+                previewOwner.current !== account.user?.id
+              }
+            >
               {t("avatarUpload")}
             </button>
             {account.avatarPath && (
@@ -296,7 +338,7 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
               {t("accountNewPassword")}
               <input
                 name="password"
-                type="password"
+                type={passwordVisible ? "text" : "password"}
                 minLength={12}
                 maxLength={256}
                 required
@@ -332,6 +374,7 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
                 disabled={busy}
                 onClick={() => {
                   setMode(value);
+                  setPasswordVisible(false);
                   setMessage(null);
                 }}
               >
@@ -383,7 +426,7 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
               {t(mode === "reset" ? "accountNewPassword" : "accountPassword")}
               <input
                 name="password"
-                type="password"
+                type={passwordVisible ? "text" : "password"}
                 minLength={12}
                 maxLength={256}
                 required
@@ -393,8 +436,18 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
               />
             </label>
             <button
+              type="button"
+              className="account-password-toggle"
+              aria-pressed={passwordVisible}
+              onClick={() => setPasswordVisible((value) => !value)}
+            >
+              {t(
+                passwordVisible ? "accountHidePassword" : "accountShowPassword",
+              )}
+            </button>
+            <button
               className="account-primary"
-              disabled={busy || account.checking}
+              disabled={busy || account.checking || retrySeconds > 0}
             >
               {t(modeLabel)}
             </button>

@@ -37,7 +37,7 @@ async function handleRequest(request, env, origin) {
     const body = await request.json().catch(() => null);
     const bucket = body?.step === "guest" ? "guest:" : "ip:";
     if (!(await env.ACCOUNT_LIMITER.limit({ key: bucket + ip })).success)
-      return reply(429, { error: "wait-and-retry" });
+      return limited("application");
     if (body?.step === "guest") return await guestTrial(body, request, env);
     if (body?.step === "begin") {
       return await begin(body, env, origin);
@@ -104,7 +104,7 @@ async function begin(body, env, origin) {
       })
     ).success
   ) {
-    return reply(429, { error: "wait-and-retry" });
+    return limited("application");
   }
 
   const passwordProof = await mac(
@@ -123,7 +123,7 @@ async function begin(body, env, origin) {
     email,
     create_user: mode === "register",
   });
-  if (sent.status === 429) return reply(429, { error: "wait-and-retry" });
+  if (sent.status === 429) return limited("provider", sent);
   if (!sent.ok) {
     const detail = await sent.json().catch(() => null);
     const code = detail?.error_code ?? detail?.code;
@@ -165,7 +165,7 @@ async function verify(body, request, env, origin) {
     token: body.code,
     type: "email",
   });
-  if (checked.status === 429) return reply(429, { error: "wait-and-retry" });
+  if (checked.status === 429) return limited("provider", checked);
   if (checked.status >= 500)
     return reply(503, { error: "account-unavailable" });
   if (!checked.ok)
@@ -232,6 +232,30 @@ async function rpc(env, name, data, token) {
   if (typeof allowed !== "boolean")
     throw new Error("Invalid account authorization result");
   return allowed;
+}
+
+// Only forward an actual provider retry interval. Application limiter responses
+// have no reset timestamp; inventing a countdown would mislead the caller.
+function limited(source, providerResponse) {
+  const retry = providerResponse?.headers.get("Retry-After");
+  const seconds = retry && /^\d+$/.test(retry.trim()) ? Number(retry) : NaN;
+  const valid =
+    Number.isSafeInteger(seconds) && seconds >= 0 && seconds <= 86400;
+  return Response.json(
+    {
+      error: "wait-and-retry",
+      retrySource: source,
+      ...(valid ? { retryAfterSeconds: seconds } : {}),
+    },
+    {
+      status: 429,
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Content-Type-Options": "nosniff",
+        ...(valid ? { "Retry-After": String(seconds) } : {}),
+      },
+    },
+  );
 }
 
 function reply(status, payload, setCookie) {
