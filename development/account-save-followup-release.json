@@ -10,7 +10,7 @@
   "providerSchemaChanges": false,
   "baselineCommit": "b245d297c4b6a551f2b8ede309de84dfa7d4e4fd",
   "candidateParent": "b245d297c4b6a551f2b8ede309de84dfa7d4e4fd",
-  "sourceDigest": "afaab0b0c4b8806ea02b6cb34982986388eaf20aa33769ca044c38a0d8f6149d",
+  "sourceDigest": "04c2942977b9015d3d959fbf55aa1be1080ba14ae161088fcb71d913403eed31",
   "files": [
     ".gitattributes",
     ".github/workflows/ci.yml",
@@ -3491,7 +3491,7 @@
     "interactive-owner-review"
   ],
   "note": "Only reviewed account and saving follow-up including cancellation and recovery. No provider changes. Hosted two-account acceptance and canonical gates are pending.",
-  "reviewedSourceCommit": "a0e1a25b91e8054c41d9110c4e9c93f4b244aeaf",
-  "supersedesReviewedSourceDigest": "e9d19a4ceaed6bcdee169c1005b3bcee8eef73e69ee2b3bea49ffdb7e2df5604",
-  "reviewedAt": "2026-12-20T11:04:19.086657+00:00"
+  "reviewedSourceCommit": "690d73c2f92e18c8bd1b0773a2b389e398570118",
+  "supersedesReviewedSourceDigest": "afaab0b0c4b8806ea02b6cb34982986388eaf20aa33769ca044c38a0d8f6149d",
+  "reviewedAt": "2026-12-20T12:00:11.191207+00:00"
 }
