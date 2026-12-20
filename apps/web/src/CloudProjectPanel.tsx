@@ -15,11 +15,16 @@ import {
 import type { MessageKey } from "../../../packages/localization";
 import { supabasePublishableKey, supabaseUrl } from "./publicBackendConfig";
 import type { Account } from "./useAccount";
+import {
+  readDeviceSnapshot,
+  saveDeviceSnapshot,
+} from "../../../packages/project-storage/device-snapshot.ts";
 import type { NativeProjects } from "./useNativeProjects";
 
 export type CloudWorkspace<T> = {
   codec?: CloudProjectCodec<T>;
   scope?: string;
+  download?: (project: T) => void;
   getProject: () => T | null;
   id: (project: T) => string;
   name: (id: string) => string | undefined;
@@ -88,6 +93,14 @@ export function CloudWorkspacePanel<T>({
     }
   });
   const [recoveryOnDisk, setRecoveryOnDisk] = useState(true);
+  const [device, setDevice] = useState<T | null>(() => {
+    if (!workspace.codec) return null;
+    try {
+      return readDeviceSnapshot(localStorage, ownerId, workspace.codec);
+    } catch {
+      return null;
+    }
+  });
   const cloud = useMemo(
     () =>
       createClient({
@@ -267,6 +280,39 @@ export function CloudWorkspacePanel<T>({
           more: result.hasMore,
         });
     });
+  const saveOnDevice = () => {
+    const currentProject = workspace.getProject();
+    if (!currentProject || !workspace.codec || running.current) return;
+    try {
+      setDevice(
+        saveDeviceSnapshot(
+          localStorage,
+          ownerId,
+          workspace.codec,
+          currentProject,
+        ),
+      );
+      setMessage("accountDeviceSaved");
+    } catch {
+      setMessage("accountDeviceFailure");
+    }
+  };
+  const openDevice = () =>
+    run(async () => {
+      if (!device || !workspace.codec) return;
+      const snapshot = readDeviceSnapshot(
+        localStorage,
+        ownerId,
+        workspace.codec,
+      );
+      if (
+        snapshot &&
+        (await workspace.load(snapshot, () =>
+          window.confirm(t("cloudReplaceLocal")),
+        ))
+      )
+        if (active.current) setMessage("accountDeviceOpened");
+    });
   const project = workspace.getProject();
   const projectId = project ? workspace.id(project) : null;
   return (
@@ -293,6 +339,42 @@ export function CloudWorkspacePanel<T>({
           {t("cloudSave")}
         </button>
       </div>
+      {workspace.codec && (
+        <section className="account-device" aria-label={t("accountDeviceSave")}>
+          <p>{t("accountDestinations")}</p>
+          <div className="account-actions">
+            <button
+              disabled={busy || !account.verified || !projectId}
+              onClick={saveOnDevice}
+            >
+              {t("accountDeviceSave")}
+            </button>
+            <button
+              disabled={busy || !account.verified || !device}
+              onClick={() => void openDevice()}
+            >
+              {t("accountDeviceOpen")}
+            </button>
+            {workspace.download && (
+              <button
+                disabled={busy || !account.verified || !projectId}
+                onClick={() => {
+                  const snapshot = workspace.getProject();
+                  if (!snapshot) return;
+                  try {
+                    workspace.download!(snapshot);
+                    setMessage("accountDownloadStarted");
+                  } catch {
+                    setMessage("accountDeviceFailure");
+                  }
+                }}
+              >
+                {t("accountDownloadFile")}
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       {conflict && (
         <div
           className="cloud-conflict"

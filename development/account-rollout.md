@@ -24,7 +24,11 @@ The local full check initially stopped solely because a temporary browser-runner
 
 Normal HTTPS requests for production build-info and the non-starting guest check were refused by Cloudflare403/1010 in this environment. No bypass attempted. Production real email/account verification, two-real-account cloud/history/avatar isolation and native online roundtrip are pending. The existing exact-source owner-authorised release fingerprint deliberately remains unchanged; it does not authorise publishing modified account/backend sources. No production merge/deployment is claimed.
 
-Further scope remains for a fully separated signed-in profile/project/recovery experience and explicit device/file destination wording in every native save surface. This bounded candidate improves source behaviour and preserves existing formats rather than falsely certifying the entire proposal.
+The held followup now adds separate signed-in Profile / Projects / Security views, explicit per-owner device snapshot storage, the actual native .adigun.json download and unsaved-work signout choices. A device snapshot is one explicitly saved slot per account/format in this browser; another save replaces it. It is not cloud storage, and operating-system/browser-profile access can expose local files.
+
+The followup passes the full source check (469 unit/tooling tests plus types/lint/format/licences/notices/build) and eleven current-account browser cases, including twelve locale/viewport combinations and native device save → reload → reopen, actual download → native file import, no credentials in the download, no implicit cloud write, and A→actual UI signout/OTP→B device separation. The provider is injected; these are not real-production privacy tests. A same-tab StorageEvent test harness did not switch Supabase users and was replaced by the real UI flow; an ambiguous form/textbox locator was corrected without changing application behaviour.
+
+This full followup remains unmerged because external example PR347/348 touch the same copied-interface test file. The clean initial bugfix release is prepared separately, without that native/index/test overlap. No forced update or external work replacement is authorised. Real two-account provider/cloud/history/avatar acceptance remains pending; no full-product completion or production deployment is claimed.
 
 ## Actual source-preview captures
 

@@ -203,10 +203,15 @@ async function mockBackend(page: Page) {
   });
   return { users, sessions, rows, history, avatars, calls, control };
 }
-async function openAccount(page: Page) {
+async function openAccount(
+  page: Page,
+  section: "projects" | "profile" | "security" = "projects",
+) {
   const dialog = page.getByRole("dialog", { name: "Account", exact: true });
   if (!(await dialog.isVisible()))
     await page.getByRole("button", { name: "Account", exact: true }).click();
+  const tab = dialog.locator(`[data-account-view="${section}"]`);
+  if (await tab.count()) await tab.click();
   return dialog;
 }
 async function signIn(page: Page, id: string) {
@@ -316,7 +321,7 @@ test("current Studio saves and reopens a cloud snapshot and recovers a failed sa
   await page.locator("#createProject").click();
   const account = await openAccount(page);
   const save = account.getByRole("button", {
-    name: "Save project to cloud",
+    name: "Save to my cloud",
     exact: true,
   });
   await save.click();
@@ -461,7 +466,7 @@ test("Studio account switching isolates the open draft and cloud list @current-s
     await expect(page.locator("#projectTree")).toContainText(name);
   };
   const account = page.getByRole("dialog", { name: "Account", exact: true });
-  const save = account.getByRole("button", { name: "Save project to cloud" });
+  const save = account.getByRole("button", { name: "Save to my cloud" });
   const list = account.getByRole("button", { name: "List cloud projects" });
   await createDraft("First owner's private draft");
   await openAccount(page);
@@ -475,6 +480,14 @@ test("Studio account switching isolates the open draft and cloud list @current-s
   });
   await expect(firstProject).toBeVisible();
   await account.getByRole("button", { name: "Sign out of this app" }).click();
+  await expect(
+    account.getByRole("heading", {
+      name: "Keep your project before signing out",
+    }),
+  ).toBeVisible();
+  await account
+    .getByRole("button", { name: "Sign out without saving", exact: true })
+    .click();
   await expect(firstProject).toHaveCount(0);
 
   const credentials = account.getByRole("form", {
@@ -540,7 +553,7 @@ test("guest, A and B keep local projects and undo histories isolated; stale clou
   ).toHaveLength(0);
   let dialog = await openAccount(page);
   await dialog
-    .getByRole("button", { name: "Save project to cloud", exact: true })
+    .getByRole("button", { name: "Save to my cloud", exact: true })
     .click();
   await expect(
     dialog.getByText("Project snapshot saved to cloud.", { exact: true }),
@@ -610,7 +623,7 @@ test("explicit cloud conflicts, immutable history and failed-save review preserv
   let dialog = await openAccount(page);
   const save = () =>
     dialog
-      .getByRole("button", { name: "Save project to cloud", exact: true })
+      .getByRole("button", { name: "Save to my cloud", exact: true })
       .click();
   await save();
   await expect(
@@ -675,7 +688,7 @@ test("explicit cloud conflicts, immutable history and failed-save review preserv
   );
   dialog = await openAccount(page);
   await expect(
-    dialog.getByRole("button", { name: "Save project to cloud", exact: true }),
+    dialog.getByRole("button", { name: "Save to my cloud", exact: true }),
   ).toBeDisabled();
   await dialog
     .getByRole("button", { name: "Review cloud status", exact: true })
@@ -721,7 +734,7 @@ test("registration/reset stay signed out and verified profiles preserve other pr
   ).toBeVisible();
   await dialog.getByRole("button", { name: "Sign in", exact: true }).click();
   await signIn(page, a);
-  dialog = await openAccount(page);
+  dialog = await openAccount(page, "profile");
   const profile = dialog.getByRole("form", {
     name: "Save profile",
     exact: true,
@@ -741,6 +754,7 @@ test("registration/reset stay signed out and verified profiles preserve other pr
   expect(mock.users.get(a)!.user_metadata.adiguneplanai_profile.retained).toBe(
     "keep",
   );
+  await dialog.locator('[data-account-view="security"]').click();
   const password = dialog.getByRole("form", {
     name: "Update password",
     exact: true,
@@ -803,7 +817,7 @@ test("Studio uploads previews and removes an avatar through owner-scoped storage
     (route) => route.fulfill({ json: true }),
   );
   await page.goto("/#studio");
-  const dialog = await openAccount(page);
+  const dialog = await openAccount(page, "profile");
   const form = dialog.getByRole("form", { name: "Upload avatar", exact: true });
   const preview = form.locator(".account-avatar-preview");
   await form.getByLabel("Avatar image", { exact: true }).setInputFiles({
@@ -923,7 +937,7 @@ test("transient same-account verification failures preserve local editing and di
   expect((await stored(page, a)).projects[0].pages).toHaveLength(2);
   const dialog = await openAccount(page);
   await expect(
-    dialog.getByRole("button", { name: "Save project to cloud", exact: true }),
+    dialog.getByRole("button", { name: "Save to my cloud", exact: true }),
   ).toBeDisabled();
   await expect(
     dialog.getByRole("button", { name: "List cloud projects", exact: true }),
@@ -1116,3 +1130,125 @@ for (const locale of ["en", "de", "yo", "pcm"]) {
     }
   });
 }
+
+test("explicit device snapshots and native downloads preserve the project without creating cloud writes @current-studio-account", async ({
+  page,
+}) => {
+  page.on("dialog", (prompt) => prompt.accept());
+  const mock = await mockBackend(page);
+  await page.addInitScript(
+    ({ key, value }) => localStorage.setItem(key, JSON.stringify(value)),
+    { key: authKey, value: mock.sessions.get(a) },
+  );
+  await page.route(
+    "**/rest/v1/rpc/adiguneplanai_has_verified_product_session",
+    (route) => route.fulfill({ json: true }),
+  );
+  await page.goto("/#studio");
+  await page.getByRole("button", { name: "New project", exact: true }).click();
+  await page.locator("#newProjectName").fill("Explicit private device project");
+  await page.locator("#createProject").click();
+  await page.locator('[data-project-section="A2"]').click();
+  await page.locator("#newSheet").click();
+  await page.locator("#sheetDialog [data-new-sheet]").first().click();
+  await page
+    .locator('[data-section-container="A2"] [data-sheet]')
+    .last()
+    .click();
+  const dialog = await openAccount(page);
+  await expect(
+    dialog.getByRole("form", { name: "Upload avatar", exact: true }),
+  ).toBeHidden();
+  await dialog
+    .getByRole("button", { name: "Save on this device", exact: true })
+    .click();
+  await expect(
+    dialog.getByText("Snapshot saved on this browser for this account.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(mock.rows.size).toBe(0);
+  const download = page.waitForEvent("download");
+  await dialog
+    .getByRole("button", { name: "Download a file", exact: true })
+    .click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/\.adigun\.json$/);
+  const stream = await file.createReadStream();
+  const chunks: Buffer[] = [];
+  for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
+  const nativeText = Buffer.concat(chunks).toString("utf8");
+  expect(nativeText).not.toContain(mock.sessions.get(a)!.access_token);
+  expect(nativeText).not.toContain(mock.sessions.get(a)!.refresh_token);
+  const native = JSON.parse(nativeText);
+  expect(native.project).toBe("Explicit private device project");
+  await page.reload();
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(0);
+  await openAccount(page);
+  await expect(
+    dialog.getByRole("button", { name: "Open device snapshot", exact: true }),
+  ).toBeEnabled();
+  await dialog
+    .getByRole("button", { name: "Open device snapshot", exact: true })
+    .click();
+  await expect(page.locator("#projectTree")).toContainText(
+    "Explicit private device project",
+  );
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(1);
+  await dialog.locator('[data-account-view="profile"]').click();
+  await expect(
+    dialog.getByRole("form", { name: "Upload avatar", exact: true }),
+  ).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Save to my cloud", exact: true }),
+  ).toBeHidden();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await page.locator("#openFile").setInputFiles({
+    name: file.suggestedFilename(),
+    mimeType: "application/json",
+    buffer: Buffer.from(nativeText),
+  });
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(1);
+  expect(mock.rows.size).toBe(0);
+  await page.route("**/api/account", async (route) => {
+    const request = route.request().postDataJSON();
+    if (request.step === "guest")
+      return route.fulfill({ json: { step: "guest", remainingMs: 0 } });
+    if (request.step === "begin")
+      return route.fulfill({ json: { step: "verify" } });
+    return route.fulfill({
+      json: { step: "signed-in", session: mock.sessions.get(b) },
+    });
+  });
+  await openAccount(page);
+  await dialog
+    .getByRole("button", { name: "Sign out of this app", exact: true })
+    .click();
+  const keepDraft = dialog.getByRole("button", {
+    name: "Save on this device then sign out",
+    exact: true,
+  });
+  if (await keepDraft.isVisible()) await keepDraft.click();
+  const credentials = dialog.getByRole("form", { name: "Account credentials" });
+  await credentials
+    .getByLabel("Email", { exact: true })
+    .fill("b@example.invalid");
+  await credentials
+    .getByLabel("Password", { exact: true })
+    .fill("mock-password-123");
+  await credentials
+    .getByRole("button", { name: "Sign in", exact: true })
+    .click();
+  await dialog
+    .getByRole("textbox", { name: "Email verification code", exact: true })
+    .fill("123456");
+  await dialog
+    .getByRole("button", { name: "Verify code", exact: true })
+    .click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(0);
+  await openAccount(page);
+  await expect(
+    dialog.getByRole("button", { name: "Open device snapshot", exact: true }),
+  ).toBeDisabled();
+});

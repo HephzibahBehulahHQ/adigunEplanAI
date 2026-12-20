@@ -7,6 +7,7 @@ import {
   type MessageKey,
 } from "../../../packages/localization";
 import { AccountPanel } from "./AccountPanel";
+import { saveDeviceSnapshot } from "../../../packages/project-storage/device-snapshot.ts";
 import { CloudWorkspacePanel } from "./CloudProjectPanel";
 import { CloudProjectSnapshots } from "../../../packages/project-storage/cloud.ts";
 import {
@@ -35,6 +36,8 @@ const toolbarAccount = document.querySelector<HTMLButtonElement>(
 const compact = window as unknown as {
   AdigunCADEngine: Parameters<typeof studioProjectCodec>[0];
   AdigunCompactCloud: {
+    hasUnsavedChanges: (owner: string) => boolean;
+    downloadProject: (owner: string) => void;
     getProject: (owner: string) => StudioProject | null;
     loadProject: (
       owner: string,
@@ -182,6 +185,30 @@ function WorkspaceAccount() {
         account={account}
         dialog={dialog}
         t={t}
+        draft={
+          account.verified && account.user
+            ? {
+                hasUnsavedChanges: () =>
+                  compact.AdigunCompactCloud.hasUnsavedChanges(
+                    account.user!.id,
+                  ),
+                download: () =>
+                  compact.AdigunCompactCloud.downloadProject(account.user!.id),
+                saveDevice: () => {
+                  const project = compact.AdigunCompactCloud.getProject(
+                    account.user!.id,
+                  );
+                  if (!project) throw new Error("accountFailure");
+                  saveDeviceSnapshot(
+                    localStorage,
+                    account.user!.id,
+                    studioProjectCodec(compact.AdigunCADEngine),
+                    project,
+                  );
+                },
+              }
+            : undefined
+        }
         cloud={
           account.verified && account.user && compact.AdigunCompactCloud ? (
             <StudioCloud
@@ -227,6 +254,7 @@ function StudioCloud({
         scope:
           "Studio keeps the current draft while this tab is open. Save a local file or explicitly save a private cloud snapshot to reopen it later.",
         getProject,
+        download: () => compact.AdigunCompactCloud.downloadProject(owner),
         id: codec.id,
         name: (id) => {
           const project = getProject();

@@ -227,6 +227,11 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   async function signOut() {
     await page.locator("#eplan-account-button").click();
     await dialog.getByRole("button", { name: "Sign out of this app" }).click();
+    const unsaved = dialog.getByRole("button", {
+      name: "Sign out without saving",
+      exact: true,
+    });
+    if (await unsaved.isVisible()) await unsaved.click();
     await expect(workspace).toHaveAttribute("inert", "");
   }
   await create("Guest draft");
@@ -242,7 +247,8 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await page.mouse.up();
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(1);
   await page.locator("#eplan-account-button").click();
-  await dialog.getByRole("button", { name: "Save project to cloud" }).click();
+  await dialog.locator('[data-account-view="projects"]').click();
+  await dialog.getByRole("button", { name: "Save to my cloud" }).click();
   await expect(
     dialog.getByText("Project snapshot saved to cloud."),
   ).toBeVisible();
@@ -262,6 +268,7 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await page.locator('[data-action="undo"]').click();
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(0);
   await page.locator("#eplan-account-button").click();
+  await dialog.locator('[data-account-view="projects"]').click();
   await dialog.getByRole("button", { name: "List cloud projects" }).click();
   page.once("dialog", (prompt) => prompt.accept());
   await dialog.getByRole("button", { name: /open.*account a draft/i }).click();
@@ -276,7 +283,8 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await page.mouse.up();
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(2);
   await page.locator("#eplan-account-button").click();
-  await dialog.getByRole("button", { name: "Save project to cloud" }).click();
+  await dialog.locator('[data-account-view="projects"]').click();
+  await dialog.getByRole("button", { name: "Save to my cloud" }).click();
   const recover = dialog.getByRole("button", {
     name: "Reopen last failed save",
   });
@@ -285,6 +293,7 @@ test("compact workspace keeps guest and verified account drafts isolated", async
   await expect(workspace).not.toHaveAttribute("inert", "");
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(0);
   await page.locator("#eplan-account-button").click();
+  await dialog.locator('[data-account-view="projects"]').click();
   await recover.click();
   await page.keyboard.press("Escape");
   await expect(page.locator("#userDrawings .drawing-object")).toHaveCount(2);
