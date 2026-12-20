@@ -309,3 +309,29 @@ test("cloud history and list reject duplicate revisions, malformed names and lat
   );
   await assert.rejects(cloud.load(project.id), { code: "accountChanged" });
 });
+
+test("owner generation cancellation aborts pending private project transport without retry", async () => {
+  const controller = new AbortController();
+  let started;
+  const ready = new Promise((resolve) => (started = resolve));
+  let calls = 0;
+  const cloud = client(
+    async (_url, init) => {
+      calls++;
+      return new Promise((_resolve, reject) => {
+        init.signal.addEventListener(
+          "abort",
+          () => reject(new DOMException("Cancelled", "AbortError")),
+          { once: true },
+        );
+        started();
+      });
+    },
+    async () => ({ ...session, epoch: 1, signal: controller.signal }),
+  );
+  const pending = cloud.load("project-1");
+  await ready;
+  controller.abort();
+  await assert.rejects(pending, (error) => error.code === "unavailable");
+  assert.equal(calls, 1);
+});

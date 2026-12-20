@@ -42,6 +42,12 @@ export function AccountPanel({
   const [section, setSection] = useState<"profile" | "projects" | "security">(
     "profile",
   );
+  useEffect(() => {
+    const projects = () => setSection("projects");
+    window.addEventListener("adigun-studio-save-destinations", projects);
+    return () =>
+      window.removeEventListener("adigun-studio-save-destinations", projects);
+  }, []);
   const [retryAt, setRetryAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -75,6 +81,7 @@ export function AccountPanel({
     clearPreview();
     if (avatarInput.current) avatarInput.current.value = "";
     setPasswordVisible(false);
+    setCredentialEmail("");
     setSection("profile");
     setSignOutChoice(false);
   }, [account.user?.id]);
@@ -226,7 +233,7 @@ export function AccountPanel({
           </div>
         </form>
       ) : account.checking || waitingForSignIn ? null : account.user ? (
-        <>
+        <section className="account-private">
           <p>{account.user.email}</p>
           {!account.verified && <p>{t("accountOffline")}</p>}
           <nav
@@ -454,7 +461,7 @@ export function AccountPanel({
           >
             {t("accountSignOut")}
           </button>
-        </>
+        </section>
       ) : (
         <>
           <div className="account-actions account-modes">

@@ -37,3 +37,20 @@ These are the actual local product dialog, with injected account transport and n
 ![320 px account dialog](account-preview-320.png)
 
 ![1280 px account dialog](account-preview-1280.png)
+
+## Mandatory standard adoption · 20 December 2026 v1
+
+Read and adopted the organisation's [account and saving standard](https://github.com/HephzibahBehulahHQ/HephzibahBehulahHQ-Brand-Rules/blob/41f8dcc/global-accounts-and-trials/account-and-saving-standard.md) as a development reference. No runtime/build dependency is introduced. This adoption does not certify implementation.
+
+The held followup is adding lifecycle privacy fences, cancelled private requests, explicit same-owner reopening and claimed/quarantined guest recovery. Fresh same-browser, cross-tab/BFCache and stale-callback checks remain required. Real hosted two-account/provider/ownership tests remain pending. The native manual Save still needs the required name/rename/separate-copy and destination dialog; the existing native `saveLocal()` is a file download and is not browser-device storage. No full v1 completion claim is made by the initial bounded release or this in-progress followup.
+
+### 20 December followup: named Save and same-browser privacy
+
+Held source candidate, not deployed or certified as a completed account rollout.
+
+- Native toolbar Save and Ctrl+S now ask for the actual native project name. Cancel does not rename. Save as a new copy allocates a new native project identity. Download uses the real native codec and filename; authenticated device/cloud choices open the existing Projects destination controls rather than introducing a second cloud writer.
+- Authority loss synchronously masks and blanks the native workspace, aborts account/project/avatar requests and invalidates generations. Guest null and suspended authority are distinct (CustomEvent normalises an undefined detail to null, so suspension uses an explicit non-owner sentinel).
+- Account A's tab draft is retained privately and can be reopened explicitly only after A is verified. Guest drafts are bound only by the locally initiated verified login, never by generic session restore or an arbitrary later account. Unknown legacy bytes are quarantined without deleting them or showing a preview to another owner.
+- Fixture browser checks passed: same-browser guest→A/private-save/logout→B→A explicit recovery; actual history back after a second-tab account change. Actual history return reported `bfcacheHit:false`; synthetic persisted pagehide/pageshow exercised the synchronous cached-page mask separately. This does not certify an actual BFCache cache hit.
+- Named Save fixture check passed: cancellation, native name, new-copy identity, download, explicit device destination with no cloud write, and real native-file reopen.
+- Pending: real hosted two-account authorization/privacy tests; actual BFCache-hit check; challenge-screen restoration across page refresh; reviewed integration with external feature PRs 347/348; new exact-source release approval and normal CI before any followup publish. Registration and sign-in verification are not certified by fixture tests.

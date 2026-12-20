@@ -1252,3 +1252,329 @@ test("explicit device snapshots and native downloads preserve the project withou
     dialog.getByRole("button", { name: "Open device snapshot", exact: true }),
   ).toBeDisabled();
 });
+
+async function installPrivacyScenario(page: Page) {
+  const backend = await mockBackend(page);
+  let requested = a;
+  await page.route(
+    "**/rest/v1/rpc/adiguneplanai_has_verified_product_session",
+    (route) => route.fulfill({ json: true }),
+  );
+  await page.route("**/api/account", async (route) => {
+    const request = route.request().postDataJSON();
+    if (request.step === "guest")
+      return route.fulfill({ json: { step: "guest", remainingMs: 240_000 } });
+    if (request.step === "begin") {
+      requested = request.email === "b@example.invalid" ? b : a;
+      return route.fulfill({ json: { step: "verify" } });
+    }
+    return route.fulfill({
+      json: { step: "signed-in", session: backend.sessions.get(requested) },
+    });
+  });
+  return backend;
+}
+async function privacySignIn(page: Page, id: string) {
+  const dialog = await openAccount(page, "profile");
+  const credentials = dialog.getByRole("form", {
+    name: "Account credentials",
+    exact: true,
+  });
+  await credentials
+    .getByLabel("Email", { exact: true })
+    .fill(id === a ? "a@example.invalid" : "b@example.invalid");
+  await credentials
+    .getByLabel("Password", { exact: true })
+    .fill("mock-password-123");
+  await credentials
+    .getByRole("button", { name: "Sign in", exact: true })
+    .click();
+  await dialog
+    .getByRole("textbox", { name: "Email verification code", exact: true })
+    .fill("123456");
+  await dialog
+    .getByRole("button", { name: "Verify code", exact: true })
+    .click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
+}
+async function privacySignOut(page: Page) {
+  const dialog = await openAccount(page);
+  await dialog
+    .getByRole("button", { name: "Sign out of this app", exact: true })
+    .click();
+  const choice = dialog.getByRole("button", {
+    name: "Sign out without saving",
+    exact: true,
+  });
+  if (await choice.isVisible()) await choice.click();
+  await expect(
+    dialog.getByRole("form", { name: "Account credentials" }),
+  ).toBeVisible();
+}
+async function privacyProject(page: Page, name: string) {
+  await expect(page.locator("#app")).not.toHaveAttribute("inert", "");
+  await page.getByRole("button", { name: "New project", exact: true }).click();
+  await page.locator("#newProjectName").fill(name);
+  await page.locator("#createProject").click();
+  await page.locator('[data-project-section="A2"]').click();
+  await page.locator("#newSheet").click();
+  await page.locator("#sheetDialog [data-new-sheet]").first().click();
+  await page
+    .locator('[data-section-container="A2"] [data-sheet]')
+    .last()
+    .click();
+  await expect(page.locator("#projectTree")).toContainText(name);
+}
+
+test("same-browser guest and private drafts remain bound across A logout B login and explicit A recovery @current-studio-account @account-privacy", async ({
+  page,
+}) => {
+  page.on("dialog", (prompt) => prompt.accept());
+  const mock = await installPrivacyScenario(page);
+  const legacy = JSON.stringify({
+    unknownLegacy: "Legacy Alpha secret",
+    bytes: "preserve-me",
+  });
+  await page.addInitScript(
+    (value) => localStorage.setItem("adiguneplanai.projects.v1", value),
+    legacy,
+  );
+  await page.goto("/#studio");
+  await privacyProject(page, "Guest Alpha secret");
+
+  await privacySignIn(page, a);
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(0);
+  let dialog = await openAccount(page);
+  await expect(
+    dialog.getByRole("button", {
+      name: /Import my bound guest draft: Guest Alpha secret/,
+    }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Close", exact: true }).click();
+  await privacyProject(page, "Private Alpha secret");
+  dialog = await openAccount(page);
+  await dialog
+    .getByRole("button", { name: "Save on this device", exact: true })
+    .click();
+  await dialog
+    .getByRole("button", { name: "Save to my cloud", exact: true })
+    .click();
+  await expect(
+    dialog.getByText("Project snapshot saved to cloud.", { exact: true }),
+  ).toBeVisible();
+  await privacySignOut(page);
+  await expect(page.locator("#projectTree")).not.toContainText("Alpha secret");
+  await privacySignIn(page, b);
+  dialog = await openAccount(page);
+  await dialog
+    .getByRole("button", { name: "List cloud projects", exact: true })
+    .click();
+  await expect(dialog.getByText(/Alpha secret|Legacy Alpha/)).toHaveCount(0);
+  await expect(
+    dialog.getByRole("button", {
+      name: /Import my bound guest draft|Open my preserved tab draft/,
+    }),
+  ).toHaveCount(0);
+  await expect(
+    dialog.getByRole("button", { name: "Open device snapshot", exact: true }),
+  ).toBeDisabled();
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("adiguneplanai.projects.v1"),
+    ),
+  ).toBe(legacy);
+  await privacySignOut(page);
+  await privacySignIn(page, a);
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(0);
+  dialog = await openAccount(page);
+  await dialog
+    .getByRole("button", {
+      name: /Open my preserved tab draft: Private Alpha secret/,
+    })
+    .click();
+  await expect(page.locator("#projectTree")).toContainText(
+    "Private Alpha secret",
+  );
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(1);
+  await dialog
+    .getByRole("button", {
+      name: /Import my bound guest draft: Guest Alpha secret/,
+    })
+    .click();
+  await expect(page.locator("#projectTree")).toContainText(
+    "Guest Alpha secret",
+  );
+  await expect(
+    dialog.getByRole("button", { name: /Import my bound guest draft/ }),
+  ).toHaveCount(0);
+  expect([...mock.rows.values()].map((row) => row.owner_id)).toEqual([a]);
+});
+
+test("history return and a second tab revalidate B instead of exposing A's cached canvas @current-studio-account @account-privacy", async ({
+  page,
+  context,
+}) => {
+  page.on("dialog", (prompt) => prompt.accept());
+  const mock = await installPrivacyScenario(page);
+  await page.addInitScript(() => {
+    Object.assign(window, { __realPageShowPersisted: null });
+    window.addEventListener("pageshow", (event) => {
+      if (event.isTrusted)
+        Object.assign(window, { __realPageShowPersisted: event.persisted });
+    });
+  });
+  await page.addInitScript(
+    ({ key, value }) => {
+      if (!localStorage.getItem(key))
+        localStorage.setItem(key, JSON.stringify(value));
+    },
+    { key: authKey, value: mock.sessions.get(a) },
+  );
+  await page.goto("/#studio");
+  await privacyProject(page, "Cached Alpha secret");
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pagehide", { persisted: true }),
+    ),
+  );
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-eplan-account-suspended",
+    "true",
+  );
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(0);
+  await page.evaluate(() =>
+    window.dispatchEvent(
+      new PageTransitionEvent("pageshow", { persisted: true }),
+    ),
+  );
+  await openAccount(page);
+  await expect(
+    page.getByRole("button", {
+      name: /Open my preserved tab draft: Cached Alpha secret/,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("dialog", { name: "Account", exact: true })
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+  await page.goto("/?history-check=1");
+  const other = await context.newPage();
+  const otherMock = await installPrivacyScenario(other);
+  for (const [id, value] of mock.sessions) otherMock.sessions.set(id, value);
+  await other.goto("/#studio");
+  await other.bringToFront();
+  const otherDialog = await openAccount(other, "profile");
+  await expect(
+    otherDialog.getByText("a@example.invalid", { exact: true }),
+  ).toBeVisible();
+  await otherDialog.getByRole("button", { name: "Close", exact: true }).click();
+  await privacySignOut(other);
+  await privacySignIn(other, b);
+  await page.bringToFront();
+  await page.goBack();
+  const restoredFromCache = await page.evaluate(
+    () =>
+      (window as unknown as { __realPageShowPersisted: boolean | null })
+        .__realPageShowPersisted === true,
+  );
+  console.log(
+    JSON.stringify({
+      actualHistoryReturn: true,
+      bfcacheHit: restoredFromCache,
+    }),
+  );
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(0);
+  const account = await openAccount(page);
+  await expect(
+    account.getByText("b@example.invalid", { exact: true }),
+  ).toBeVisible();
+  await expect(account.getByText(/Cached Alpha secret/)).toHaveCount(0);
+  await expect(
+    account.getByRole("button", {
+      name: /Open my preserved tab draft|Import my bound guest draft/,
+    }),
+  ).toHaveCount(0);
+  await other.close();
+});
+
+test("manual native Save names the real project, cancels cleanly, copies identity and chooses real destinations @current-studio-account @account-named-save", async ({
+  page,
+}) => {
+  page.on("dialog", (prompt) => prompt.accept());
+  const mock = await installPrivacyScenario(page);
+  await page.goto("/#studio");
+  await privacySignIn(page, a);
+  await privacyProject(page, "Before rename");
+  const native = () =>
+    page.evaluate(
+      (owner) =>
+        (
+          window as unknown as {
+            AdigunCompactCloud: {
+              getProject: (id: string) => {
+                project: string;
+                projectId: string;
+              };
+            };
+          }
+        ).AdigunCompactCloud.getProject(owner),
+      a,
+    );
+  const before = await native();
+  await page.getByRole("button", { name: "Save project", exact: true }).click();
+  const save = page.getByRole("dialog", { name: "Save project", exact: true });
+  await save.getByLabel("Project name", { exact: true }).fill("Cancelled name");
+  await save.getByRole("button", { name: "Cancel", exact: true }).click();
+  expect(await native()).toMatchObject({
+    project: before.project,
+    projectId: before.projectId,
+  });
+  await page.keyboard.press("Control+s");
+  await save
+    .getByLabel("Project name", { exact: true })
+    .fill("Named native copy");
+  await save.getByLabel("Save as a new copy", { exact: true }).check();
+  const downloading = page.waitForEvent("download");
+  await save
+    .getByRole("button", { name: "Download native file", exact: true })
+    .click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toBe("Named-native-copy.adigun.json");
+  const stream = await file.createReadStream(),
+    chunks: Buffer[] = [];
+  for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
+  const text = Buffer.concat(chunks).toString("utf8"),
+    payload = JSON.parse(text);
+  expect(payload.project).toBe("Named native copy");
+  expect(payload.projectId).not.toBe(before.projectId);
+  expect(text).not.toContain(mock.sessions.get(a)!.access_token);
+  await page.getByRole("button", { name: "Save project", exact: true }).click();
+  await save
+    .getByLabel("Project name", { exact: true })
+    .fill("Device named project");
+  await save
+    .getByRole("button", { name: "Device or cloud destinations", exact: true })
+    .click();
+  const account = page.getByRole("dialog", { name: "Account", exact: true });
+  await expect(
+    account.locator('[data-account-view="projects"]'),
+  ).toHaveAttribute("aria-pressed", "true");
+  await account
+    .getByRole("button", { name: "Save on this device", exact: true })
+    .click();
+  await expect(
+    account.getByText("Snapshot saved on this browser for this account.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(mock.rows.size).toBe(0);
+  await account.getByRole("button", { name: "Close", exact: true }).click();
+  await page.locator("#openFile").setInputFiles({
+    name: file.suggestedFilename(),
+    mimeType: "application/json",
+    buffer: Buffer.from(text),
+  });
+  await expect(page.locator("#projectTree")).toContainText("Named native copy");
+  await expect(page.locator("#projectTree [data-sheet]")).toHaveCount(1);
+});

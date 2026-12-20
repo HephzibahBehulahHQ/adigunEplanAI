@@ -25,6 +25,12 @@ export type CloudWorkspace<T> = {
   codec?: CloudProjectCodec<T>;
   scope?: string;
   download?: (project: T) => void;
+  ownDraftName?: () => string | undefined;
+  guestDraftName?: () => string | undefined;
+  restoreDraft?: (
+    kind: "own" | "guest",
+    confirmReplace: () => boolean,
+  ) => Promise<boolean>;
   getProject: () => T | null;
   id: (project: T) => string;
   name: (id: string) => string | undefined;
@@ -373,6 +379,45 @@ export function CloudWorkspacePanel<T>({
               </button>
             )}
           </div>
+        </section>
+      )}
+      {workspace.restoreDraft && (
+        <section aria-label={t("accountOwnedRecovery")}>
+          <p>{t("accountOwnedRecoveryScope")}</p>
+          {workspace.ownDraftName?.() && (
+            <button
+              disabled={busy || !account.verified}
+              onClick={() =>
+                void run(async () => {
+                  if (
+                    await workspace.restoreDraft!("own", () =>
+                      window.confirm(t("cloudReplaceLocal")),
+                    )
+                  )
+                    setMessage("accountOwnDraftOpened");
+                })
+              }
+            >
+              {t("accountOpenOwnDraft")}: {workspace.ownDraftName()}
+            </button>
+          )}
+          {workspace.guestDraftName?.() && (
+            <button
+              disabled={busy || !account.verified}
+              onClick={() =>
+                void run(async () => {
+                  if (
+                    await workspace.restoreDraft!("guest", () =>
+                      window.confirm(t("cloudReplaceLocal")),
+                    )
+                  )
+                    setMessage("accountGuestDraftImported");
+                })
+              }
+            >
+              {t("accountImportBoundGuest")}: {workspace.guestDraftName()}
+            </button>
+          )}
         </section>
       )}
       {conflict && (

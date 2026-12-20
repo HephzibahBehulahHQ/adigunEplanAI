@@ -1266,5 +1266,11 @@
   "accountUnsavedScope": "Choose a native file download or an account-scoped device snapshot, cancel, or continue without saving. Cloud saving remains an explicit action in Projects. No draft is silently imported into another account.",
   "accountDownloadSignOut": "Download then sign out",
   "accountDeviceSignOut": "Save on this device then sign out",
-  "accountSignOutWithoutSave": "Sign out without saving"
+  "accountSignOutWithoutSave": "Sign out without saving",
+  "accountOwnedRecovery": "Owner-bound tab recovery",
+  "accountOwnedRecoveryScope": "Only your verified account can choose its own preserved tab draft or its bound pre-login draft. Unknown legacy data is not previewed. Import changes this workspace only; cloud saving is separate.",
+  "accountOpenOwnDraft": "Open my preserved tab draft",
+  "accountImportBoundGuest": "Import my bound guest draft",
+  "accountOwnDraftOpened": "Your preserved tab draft opened.",
+  "accountGuestDraftImported": "Your bound guest draft imported locally. No cloud save was made."
 }

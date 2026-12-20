@@ -199,3 +199,8 @@
   background: #14627c;
   color: #eaf6ff;
 }
+
+html[data-eplan-account-suspended] #app,
+html[data-eplan-account-suspended] .account-private {
+  visibility: hidden !important;
+}

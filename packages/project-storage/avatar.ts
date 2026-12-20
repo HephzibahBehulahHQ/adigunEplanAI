@@ -142,7 +142,10 @@ export class PrivateAvatars {
       response = await this.request(`${this.options.url}/storage/v1/${path}`, {
         method,
         redirect: "error",
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.any([
+          AbortSignal.timeout(15000),
+          ...(session.signal ? [session.signal] : []),
+        ]),
         headers: {
           apikey: this.options.publishableKey,
           Authorization: `Bearer ${session.accessToken}`,

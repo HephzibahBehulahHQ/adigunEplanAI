@@ -36,6 +36,13 @@ const toolbarAccount = document.querySelector<HTMLButtonElement>(
 const compact = window as unknown as {
   AdigunCADEngine: Parameters<typeof studioProjectCodec>[0];
   AdigunCompactCloud: {
+    getOwnDraftName: (owner: string) => string | undefined;
+    getGuestDraftName: (owner: string) => string | undefined;
+    restoreDraft: (
+      owner: string,
+      kind: "own" | "guest",
+      confirmReplace: () => boolean,
+    ) => Promise<boolean>;
     hasUnsavedChanges: (owner: string) => boolean;
     downloadProject: (owner: string) => void;
     getProject: (owner: string) => StudioProject | null;
@@ -93,7 +100,11 @@ function WorkspaceAccount() {
       if (!dialog.current?.open) dialog.current?.showModal();
     };
     toolbarAccount.addEventListener("click", open);
-    return () => toolbarAccount.removeEventListener("click", open);
+    window.addEventListener("adigun-studio-save-destinations", open);
+    return () => {
+      toolbarAccount.removeEventListener("click", open);
+      window.removeEventListener("adigun-studio-save-destinations", open);
+    };
   }, []);
   useEffect(() => {
     if (!studioStarted) return;
@@ -254,6 +265,11 @@ function StudioCloud({
         scope:
           "Studio keeps the current draft while this tab is open. Save a local file or explicitly save a private cloud snapshot to reopen it later.",
         getProject,
+        ownDraftName: () => compact.AdigunCompactCloud.getOwnDraftName(owner),
+        guestDraftName: () =>
+          compact.AdigunCompactCloud.getGuestDraftName(owner),
+        restoreDraft: (kind, confirm) =>
+          compact.AdigunCompactCloud.restoreDraft(owner, kind, confirm),
         download: () => compact.AdigunCompactCloud.downloadProject(owner),
         id: codec.id,
         name: (id) => {

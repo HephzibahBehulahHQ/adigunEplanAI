@@ -1266,5 +1266,11 @@
   "accountUnsavedScope": "Yan àgbékalẹ̀ fáìlì gidi, àkọsílẹ̀ ẹ̀rọ fún àkọọ́lẹ̀, fagilé tàbí jáde láìfipamọ́. Ìfipamọ́ cloud jẹ́ ìṣe tí o yàn nínú Àwọn iṣẹ́. A kò gbe àkọsílẹ̀ sí àkọọ́lẹ̀ mìíràn fúnra rẹ̀.",
   "accountDownloadSignOut": "Gba fáìlì, lẹ́yìn náà jáde",
   "accountDeviceSignOut": "Fi pamọ́ sórí ẹ̀rọ, lẹ́yìn náà jáde",
-  "accountSignOutWithoutSave": "Jáde láìfipamọ́"
+  "accountSignOutWithoutSave": "Jáde láìfipamọ́",
+  "accountOwnedRecovery": "Ìmúpadàbọ̀ fún oníṣẹ́ àkọọ́lẹ̀",
+  "accountOwnedRecoveryScope": "Àkọọ́lẹ̀ rẹ tí a fọwọ́ sí nìkan lè yan iṣẹ́ taabu tirẹ̀ tàbí iṣẹ́ àlejò tí a so mọ́ ọ. A kò fi dátà àtijọ́ tí a kò mọ ẹni tó ni hàn. Ìgbéwọlé yí ibi iṣẹ́ yìí nìkan padà; cloud jẹ́ ìṣe mìíràn.",
+  "accountOpenOwnDraft": "Ṣí iṣẹ́ taabu mi tí a pa mọ́",
+  "accountImportBoundGuest": "Gbé iṣẹ́ àlejò tí a so mọ́ mi wọlé",
+  "accountOwnDraftOpened": "Iṣẹ́ taabu rẹ ti ṣí.",
+  "accountGuestDraftImported": "A ti gbé iṣẹ́ àlejò rẹ wọlé sí ẹ̀rọ nìkan. A kò fi sí cloud."
 }

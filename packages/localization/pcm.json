@@ -1266,5 +1266,11 @@
   "accountUnsavedScope": "Choose native file download, save device snapshot for this account, cancel, or sign out without saving. Cloud save na separate action for Projects. We no go move draft enter another account by itself.",
   "accountDownloadSignOut": "Download then sign out",
   "accountDeviceSignOut": "Save for device then sign out",
-  "accountSignOutWithoutSave": "Sign out without saving"
+  "accountSignOutWithoutSave": "Sign out without saving",
+  "accountOwnedRecovery": "Tab recovery wey belong to account",
+  "accountOwnedRecoveryScope": "Na only your verified account fit choose your own tab draft or guest draft wey bind to you. Unknown old data no go show. Import na this workspace only; cloud save na separate action.",
+  "accountOpenOwnDraft": "Open my own tab draft",
+  "accountImportBoundGuest": "Import guest draft wey bind to me",
+  "accountOwnDraftOpened": "Your own tab draft don open.",
+  "accountGuestDraftImported": "Your own guest draft don import locally. No cloud save happen."
 }

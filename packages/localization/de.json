@@ -1266,5 +1266,11 @@
   "accountUnsavedScope": "Native Datei herunterladen, kontogebundenen Gerätestand speichern, abbrechen oder ohne Speichern fortfahren. Cloud-Speichern ist eine ausdrückliche Aktion unter Projekte. Kein Entwurf wird automatisch einem anderen Konto zugeordnet.",
   "accountDownloadSignOut": "Herunterladen und abmelden",
   "accountDeviceSignOut": "Auf Gerät speichern und abmelden",
-  "accountSignOutWithoutSave": "Ohne Speichern abmelden"
+  "accountSignOutWithoutSave": "Ohne Speichern abmelden",
+  "accountOwnedRecovery": "Kontogebundene Tab-Wiederherstellung",
+  "accountOwnedRecoveryScope": "Nur Ihr bestätigtes Konto kann seinen eigenen Tab-Entwurf oder zugeordneten Gastentwurf öffnen. Unbekannte Altdaten werden nicht angezeigt. Import verändert nur diesen Arbeitsbereich; Cloud-Speichern ist separat.",
+  "accountOpenOwnDraft": "Meinen Tab-Entwurf öffnen",
+  "accountImportBoundGuest": "Meinen zugeordneten Gastentwurf importieren",
+  "accountOwnDraftOpened": "Ihr Tab-Entwurf wurde geöffnet.",
+  "accountGuestDraftImported": "Ihr zugeordneter Gastentwurf wurde lokal importiert. Keine Cloud-Speicherung."
 }

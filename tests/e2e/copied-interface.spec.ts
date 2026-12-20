@@ -1648,8 +1648,10 @@ async function reopenStudio(page: Page) {
 
 async function saveDrawing(page: Page, name: string, timeout = 5000) {
   const event = page.waitForEvent("download", { timeout });
+  await page.getByRole("button", { name: "Save project", exact: true }).click();
   await page
-    .getByRole("button", { name: "Save project locally", exact: true })
+    .getByRole("dialog", { name: "Save project", exact: true })
+    .getByRole("button", { name: "Download native file", exact: true })
     .click();
   const download = await event;
   const path = test.info().outputPath(name + ".adigun.json");
@@ -2199,6 +2201,10 @@ test("existing Electrical Symbol Library places and saves original Eplan symbols
   await expect(placed.locator("[data-aligned-terminal]")).toHaveCount(2);
   const downloadEvent = page.waitForEvent("download");
   await page.locator('[data-action="save"]').first().click();
+  await page
+    .getByRole("dialog", { name: "Save project", exact: true })
+    .getByRole("button", { name: "Download native file", exact: true })
+    .click();
   const download = await downloadEvent;
   const saved = test.info().outputPath("original-symbol.adigun.json");
   await download.saveAs(saved);
