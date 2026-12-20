@@ -8,6 +8,7 @@ export type CloudSession = {
   userId: string;
   accessToken: string;
   epoch?: number;
+  signal?: AbortSignal;
 };
 export type CloudSnapshot<T = Project> = {
   project: T;
@@ -109,6 +110,10 @@ export class CloudProjectSnapshots<T> {
       response = await this.request(`${this.url}/${table}?${query}`, {
         method,
         redirect: "error",
+        signal: AbortSignal.any([
+          AbortSignal.timeout(15000),
+          ...(session.signal ? [session.signal] : []),
+        ]),
         headers: {
           apikey: this.options.publishableKey,
           Authorization: `Bearer ${session.accessToken}`,

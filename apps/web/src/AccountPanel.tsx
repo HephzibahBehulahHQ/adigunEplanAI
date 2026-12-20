@@ -15,17 +15,39 @@ type Props = {
   account: Account;
   native?: NativeProjects;
   cloud?: ReactNode;
+  draft?: {
+    hasUnsavedChanges: () => boolean;
+    download: () => void | Promise<"saved" | "requested" | "cancelled">;
+    saveDevice: () => void;
+  };
   dialog: RefObject<HTMLDialogElement | null>;
   t: (key: MessageKey) => string;
 };
-export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
+export function AccountPanel({
+  account,
+  native,
+  cloud,
+  draft,
+  dialog,
+  t,
+}: Props) {
   const [mode, setMode] = useState<"signIn" | "register" | "reset">("signIn");
   const [codePending, setCodePending] = useState(false);
+  const [signOutChoice, setSignOutChoice] = useState(false);
   const [waitingForSignIn, setWaitingForSignIn] = useState(false);
   const [credentialEmail, setCredentialEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const submitting = useRef(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [section, setSection] = useState<"profile" | "projects" | "security">(
+    "profile",
+  );
+  useEffect(() => {
+    const projects = () => setSection("projects");
+    window.addEventListener("adigun-studio-save-destinations", projects);
+    return () =>
+      window.removeEventListener("adigun-studio-save-destinations", projects);
+  }, []);
   const [retryAt, setRetryAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -59,6 +81,9 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
     clearPreview();
     if (avatarInput.current) avatarInput.current.value = "";
     setPasswordVisible(false);
+    setCredentialEmail("");
+    setSection("profile");
+    setSignOutChoice(false);
   }, [account.user?.id]);
   useEffect(() => {
     active.current = true;
@@ -208,161 +233,235 @@ export function AccountPanel({ account, native, cloud, dialog, t }: Props) {
           </div>
         </form>
       ) : account.checking || waitingForSignIn ? null : account.user ? (
-        <>
+        <section className="account-private">
           <p>{account.user.email}</p>
           {!account.verified && <p>{t("accountOffline")}</p>}
-          <form
-            aria-label={t("avatarUpload")}
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (avatarFile)
-                void perform(async () => {
-                  await account.uploadAvatar(avatarFile);
-                  if (active.current) {
-                    clearPreview();
-                    if (avatarInput.current) avatarInput.current.value = "";
-                  }
-                }, "avatarSaved");
-            }}
+          <nav
+            hidden={signOutChoice}
+            className="account-actions account-view-tabs"
+            aria-label={t("account")}
           >
-            {(visiblePreview || account.avatarUrl) && (
-              <img
-                className="account-avatar-preview"
-                src={visiblePreview ?? account.avatarUrl!}
-                alt={t("avatarPreview")}
-              />
-            )}
-            <label>
-              {t("avatarChoose")}
-              <input
-                ref={avatarInput}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                disabled={busy || !account.verified}
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
-                  const version = ++pickVersion.current;
-                  clearPreview();
-                  setMessage(null);
-                  if (!file) return;
-                  void (async () => {
-                    try {
-                      await validateAvatarFile(file);
-                      const bitmap = await createImageBitmap(file);
-                      bitmap.close();
-                      if (!active.current || version !== pickVersion.current)
-                        return;
-                      const url = URL.createObjectURL(file);
-                      previewUrl.current = url;
-                      previewOwner.current = account.user?.id;
-                      setPreview(url);
-                      setAvatarFile(file);
-                    } catch {
-                      if (active.current && version === pickVersion.current)
-                        setMessage("avatarInvalid");
-                    }
-                  })();
-                }}
-              />
-            </label>
-            <button
-              disabled={
-                busy ||
-                !account.verified ||
-                !avatarFile ||
-                previewOwner.current !== account.user?.id
-              }
-            >
-              {t("avatarUpload")}
-            </button>
-            {account.avatarPath && (
+            {(["profile", "projects", "security"] as const).map((value) => (
               <button
                 type="button"
-                disabled={busy || !account.verified}
-                onClick={() =>
-                  void perform(account.removeAvatar, "avatarRemoved")
+                key={value}
+                data-account-view={value}
+                aria-pressed={section === value}
+                onClick={() => {
+                  setSection(value);
+                  setMessage(null);
+                }}
+              >
+                {t(
+                  value === "profile"
+                    ? "accountProfileView"
+                    : value === "projects"
+                      ? "accountProjectsView"
+                      : "accountSecurityView",
+                )}
+              </button>
+            ))}
+          </nav>
+          <section hidden={signOutChoice || section !== "profile"}>
+            <form
+              aria-label={t("avatarUpload")}
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (avatarFile)
+                  void perform(async () => {
+                    await account.uploadAvatar(avatarFile);
+                    if (active.current) {
+                      clearPreview();
+                      if (avatarInput.current) avatarInput.current.value = "";
+                    }
+                  }, "avatarSaved");
+              }}
+            >
+              {(visiblePreview || account.avatarUrl) && (
+                <img
+                  className="account-avatar-preview"
+                  src={visiblePreview ?? account.avatarUrl!}
+                  alt={t("avatarPreview")}
+                />
+              )}
+              <label>
+                {t("avatarChoose")}
+                <input
+                  ref={avatarInput}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  disabled={busy || !account.verified}
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    const version = ++pickVersion.current;
+                    clearPreview();
+                    setMessage(null);
+                    if (!file) return;
+                    void (async () => {
+                      try {
+                        await validateAvatarFile(file);
+                        const bitmap = await createImageBitmap(file);
+                        bitmap.close();
+                        if (!active.current || version !== pickVersion.current)
+                          return;
+                        const url = URL.createObjectURL(file);
+                        previewUrl.current = url;
+                        previewOwner.current = account.user?.id;
+                        setPreview(url);
+                        setAvatarFile(file);
+                      } catch {
+                        if (active.current && version === pickVersion.current)
+                          setMessage("avatarInvalid");
+                      }
+                    })();
+                  }}
+                />
+              </label>
+              <button
+                disabled={
+                  busy ||
+                  !account.verified ||
+                  !avatarFile ||
+                  previewOwner.current !== account.user?.id
                 }
               >
-                {t("avatarRemove")}
+                {t("avatarUpload")}
               </button>
-            )}
-          </form>
-          <p>{t("avatarScope")}</p>
-          <form
-            aria-label={t("accountProfile")}
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = event.currentTarget;
-              const name = String(new FormData(form).get("name"));
-              void perform(
-                () => account.updateProfile(name),
-                "accountProfileSaved",
-              );
-            }}
-          >
-            <label>
-              {t("accountDisplayName")}
-              <input
-                key={profileName(account.user)}
-                name="name"
-                defaultValue={profileName(account.user)}
-                maxLength={160}
-                required
-                autoComplete="name"
-              />
-            </label>
-            <button disabled={busy || !account.verified}>
-              {t("accountProfile")}
-            </button>
-          </form>
-          <form
-            aria-label={t("accountPasswordUpdate")}
-            onSubmit={(event) => {
-              event.preventDefault();
-              const form = event.currentTarget;
-              const password = String(new FormData(form).get("password"));
-              void perform(async () => {
-                if (!account.user?.email) throw new Error("accountFailure");
-                await account.begin(
-                  "reset-password",
-                  account.user.email,
-                  password,
+              {account.avatarPath && (
+                <button
+                  type="button"
+                  disabled={busy || !account.verified}
+                  onClick={() =>
+                    void perform(account.removeAvatar, "avatarRemoved")
+                  }
+                >
+                  {t("avatarRemove")}
+                </button>
+              )}
+            </form>
+            <p>{t("avatarScope")}</p>
+            <form
+              aria-label={t("accountProfile")}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const name = String(new FormData(form).get("name"));
+                void perform(
+                  () => account.updateProfile(name),
+                  "accountProfileSaved",
                 );
-                setCredentialEmail(account.user.email);
-                form.reset();
-                setCodePending(true);
-              }, "accountEnterCode");
-            }}
-          >
-            <label>
-              {t("accountNewPassword")}
-              <input
-                name="password"
-                type={passwordVisible ? "text" : "password"}
-                minLength={12}
-                maxLength={256}
-                required
-                autoComplete="new-password"
-              />
-            </label>
-            <button disabled={busy || !account.verified}>
-              {t("accountPasswordUpdate")}
-            </button>
-          </form>
-          {cloud ??
-            (native && (
-              <CloudProjectPanel account={account} native={native} t={t} />
-            ))}
+              }}
+            >
+              <label>
+                {t("accountDisplayName")}
+                <input
+                  key={profileName(account.user)}
+                  name="name"
+                  defaultValue={profileName(account.user)}
+                  maxLength={160}
+                  required
+                  autoComplete="name"
+                />
+              </label>
+              <button disabled={busy || !account.verified}>
+                {t("accountProfile")}
+              </button>
+            </form>
+          </section>
+          <section hidden={signOutChoice || section !== "security"}>
+            <form
+              aria-label={t("accountPasswordUpdate")}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const form = event.currentTarget;
+                const password = String(new FormData(form).get("password"));
+                void perform(async () => {
+                  if (!account.user?.email) throw new Error("accountFailure");
+                  await account.begin(
+                    "reset-password",
+                    account.user.email,
+                    password,
+                  );
+                  setCredentialEmail(account.user.email);
+                  form.reset();
+                  setCodePending(true);
+                }, "accountEnterCode");
+              }}
+            >
+              <label>
+                {t("accountNewPassword")}
+                <input
+                  name="password"
+                  type={passwordVisible ? "text" : "password"}
+                  minLength={12}
+                  maxLength={256}
+                  required
+                  autoComplete="new-password"
+                />
+              </label>
+              <button disabled={busy || !account.verified}>
+                {t("accountPasswordUpdate")}
+              </button>
+            </form>
+          </section>
+          <section hidden={signOutChoice || section !== "projects"}>
+            {cloud ??
+              (native && (
+                <CloudProjectPanel account={account} native={native} t={t} />
+              ))}
+          </section>
+          {signOutChoice && (
+            <section aria-label={t("accountUnsavedTitle")}>
+              <h3>{t("accountUnsavedTitle")}</h3>
+              <p>{t("accountUnsavedScope")}</p>
+              <div className="account-actions">
+                <button
+                  disabled={busy || !draft || !account.verified}
+                  onClick={() =>
+                    void perform(async () => {
+                      if ((await draft!.download()) === "cancelled") return;
+                      await account.signOut();
+                    }, null)
+                  }
+                >
+                  {t("accountDownloadSignOut")}
+                </button>
+                <button
+                  disabled={busy || !draft || !account.verified}
+                  onClick={() =>
+                    void perform(async () => {
+                      draft!.saveDevice();
+                      await account.signOut();
+                    }, null)
+                  }
+                >
+                  {t("accountDeviceSignOut")}
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() => void perform(account.signOut, null)}
+                >
+                  {t("accountSignOutWithoutSave")}
+                </button>
+                <button disabled={busy} onClick={() => setSignOutChoice(false)}>
+                  {t("cancel")}
+                </button>
+              </div>
+            </section>
+          )}
           <button
+            hidden={signOutChoice}
+            disabled={busy}
             onClick={() => {
-              void account.signOut().catch(() => {
-                if (active.current) setMessage("accountFailure");
-              });
+              if (draft?.hasUnsavedChanges()) {
+                setSignOutChoice(true);
+                setMessage(null);
+              } else void perform(account.signOut, null);
             }}
           >
             {t("accountSignOut")}
           </button>
-        </>
+        </section>
       ) : (
         <>
           <div className="account-actions account-modes">

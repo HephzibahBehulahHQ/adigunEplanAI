@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   createClient,
   type AuthChangeEvent,
@@ -60,12 +66,18 @@ export class AccountRequestError extends Error {
   }
 }
 
-async function productAccountRequest(payload: Record<string, unknown>) {
+async function productAccountRequest(
+  payload: Record<string, unknown>,
+  signal?: AbortSignal,
+) {
   const response = await fetch("/api/account", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.any([
+      AbortSignal.timeout(15000),
+      ...(signal ? [signal] : []),
+    ]),
     body: JSON.stringify(payload),
   });
   const result = await response.json().catch(() => ({}));
@@ -115,6 +127,18 @@ export function useAccount() {
     error: false,
   });
   const verified = useRef<CloudSession | null>(null);
+  const requests = useRef(new AbortController());
+  const guestContinuity = useRef<{
+    email: string | null;
+    token: string | null;
+    pending: boolean;
+  }>({ email: null, token: null, pending: false });
+  useLayoutEffect(() => {
+    if (state.checking)
+      document.documentElement.dataset.eplanAccountSuspended = "true";
+    else if (document.visibilityState !== "hidden")
+      delete document.documentElement.dataset.eplanAccountSuspended;
+  }, [state.checking, state.user?.id, state.error]);
   const epoch = useRef(0);
   const alive = useRef(true);
   const reverify = useRef<
@@ -128,6 +152,27 @@ export function useAccount() {
   useEffect(() => {
     alive.current = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let resuming = false;
+    const hidePrivateWorkspace = () => {
+      document.documentElement.dataset.eplanAccountSuspended = "true";
+      window.dispatchEvent(
+        new CustomEvent("adigun-workspace-owner", { detail: false }),
+      );
+    };
+    const suspend = () => {
+      ++epoch.current;
+      verified.current = null;
+      requests.current.abort();
+      requests.current = new AbortController();
+      clearTimeout(timer);
+      hidePrivateWorkspace();
+      for (const dialog of document.querySelectorAll<HTMLDialogElement>(
+        ".account-dialog[open]",
+      ))
+        dialog.close();
+      setAvatar(null);
+      setState({ user: null, checking: true, error: false });
+    };
     const initializationTimeout = setTimeout(() => {
       if (alive.current)
         setState((previous) =>
@@ -138,13 +183,26 @@ export function useAccount() {
     }, 12000);
     const onChange = (_event: AuthChangeEvent, session: Session | null) => {
       clearTimeout(initializationTimeout);
+      if (document.visibilityState === "hidden") {
+        suspend();
+        return;
+      }
       const version = ++epoch.current;
       verified.current = null;
-      setState((previous) => ({
-        user: session?.user.id === previous.user?.id ? previous.user : null,
-        checking: Boolean(session),
-        error: false,
-      }));
+      requests.current.abort();
+      requests.current = new AbortController();
+      hidePrivateWorkspace();
+      const localLogin = Boolean(
+        session &&
+        guestContinuity.current.pending &&
+        guestContinuity.current.token === session.access_token,
+      );
+      if (_event === "SIGNED_OUT" || (session && !localLogin)) {
+        guestContinuity.current = { email: null, token: null, pending: false };
+        window.dispatchEvent(new Event("adigun-retire-recovery-continuity"));
+      }
+      setAvatar(null);
+      setState({ user: null, checking: Boolean(session), error: false });
       if (timer) clearTimeout(timer);
       if (!session) return;
       // Keep async Auth calls outside the state-change callback.
@@ -186,10 +244,26 @@ export function useAccount() {
               setState({ user: null, checking: false, error: true });
               return;
             }
+            if (
+              localLogin &&
+              guestContinuity.current.token === session.access_token
+            ) {
+              window.dispatchEvent(
+                new CustomEvent("adigun-claim-guest-draft", {
+                  detail: user.id,
+                }),
+              );
+              guestContinuity.current = {
+                email: null,
+                token: null,
+                pending: false,
+              };
+            }
             verified.current = {
               userId: user.id,
               accessToken: session.access_token,
               epoch: version,
+              signal: requests.current.signal,
             };
             setState((previous) => ({
               ...previous,
@@ -209,6 +283,30 @@ export function useAccount() {
           });
       }, 0);
     };
+    const resume = () => {
+      if (document.visibilityState === "hidden" || resuming) return;
+      resuming = true;
+      const version = epoch.current;
+      void supabase.auth
+        .getSession()
+        .then(({ data, error }) => {
+          if (!alive.current || epoch.current !== version) return;
+          if (error) setState({ user: null, checking: false, error: true });
+          else onChange("SIGNED_IN", data.session);
+        })
+        .catch(() => {
+          if (alive.current && epoch.current === version)
+            setState({ user: null, checking: false, error: true });
+        })
+        .finally(() => {
+          resuming = false;
+        });
+    };
+    const visibility = () =>
+      document.visibilityState === "hidden" ? suspend() : resume();
+    window.addEventListener("pagehide", suspend);
+    window.addEventListener("pageshow", resume);
+    document.addEventListener("visibilitychange", visibility);
     reverify.current = onChange;
     const subscription =
       supabase.auth.onAuthStateChange(onChange).data.subscription;
@@ -216,6 +314,10 @@ export function useAccount() {
       alive.current = false;
       ++epoch.current;
       verified.current = null;
+      requests.current.abort();
+      window.removeEventListener("pagehide", suspend);
+      window.removeEventListener("pageshow", resume);
+      document.removeEventListener("visibilitychange", visibility);
       reverify.current = null;
       if (timer) clearTimeout(timer);
       clearTimeout(initializationTimeout);
@@ -279,7 +381,10 @@ export function useAccount() {
     const response = await fetch(`${supabaseUrl}/auth/v1/user`, {
       method: "PUT",
       redirect: "error",
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.any([
+        AbortSignal.timeout(15000),
+        ...(current.signal ? [current.signal] : []),
+      ]),
       headers: {
         apikey: supabasePublishableKey,
         Authorization: `Bearer ${current.accessToken}`,
@@ -362,27 +467,47 @@ export function useAccount() {
       }
     },
     async begin(intent: AccountIntent, email: string, password: string) {
-      const result = await productAccountRequest({
-        step: "begin",
-        mode: intent,
-        email: email.trim(),
-        password,
-      });
+      const normalizedEmail = email.trim().toLowerCase();
+      if (
+        guestContinuity.current.email &&
+        guestContinuity.current.email !== normalizedEmail
+      )
+        window.dispatchEvent(new Event("adigun-retire-recovery-continuity"));
+      guestContinuity.current = {
+        email: normalizedEmail,
+        token: null,
+        pending: intent !== "reset-password",
+      };
+      const version = epoch.current;
+      const result = await productAccountRequest(
+        {
+          step: "begin",
+          mode: intent,
+          email: email.trim(),
+          password,
+        },
+        requests.current.signal,
+      );
+      if (epoch.current !== version) throw new Error("accountFailure");
       if (result.step !== "verify") throw new Error("accountFailure");
     },
     async verify(
       code: string,
     ): Promise<"signed-in" | "registered" | "password-reset"> {
-      const result = await productAccountRequest({
-        step: "verify",
-        code: code.trim(),
-      });
+      const version = epoch.current;
+      const result = await productAccountRequest(
+        { step: "verify", code: code.trim() },
+        requests.current.signal,
+      );
+      if (epoch.current !== version) throw new Error("accountFailure");
       if (result.step === "signed-in") {
         if (
           typeof result.session?.access_token !== "string" ||
           typeof result.session?.refresh_token !== "string"
         )
           throw new Error("accountFailure");
+        if (guestContinuity.current.pending)
+          guestContinuity.current.token = result.session.access_token;
         const { error } = await supabase.auth.setSession(result.session);
         if (error) throw new Error("accountFailure");
       } else if (result.step === "password-reset" && verified.current) {
@@ -415,6 +540,15 @@ export function useAccount() {
     async signOut() {
       verified.current = null;
       ++epoch.current;
+      requests.current.abort();
+      requests.current = new AbortController();
+      document.documentElement.dataset.eplanAccountSuspended = "true";
+      window.dispatchEvent(
+        new CustomEvent("adigun-workspace-owner", { detail: false }),
+      );
+      window.dispatchEvent(new Event("adigun-retire-recovery-continuity"));
+      guestContinuity.current = { email: null, token: null, pending: false };
+      setAvatar(null);
       setState({ user: null, checking: false, error: false });
       const { error } = await supabase.auth.signOut({ scope: "local" });
       if (error) throw new Error("accountFailure");

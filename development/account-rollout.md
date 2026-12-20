@@ -24,7 +24,11 @@ The local full check initially stopped solely because a temporary browser-runner
 
 Normal HTTPS requests for production build-info and the non-starting guest check were refused by Cloudflare403/1010 in this environment. No bypass attempted. Production real email/account verification, two-real-account cloud/history/avatar isolation and native online roundtrip are pending. The existing exact-source owner-authorised release fingerprint deliberately remains unchanged; it does not authorise publishing modified account/backend sources. No production merge/deployment is claimed.
 
-Further scope remains for a fully separated signed-in profile/project/recovery experience and explicit device/file destination wording in every native save surface. This bounded candidate improves source behaviour and preserves existing formats rather than falsely certifying the entire proposal.
+The held followup now adds separate signed-in Profile / Projects / Security views, explicit per-owner device snapshot storage, the actual native .adigun.json download and unsaved-work signout choices. A device snapshot is one explicitly saved slot per account/format in this browser; another save replaces it. It is not cloud storage, and operating-system/browser-profile access can expose local files.
+
+The followup passes the full source check (469 unit/tooling tests plus types/lint/format/licences/notices/build) and eleven current-account browser cases, including twelve locale/viewport combinations and native device save → reload → reopen, actual download → native file import, no credentials in the download, no implicit cloud write, and A→actual UI signout/OTP→B device separation. The provider is injected; these are not real-production privacy tests. A same-tab StorageEvent test harness did not switch Supabase users and was replaced by the real UI flow; an ambiguous form/textbox locator was corrected without changing application behaviour.
+
+This full followup remains unmerged because external example PR347/348 touch the same copied-interface test file. The clean initial bugfix release is prepared separately, without that native/index/test overlap. No forced update or external work replacement is authorised. Real two-account provider/cloud/history/avatar acceptance remains pending; no full-product completion or production deployment is claimed.
 
 ## Actual source-preview captures
 
@@ -33,3 +37,22 @@ These are the actual local product dialog, with injected account transport and n
 ![320 px account dialog](account-preview-320.png)
 
 ![1280 px account dialog](account-preview-1280.png)
+
+## Mandatory standard adoption · 20 December 2026 v1
+
+Read and adopted the organisation's [account and saving standard](https://github.com/HephzibahBehulahHQ/HephzibahBehulahHQ-Brand-Rules/blob/41f8dcc/global-accounts-and-trials/account-and-saving-standard.md) as a development reference. No runtime/build dependency is introduced. This adoption does not certify implementation.
+
+The held followup is adding lifecycle privacy fences, cancelled private requests, explicit same-owner reopening and claimed/quarantined guest recovery. Fresh same-browser, cross-tab/BFCache and stale-callback checks remain required. Real hosted two-account/provider/ownership tests remain pending. The native manual Save still needs the required name/rename/separate-copy and destination dialog; the existing native `saveLocal()` is a file download and is not browser-device storage. No full v1 completion claim is made by the initial bounded release or this in-progress followup.
+
+### 20 December followup: named Save and same-browser privacy
+
+Held source candidate, not deployed or certified as a completed account rollout.
+
+- Native toolbar Save and Ctrl+S now ask for the actual native project name. Cancel does not rename. Save as a new copy allocates a new native project identity. Download uses the real native codec and filename; authenticated device/cloud choices open the existing Projects destination controls rather than introducing a second cloud writer.
+- Authority loss synchronously masks and blanks the native workspace, aborts account/project/avatar requests and invalidates generations. Guest null and suspended authority are distinct (CustomEvent normalises an undefined detail to null, so suspension uses an explicit non-owner sentinel).
+- Account A's tab draft is retained privately and can be reopened explicitly only after A is verified. Guest drafts are bound only by the locally initiated verified login, never by generic session restore or an arbitrary later account. Unknown legacy bytes are quarantined without deleting them or showing a preview to another owner.
+- Fixture browser checks passed: same-browser guest→A/private-save/logout→B→A explicit recovery; actual history back after a second-tab account change. Actual history return reported `bfcacheHit:false`; synthetic persisted pagehide/pageshow exercised the synchronous cached-page mask separately. This does not certify an actual BFCache cache hit.
+- Named Save fixture check passed: cancellation, native name, new-copy identity, download, explicit device destination with no cloud write, and real native-file reopen.
+- Pending: real hosted two-account authorization/privacy tests; actual BFCache-hit check; challenge-screen restoration across page refresh; new exact-source release approval and normal CI before any followup publish. Registration and sign-in verification are not certified by fixture tests.
+
+The later exact-hunk review found PR347/348 are not direct conflicts: PR347 tests apply to the followup and PR348 applies after PR347. Their open status does not block serial integration. Preserve their patches. Download requests retain dirty protection and Unicode names; staged device/cloud rename or copy is committed only after the selected save succeeds, and closing the destination panel cancels the intent.

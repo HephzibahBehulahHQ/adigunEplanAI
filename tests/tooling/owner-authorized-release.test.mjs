@@ -71,8 +71,10 @@ import { execFileSync, spawnSync } from "node:child_process";
 import {
   accountMaintenanceAuthorization,
   accountMaintenanceRequiredFiles,
+  accountFollowupAuthorization,
+  accountFollowupRequiredFiles,
 } from "../../scripts/owner-authorized-release.mjs";
-function maintenanceFixture() {
+function maintenanceFixture(kind = "maintenance") {
   const root = mkdtempSync(
     join(tmpdir(), "account-maintenance-AdigunEplanAI-"),
   );
@@ -99,7 +101,9 @@ function maintenanceFixture() {
     return git("rev-parse", "HEAD");
   };
   git("init", "--quiet");
-  for (const path of accountMaintenanceRequiredFiles) {
+  for (const path of kind === "followup"
+    ? accountFollowupRequiredFiles
+    : accountMaintenanceRequiredFiles) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), "baseline source");
   }
@@ -130,8 +134,17 @@ function maintenanceFixture() {
   };
   const record = {
     product: "AdigunEplanAI",
-    authorization: accountMaintenanceAuthorization,
-    scope: "bounded-account-maintenance",
+    authorization:
+      kind === "followup"
+        ? accountFollowupAuthorization
+        : accountMaintenanceAuthorization,
+    ...(kind === "followup"
+      ? { publishAllowed: true, reviewedBy: "/root" }
+      : {}),
+    scope:
+      kind === "followup"
+        ? "named-save-and-owner-bound-draft-followup"
+        : "bounded-account-maintenance",
     backendActivation: false,
     providerSchemaChanges: false,
     ownerInstruction: "every one should deploy and merge ans make live",
@@ -146,7 +159,8 @@ function maintenanceFixture() {
   const inspect = (change = {}) =>
     inspectOwnerAuthorizedRelease({ ...record, ...change }, gate, {
       root,
-      recordKind: "maintenance",
+      recordKind: kind,
+      followupLineage: { baselineCommit: baseline, candidateParent: baseline },
       maintenanceLineage: {
         baselineCommit: baseline,
         candidateParent: baseline,
@@ -341,6 +355,72 @@ test("maintenance proof rejects unrelated ancestry, symlinks and gitlinks", () =
       f.inspect().scopedOwnerReleaseAllowed,
       false,
       "missing shallow ancestry fails closed",
+    );
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
+
+test("followup authority is distinct, pending fails closed and historical receipt cannot change", () => {
+  const f = maintenanceFixture("followup");
+  try {
+    assert.equal(f.inspect().scopedOwnerReleaseAllowed, true);
+    assert.equal(f.inspect().normalReleaseGatePassed, false);
+    assert.equal(f.inspect().pendingEvidenceStillUnverified.length, 13);
+    for (const change of [
+      { publishAllowed: false },
+      { review: "pending-root-source-review" },
+      { reviewedBy: "another-agent" },
+      { authorization: accountMaintenanceAuthorization },
+      { authorization: "explicit-owner-approved-preview-release-2026-12-17" },
+      { scope: "bounded-account-maintenance" },
+      { backendActivation: true },
+      { sourceDigest: "0".repeat(64) },
+      { files: f.files.slice(1) },
+      { changedPaths: [] },
+    ])
+      assert.equal(
+        f.inspect(change).scopedOwnerReleaseAllowed,
+        false,
+        JSON.stringify(change),
+      );
+    assert.equal(
+      inspectOwnerAuthorizedRelease(f.record, f.gate, {
+        root: f.root,
+        recordKind: "maintenance",
+        maintenanceLineage: {
+          baselineCommit: f.record.baselineCommit,
+          candidateParent: f.record.candidateParent,
+        },
+      }).scopedOwnerReleaseAllowed,
+      false,
+      "old kind cannot activate new authority",
+    );
+    writeFileSync(
+      join(f.root, "development/account-save-followup-release.json"),
+      JSON.stringify(f.record),
+    );
+    assert.equal(
+      f.inspect().scopedOwnerReleaseAllowed,
+      true,
+      "only current followup receipt excluded from inventory",
+    );
+    rmSync(join(f.root, "development/account-save-followup-release.json"));
+    writeFileSync(
+      join(f.root, "development/account-maintenance-release.json"),
+      "tampered historical receipt",
+    );
+    f.commit("attempt to alter historical reviewed receipt");
+    assert.equal(
+      f.inspect({
+        sourceDigest: f.digest(f.files),
+        changedPaths: [
+          ...f.record.changedPaths,
+          "development/account-maintenance-release.json",
+        ],
+      }).scopedOwnerReleaseAllowed,
+      false,
+      "previous receipt must remain unchanged",
     );
   } finally {
     rmSync(f.root, { recursive: true, force: true });

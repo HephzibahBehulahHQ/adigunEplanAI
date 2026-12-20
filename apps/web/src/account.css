@@ -183,3 +183,24 @@
   outline: 2px solid #73def5;
   outline-offset: 3px;
 }
+
+.account-dialog [hidden] {
+  display: none !important;
+}
+.account-view-tabs {
+  margin-block: 0.75rem;
+}
+.account-view-tabs button {
+  flex: 1 1 0;
+  font-size: 0.8rem;
+}
+.account-view-tabs button[aria-pressed="true"] {
+  border-color: #73def5;
+  background: #14627c;
+  color: #eaf6ff;
+}
+
+html[data-eplan-account-suspended] #app,
+html[data-eplan-account-suspended] .account-private {
+  visibility: hidden !important;
+}
