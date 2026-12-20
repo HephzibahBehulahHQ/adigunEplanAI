@@ -1762,6 +1762,17 @@ test("native picker cancellation preserves identity and makes no hidden browser 
   await dialog
     .getByRole("button", { name: "Save on this device…", exact: true })
     .click();
+  // The dialog close event is queued. Observe the actual picker attempt first;
+  // the original project also matches before the close handler has started.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { __nativePicker: { calls: number } })
+            .__nativePicker.calls,
+      ),
+    )
+    .toBe(1);
   await expect
     .poll(async () => (await native()).project)
     .toBe(original.project);
