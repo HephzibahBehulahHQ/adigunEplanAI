@@ -29,6 +29,12 @@ for (const [source, target] of [
   ["apps/web/public/hb-shell.css", "assets/hb-shell.css"],
   ["apps/web/public/hb-official.jpg", "assets/hb-official.jpg"],
   ["apps/web/public/hb-native-studio.jpg", "assets/hb-native-studio.jpg"],
+  // The hand-built output disables Vite publicDir, so these root assets must be copied explicitly.
+  ["apps/web/public/manifest.webmanifest", "manifest.webmanifest"],
+  ["apps/web/public/app-icon-192.png", "app-icon-192.png"],
+  ["apps/web/public/app-icon-512.png", "app-icon-512.png"],
+  ["apps/web/public/robots.txt", "robots.txt"],
+  ["apps/web/public/sitemap.xml", "sitemap.xml"],
   [
     "apps/web/public/.well-known/hb-product.json",
     ".well-known/hb-product.json",
