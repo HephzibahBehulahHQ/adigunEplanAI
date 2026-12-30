@@ -211,10 +211,7 @@ function publicMetadataFixture() {
   writeFileSync(join(root, publicMetadataRecordPath), "{}\n");
   commit("reviewed public metadata candidate");
   const files = [
-    ...new Set([
-      ...publicMetadataRequiredFiles,
-      "apps/web/public/robots.txt",
-    ]),
+    ...new Set([...publicMetadataRequiredFiles, "apps/web/public/robots.txt"]),
   ].sort();
   const digest = (paths) => {
     const hash = createHash("sha256");
@@ -272,10 +269,7 @@ test("delegated public metadata release is exact-source and cannot authorize acc
       { changedPaths: ["apps/account-worker/account.mjs"] },
       { files: fixture.files.slice(1) },
     ])
-      assert.equal(
-        fixture.inspect(change).scopedOwnerReleaseAllowed,
-        false,
-      );
+      assert.equal(fixture.inspect(change).scopedOwnerReleaseAllowed, false);
   } finally {
     rmSync(fixture.root, { recursive: true, force: true });
   }
