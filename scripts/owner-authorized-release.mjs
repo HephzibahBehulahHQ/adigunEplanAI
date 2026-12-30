@@ -29,9 +29,7 @@ export const publicMetadataRequiredFiles = [
   "tests/tooling/owner-authorized-release.test.mjs",
   "tests/tooling/public-metadata-package.test.mjs",
 ];
-const publicMetadataAllowedChanges = new Set([
-  ...publicMetadataRequiredFiles,
-]);
+const publicMetadataAllowedChanges = new Set([...publicMetadataRequiredFiles]);
 
 export const accountMaintenanceAuthorization =
   "explicit-owner-account-maintenance-release-2026-12-20";
@@ -152,8 +150,7 @@ function maintenanceGitProof(
       process.platform === "win32"
         ? gitRoot.toLowerCase() === requestedRoot.toLowerCase()
         : gitRoot === requestedRoot;
-  if (!sameRoot)
-    return false;
+  if (!sameRoot) return false;
   for (const sha of [record.baselineCommit, record.candidateParent])
     if (!/^[a-f0-9]{40}$/.test(sha ?? "")) return false;
   // Missing/shallow history fails closed. Publishers must fetch these ancestors.
@@ -277,9 +274,10 @@ function authorityMatches(record, recordKind, root, trustedLineage) {
       Array.isArray(record.changedPaths) &&
       record.changedPaths.length > 0 &&
       new Set(record.changedPaths).size === record.changedPaths.length &&
-      record.changedPaths.every((path) =>
-        path !== publicMetadataRecordPath &&
-        publicMetadataAllowedChanges.has(path),
+      record.changedPaths.every(
+        (path) =>
+          path !== publicMetadataRecordPath &&
+          publicMetadataAllowedChanges.has(path),
       ) &&
       publicMetadataGitProof(record, root, trustedLineage)
     );
