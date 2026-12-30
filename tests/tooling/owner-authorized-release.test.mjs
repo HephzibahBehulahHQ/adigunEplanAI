@@ -73,6 +73,10 @@ import {
   accountMaintenanceRequiredFiles,
   accountFollowupAuthorization,
   accountFollowupRequiredFiles,
+  publicMetadataAuthorization,
+  publicMetadataRecordPath,
+  publicMetadataRequiredFiles,
+  publicMetadataScope,
 } from "../../scripts/owner-authorized-release.mjs";
 function maintenanceFixture(kind = "maintenance") {
   const root = mkdtempSync(
@@ -168,6 +172,108 @@ function maintenanceFixture(kind = "maintenance") {
     });
   return { root, git, commit, files, digest, gate, record, inspect };
 }
+
+function publicMetadataFixture() {
+  const root = mkdtempSync(join(tmpdir(), "public-metadata-AdigunEplanAI-"));
+  const git = (...args) =>
+    execFileSync("git", args, {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }).trim();
+  const commit = (message) => {
+    git("add", ".");
+    git(
+      "-c",
+      "user.name=Test",
+      "-c",
+      "user.email=test@example.invalid",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "--quiet",
+      "-m",
+      message,
+    );
+    return git("rev-parse", "HEAD");
+  };
+  git("init", "--quiet");
+  for (const path of publicMetadataRequiredFiles) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), "baseline source\n");
+  }
+  const baseline = commit("public metadata baseline");
+  writeFileSync(
+    join(root, "apps/web/public/robots.txt"),
+    "Sitemap: https://adiguneplanai.hephzibahbehulah.com/sitemap.xml\n",
+  );
+  mkdirSync(dirname(join(root, publicMetadataRecordPath)), { recursive: true });
+  writeFileSync(join(root, publicMetadataRecordPath), "{}\n");
+  commit("reviewed public metadata candidate");
+  const files = [
+    ...new Set([...publicMetadataRequiredFiles, "apps/web/public/robots.txt"]),
+  ].sort();
+  const digest = (paths) => {
+    const hash = createHash("sha256");
+    for (const path of paths) {
+      hash.update(path + "\0");
+      hash.update(readFileSync(join(root, path)));
+    }
+    return hash.digest("hex");
+  };
+  const gate = {
+    schemaVersion: 1,
+    product: "AdigunEplanAI",
+    gates: requiredGates.map((id) => ({
+      id,
+      status: "pending",
+      verification: "manual",
+      note: "Product acceptance remains unverified.",
+    })),
+  };
+  const record = {
+    product: "AdigunEplanAI",
+    authorization: publicMetadataAuthorization,
+    scope: publicMetadataScope,
+    reviewedBy: "/root",
+    backendActivation: false,
+    accountDataChanges: false,
+    baselineCommit: baseline,
+    candidateParent: baseline,
+    changedPaths: ["apps/web/public/robots.txt"],
+    files,
+    sourceDigest: digest(files),
+    acceptedPendingGates: [...requiredGates],
+  };
+  const inspect = (change = {}) =>
+    inspectOwnerAuthorizedRelease({ ...record, ...change }, gate, {
+      root,
+      recordKind: "public-metadata",
+      publicMetadataLineage: {
+        baselineCommit: baseline,
+        candidateParent: baseline,
+      },
+    });
+  return { root, files, record, inspect };
+}
+
+test("delegated public metadata release is exact-source and cannot authorize account changes", () => {
+  const fixture = publicMetadataFixture();
+  try {
+    assert.equal(fixture.inspect().scopedOwnerReleaseAllowed, true);
+    assert.equal(fixture.inspect().normalReleaseGatePassed, false);
+    for (const change of [
+      { authorization: "explicit-owner-approved-preview-release-2026-12-17" },
+      { scope: "all product changes" },
+      { backendActivation: true },
+      { changedPaths: ["apps/account-worker/account.mjs"] },
+      { files: fixture.files.slice(1) },
+    ])
+      assert.equal(fixture.inspect(change).scopedOwnerReleaseAllowed, false);
+  } finally {
+    rmSync(fixture.root, { recursive: true, force: true });
+  }
+});
 
 test("new authority requires the trusted maintenance kind, exact scope and real Git lineage", () => {
   const f = maintenanceFixture();

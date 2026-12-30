@@ -6,6 +6,31 @@ import { resolve, relative, isAbsolute } from "node:path";
 import { pathToFileURL } from "node:url";
 import { inspectReleaseGate } from "./product-release-gate.mjs";
 
+export const publicMetadataAuthorization =
+  "root-owner-delegated-public-seo-pwa-2026-12-30-v1";
+export const publicMetadataScope = "public-homepage-search-and-chrome-pwa";
+export const publicMetadataRecordPath =
+  "development/public-metadata-release.json";
+export const publicMetadataLineage = Object.freeze({
+  baselineCommit: "06c77875f8909a5d103cb9ed52b9cab022481273",
+  candidateParent: "06c77875f8909a5d103cb9ed52b9cab022481273",
+});
+export const publicMetadataRequiredFiles = [
+  "apps/web/index.html",
+  "apps/web/public/_headers",
+  "apps/web/public/app-icon-192.png",
+  "apps/web/public/app-icon-512.png",
+  "apps/web/public/manifest.webmanifest",
+  "apps/web/public/robots.txt",
+  "apps/web/public/sitemap.xml",
+  "scripts/package-pages.mjs",
+  "scripts/prepare-pages-runtime.mjs",
+  "scripts/owner-authorized-release.mjs",
+  "tests/tooling/owner-authorized-release.test.mjs",
+  "tests/tooling/public-metadata-package.test.mjs",
+];
+const publicMetadataAllowedChanges = new Set([...publicMetadataRequiredFiles]);
+
 export const accountMaintenanceAuthorization =
   "explicit-owner-account-maintenance-release-2026-12-20";
 const maintenanceRecordPath = "development/account-maintenance-release.json";
@@ -119,11 +144,13 @@ function maintenanceGitProof(
       stdio: ["ignore", "pipe", "pipe"],
       timeout: 10000,
     });
-  if (
-    realpathSync(git("rev-parse", "--show-toplevel").trim()) !==
-    realpathSync(root)
-  )
-    return false;
+  const gitRoot = realpathSync(git("rev-parse", "--show-toplevel").trim()),
+    requestedRoot = realpathSync(root),
+    sameRoot =
+      process.platform === "win32"
+        ? gitRoot.toLowerCase() === requestedRoot.toLowerCase()
+        : gitRoot === requestedRoot;
+  if (!sameRoot) return false;
   for (const sha of [record.baselineCommit, record.candidateParent])
     if (!/^[a-f0-9]{40}$/.test(sha ?? "")) return false;
   // Missing/shallow history fails closed. Publishers must fetch these ancestors.
@@ -172,11 +199,87 @@ function maintenanceGitProof(
   return samePaths(actualChanges, declaredChanges);
 }
 
+function publicMetadataGitProof(record, root, trustedLineage) {
+  if (
+    record.baselineCommit !== trustedLineage.baselineCommit ||
+    record.candidateParent !== trustedLineage.candidateParent
+  )
+    return false;
+  const git = (...args) =>
+    execFileSync("git", args, {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: 10000,
+    });
+  const gitRoot = realpathSync(git("rev-parse", "--show-toplevel").trim()),
+    requestedRoot = realpathSync(root),
+    sameRoot =
+      process.platform === "win32"
+        ? gitRoot.toLowerCase() === requestedRoot.toLowerCase()
+        : gitRoot === requestedRoot;
+  if (!sameRoot) return false;
+  for (const sha of [record.baselineCommit, record.candidateParent])
+    if (!/^[a-f0-9]{40}$/.test(sha ?? "")) return false;
+  git(
+    "merge-base",
+    "--is-ancestor",
+    record.baselineCommit,
+    record.candidateParent,
+  );
+  git("merge-base", "--is-ancestor", record.candidateParent, "HEAD");
+  if (
+    splitZero(git("diff", "--name-only", "-z", "HEAD", "--")).length ||
+    splitZero(git("ls-files", "--others", "--exclude-standard", "-z")).some(
+      (path) => path !== publicMetadataRecordPath,
+    )
+  )
+    return false;
+  const actualChanges = splitZero(
+    git(
+      "diff",
+      "--name-only",
+      "--no-renames",
+      "-z",
+      record.baselineCommit,
+      "HEAD",
+      "--",
+    ),
+  ).filter((path) => path !== publicMetadataRecordPath);
+  const declaredChanges = record.changedPaths.filter(
+    (path) => path !== publicMetadataRecordPath,
+  );
+  const expectedFiles = [
+    ...new Set([...publicMetadataRequiredFiles, ...declaredChanges]),
+  ].sort();
+  return (
+    samePaths(actualChanges, declaredChanges) &&
+    samePaths(record.files, expectedFiles)
+  );
+}
+
 function authorityMatches(record, recordKind, root, trustedLineage) {
   if (recordKind === "legacy")
     return (
       record.authorization ===
       "explicit-owner-approved-preview-release-2026-12-17"
+    );
+  if (recordKind === "public-metadata")
+    return (
+      record.authorization === publicMetadataAuthorization &&
+      record.scope === publicMetadataScope &&
+      record.reviewedBy === "/root" &&
+      record.backendActivation === false &&
+      record.accountDataChanges === false &&
+      Array.isArray(record.changedPaths) &&
+      record.changedPaths.length > 0 &&
+      new Set(record.changedPaths).size === record.changedPaths.length &&
+      record.changedPaths.every(
+        (path) =>
+          path !== publicMetadataRecordPath &&
+          publicMetadataAllowedChanges.has(path),
+      ) &&
+      publicMetadataGitProof(record, root, trustedLineage)
     );
   if (!["maintenance", "followup"].includes(recordKind)) return false;
   const followup = recordKind === "followup",
@@ -223,6 +326,7 @@ export function inspectOwnerAuthorizedRelease(
     recordKind = "legacy",
     maintenanceLineage = accountMaintenanceLineage,
     followupLineage = accountFollowupLineage,
+    publicMetadataLineage: trustedPublicMetadataLineage = publicMetadataLineage,
   } = {},
 ) {
   const result = inspectReleaseGate(gate, { root });
@@ -258,7 +362,11 @@ export function inspectOwnerAuthorizedRelease(
         record,
         recordKind,
         root,
-        recordKind === "followup" ? followupLineage : maintenanceLineage,
+        recordKind === "followup"
+          ? followupLineage
+          : recordKind === "public-metadata"
+            ? trustedPublicMetadataLineage
+            : maintenanceLineage,
       ) &&
       record.sourceDigest === hash.digest("hex") &&
       JSON.stringify(pending) ===
@@ -271,11 +379,13 @@ export function inspectOwnerAuthorizedRelease(
     normalReleaseGatePassed: result.releaseAllowed,
     pendingEvidenceStillUnverified: pending,
     scope:
-      recordKind === "followup"
-        ? "New bounded named Save and owner-bound draft source only; pending real-provider acceptance remains unverified"
-        : recordKind === "maintenance"
-          ? "New explicit owner-directed bounded account maintenance only; no backend activation or production privacy certification"
-          : "Owner-approved exact reviewed source only; not account/privacy/hardware/native-speaker certification",
+      recordKind === "public-metadata"
+        ? "Public homepage SEO, sitemap/robots discovery, install manifest/icons and static packaging only; account, privacy and product behavior unchanged"
+        : recordKind === "followup"
+          ? "New bounded named Save and owner-bound draft source only; pending real-provider acceptance remains unverified"
+          : recordKind === "maintenance"
+            ? "New explicit owner-directed bounded account maintenance only; no backend activation or production privacy certification"
+            : "Owner-approved exact reviewed source only; not account/privacy/hardware/native-speaker certification",
   };
 }
 if (
@@ -284,25 +394,30 @@ if (
 ) {
   try {
     // Record kind is selected by this trusted entry point, never by its payload.
+    const publicMetadata = existsSync(publicMetadataRecordPath);
     const followup = existsSync(followupRecordPath);
     const maintenance = existsSync(maintenanceRecordPath);
     const result = inspectOwnerAuthorizedRelease(
       JSON.parse(
         readFileSync(
-          followup
-            ? followupRecordPath
-            : maintenance
-              ? maintenanceRecordPath
-              : "development/owner-authorized-release.json",
+          publicMetadata
+            ? publicMetadataRecordPath
+            : followup
+              ? followupRecordPath
+              : maintenance
+                ? maintenanceRecordPath
+                : "development/owner-authorized-release.json",
         ),
       ),
       JSON.parse(readFileSync("development/release-gate.json")),
       {
-        recordKind: followup
-          ? "followup"
-          : maintenance
-            ? "maintenance"
-            : "legacy",
+        recordKind: publicMetadata
+          ? "public-metadata"
+          : followup
+            ? "followup"
+            : maintenance
+              ? "maintenance"
+              : "legacy",
       },
     );
     console.log(JSON.stringify(result, null, 2));

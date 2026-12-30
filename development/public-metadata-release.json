@@ -1,0 +1,47 @@
+{
+  "product": "AdigunEplanAI",
+  "authorization": "root-owner-delegated-public-seo-pwa-2026-12-30-v1",
+  "scope": "public-homepage-search-and-chrome-pwa",
+  "reviewedBy": "/root",
+  "reviewedAt": "2026-12-30T22:18:58.483Z",
+  "instruction": "Owner delegated the exact public SEO and Chrome install metadata increment. Product acceptance gates remain pending.",
+  "backendActivation": false,
+  "accountDataChanges": false,
+  "baselineCommit": "06c77875f8909a5d103cb9ed52b9cab022481273",
+  "candidateParent": "06c77875f8909a5d103cb9ed52b9cab022481273",
+  "changedPaths": [
+    "apps/web/public/_headers",
+    "scripts/owner-authorized-release.mjs",
+    "tests/tooling/owner-authorized-release.test.mjs"
+  ],
+  "files": [
+    "apps/web/index.html",
+    "apps/web/public/_headers",
+    "apps/web/public/app-icon-192.png",
+    "apps/web/public/app-icon-512.png",
+    "apps/web/public/manifest.webmanifest",
+    "apps/web/public/robots.txt",
+    "apps/web/public/sitemap.xml",
+    "scripts/owner-authorized-release.mjs",
+    "scripts/package-pages.mjs",
+    "scripts/prepare-pages-runtime.mjs",
+    "tests/tooling/owner-authorized-release.test.mjs",
+    "tests/tooling/public-metadata-package.test.mjs"
+  ],
+  "sourceDigest": "fa9e9bacd274372232bbf09b33f38193c551590c60a76987d17a738410769800",
+  "acceptedPendingGates": [
+    "cinematic-clean",
+    "educational-product-truth",
+    "native-learning",
+    "functional-controls",
+    "native-studio-data",
+    "four-languages-themes",
+    "standalone-files-build",
+    "backend-ownership",
+    "privacy-auth",
+    "licensed-media",
+    "responsive-accessibility-motion",
+    "free-services",
+    "interactive-owner-review"
+  ]
+}
