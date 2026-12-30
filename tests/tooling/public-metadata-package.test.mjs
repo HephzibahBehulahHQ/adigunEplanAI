@@ -38,6 +38,14 @@ test("the verified release retains exact public metadata and rejects tampering",
     write("apps/web/dist/cad-engine.js", "/* fixture CAD engine */");
     write("apps/web/dist/eplan-symbols.js", "/* fixture symbols */");
     write("apps/web/dist/.well-known/hb-product.json", metadata);
+    for (const name of [
+      "manifest.webmanifest",
+      "app-icon-192.png",
+      "app-icon-512.png",
+      "robots.txt",
+      "sitemap.xml",
+    ])
+      write("apps/web/dist/" + name, "fixture " + name);
     for (const name of ["prepare-pages-runtime.mjs", "package-pages.mjs"])
       write(
         "scripts/" + name,
@@ -70,6 +78,19 @@ test("the verified release retains exact public metadata and rejects tampering",
       ),
       metadata,
     );
+    for (const name of [
+      "manifest.webmanifest",
+      "app-icon-192.png",
+      "app-icon-512.png",
+      "robots.txt",
+      "sitemap.xml",
+    ]) {
+      assert.match(info.assets[name], /^[a-f0-9]{64}$/);
+      assert.equal(
+        fs.readFileSync(path.join(fixture, "staged", name), "utf8"),
+        "fixture " + name,
+      );
+    }
     write(".well-known/hb-product.json", "{}");
     assert.throws(
       () =>

@@ -21,6 +21,15 @@ const runtimeAssets = path.join(root, "assets");
 fs.mkdirSync(builtAssets, { recursive: true });
 fs.mkdirSync(runtimeAssets, { recursive: true });
 fs.copyFileSync(builtIndex, path.join(root, "index.html"));
+const publicRootFiles = [
+  "manifest.webmanifest",
+  "app-icon-192.png",
+  "app-icon-512.png",
+  "robots.txt",
+  "sitemap.xml",
+];
+for (const name of publicRootFiles)
+  fs.copyFileSync(path.join(dist, name), path.join(root, name));
 fs.copyFileSync(
   path.join(dist, "cad-engine.js"),
   path.join(root, "cad-engine.js"),
@@ -42,7 +51,12 @@ if (metadata.version !== 1 || metadata.name !== "adigunEplanAI")
   throw new Error("Invalid public product metadata");
 fs.mkdirSync(path.join(root, ".well-known"), { recursive: true });
 fs.copyFileSync(metadataSource, path.join(root, metadataName));
-const assets = { [metadataName]: hash(path.join(root, metadataName)) };
+const assets = {
+  [metadataName]: hash(path.join(root, metadataName)),
+  ...Object.fromEntries(
+    publicRootFiles.map((name) => [name, hash(path.join(root, name))]),
+  ),
+};
 fs.copyFileSync(
   path.join(dist, "eplan-symbols.js"),
   path.join(root, "eplan-symbols.js"),

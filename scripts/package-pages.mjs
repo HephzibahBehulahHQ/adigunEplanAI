@@ -25,6 +25,11 @@ if (files.length < 3 || files.length > 128)
 const allowed = (name) =>
   [
     "index.html",
+    "manifest.webmanifest",
+    "app-icon-192.png",
+    "app-icon-512.png",
+    "robots.txt",
+    "sitemap.xml",
     ".well-known/hb-product.json",
     "cad-engine.js",
     "eplan-symbols.js",
