@@ -25,6 +25,8 @@ const publicRootFiles = [
   "manifest.webmanifest",
   "app-icon-192.png",
   "app-icon-512.png",
+  "robots.txt",
+  "sitemap.xml",
 ];
 for (const name of publicRootFiles)
   fs.copyFileSync(path.join(dist, name), path.join(root, name));

@@ -28,6 +28,8 @@ const allowed = (name) =>
     "manifest.webmanifest",
     "app-icon-192.png",
     "app-icon-512.png",
+    "robots.txt",
+    "sitemap.xml",
     ".well-known/hb-product.json",
     "cad-engine.js",
     "eplan-symbols.js",
